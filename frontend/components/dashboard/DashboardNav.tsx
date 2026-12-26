@@ -22,7 +22,8 @@ export function DashboardNav({ username, onLogout }: DashboardNavProps) {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            title="Go to Home"
+            className="inline-flex items-center rounded-xl px-2 py-1 transition-colors duration-200 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <BrandLogo size="sm" />
           </Link>

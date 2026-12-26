@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Sidebar } from "@/components/workspace/Sidebar";
 import { Tabs } from "@/components/workspace/Tabs";
@@ -340,16 +341,15 @@ export default function RoomPage() {
     <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
       {/* Unified full-width IDE header bar */}
       <header className="grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-border bg-surface px-3 lg:grid-cols-[1fr_auto_1fr]">
-        {/* Left: Brand anchor + active room pill */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            title="Back to Dashboard"
-            className="inline-flex shrink-0 items-center rounded-lg px-1 py-0.5 transition hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        {/* Left: Brand anchor (→ Home) + active room pill + Dashboard */}
+        <div className="flex min-w-0 items-center gap-2">
+          <Link
+            href="/"
+            title="Go to Home"
+            className="inline-flex shrink-0 items-center rounded-lg px-1.5 py-0.5 transition-colors duration-200 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <BrandLogo size="sm" />
-          </button>
+          </Link>
 
           <span className="hidden h-4 w-px shrink-0 bg-border sm:inline-block" aria-hidden="true" />
 
@@ -362,6 +362,15 @@ export default function RoomPage() {
               {userRole}
             </span>
           </div>
+
+          <Link
+            href="/dashboard"
+            className="hidden h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+            title="Back to Dashboard"
+          >
+            <LayoutDashboard size={14} />
+            <span className="hidden xl:inline">Dashboard</span>
+          </Link>
         </div>
 
         {/* Center: Balanced Command Palette search bar */}
@@ -390,15 +399,6 @@ export default function RoomPage() {
             aria-label="Search files or commands"
           >
             <Search size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
-            title="Dashboard"
-          >
-            <LayoutDashboard size={14} />
-            <span className="hidden xl:inline">Dashboard</span>
           </button>
           <button
             type="button"
