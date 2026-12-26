@@ -83,7 +83,7 @@ export async function apiFetch<T>(
     credentials: "include", // sends httpOnly refreshToken cookie
   });
   const isAuthBootstrap = path === '/auth/login' || path === '/auth/register'
-    || path === '/auth/refresh' || path === '/auth/me';
+    || path === '/auth/refresh' || path === '/auth/me' || path === '/auth/logout';
   if (res.status === 401 && allowRefresh && !isAuthBootstrap) {
     try {
       const token = await refreshAccessToken();
@@ -137,7 +137,21 @@ export async function refreshToken(): Promise<{ accessToken: string }> {
 }
 
 export async function logout(): Promise<void> {
-  await apiFetch("/auth/logout", { method: "POST" });
+  const token = _accessToken;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  // Fire with keepalive so cookie revocation completes even after instant redirect.
+  const res = await fetch(`${serviceConfig.apiBaseUrl}/auth/logout`, {
+    method: "POST",
+    headers,
+    credentials: "include",
+    keepalive: true,
+  });
+  if (!res.ok && res.status !== 401 && res.status !== 204) {
+    throw new Error(`Logout failed (${res.status})`);
+  }
 }
 
 export async function me(): Promise<AuthResponse> {

@@ -19,12 +19,12 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { getRoom, joinRoom, FileEntry, Room, deleteRoom } from "@/services/workspaceService";
 import { useAuthStore } from "@/store/authStore";
+import { useAuth } from "@/hooks/useAuth";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { useModalStore } from "@/store/modalStore";
 import { useChatStore } from "@/store/chatStore";
 import { stompService } from "@/services/stompClient";
 import { useWebRTCStore } from "@/store/webrtcStore";
-import { logout } from "@/services/authService";
 
 const CS_QUOTES = [
   "Talk is cheap. Show me the code. — Linus Torvalds",
@@ -118,7 +118,8 @@ function PendingScreen({ roomId, userId, onApproved }: { roomId: string; userId:
 export default function RoomPage() {
   const { roomCode } = useParams<{ roomCode: string }>();
   const router = useRouter();
-  const { user, isLoading, clearAuth } = useAuthStore();
+  const { user, isLoading } = useAuthStore();
+  const { signOut } = useAuth();
   const closeAllTabs = useWorkspaceStore(state => state.closeAllTabs);
   const [room, setRoom] = useState<Room | null>(null);
   const [membership, setMembership] = useState({
@@ -414,10 +415,9 @@ export default function RoomPage() {
           <ThemeToggle subtle />
           <button
             type="button"
-            onClick={async () => {
-              await logout().catch(() => undefined);
-              clearAuth();
-              router.push("/login");
+            onClick={() => {
+              signOut();
+              router.replace("/login");
             }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
             title="Log out"

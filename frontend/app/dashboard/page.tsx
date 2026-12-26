@@ -86,9 +86,9 @@ export default function DashboardPage() {
     );
   }, [rooms, search]);
 
-  const handleLogout = async () => {
-    await signOut();
-    router.push("/login");
+  const handleLogout = () => {
+    signOut();
+    router.replace("/login");
   };
 
   if (isLoading) {

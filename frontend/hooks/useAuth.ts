@@ -24,10 +24,13 @@ export function useAuth() {
     return res.user;
   }, [setAuth]);
 
-  const signOut = useCallback(async () => {
-    await authService.logout().catch(() => {});
+  const signOut = useCallback(() => {
+    // Initiate backend revocation first using the current access token (keepalive),
+    // then clear local session & disconnect realtime immediately for instant UX.
+    void authService.logout().catch(() => {});
     clearAuth();
     import("@/services/stompClient").then(({ stompService }) => stompService.disconnect());
+    import("@/store/workspaceStore").then(({ useWorkspaceStore }) => useWorkspaceStore.getState().closeAllTabs());
   }, [clearAuth]);
 
   /** Bootstrap: call on page load to restore session from httpOnly cookie */
