@@ -114,7 +114,7 @@ function Node({
 
   return (
     <div
-      className={`group flex cursor-pointer items-center border-l-2 px-3 py-1.5 text-[13px] transition-colors ${
+      className={`group flex cursor-pointer items-center border-l-2 px-3.5 py-2 text-[13px] transition-colors ${
         isActive
           ? "border-primary bg-muted/75 font-medium text-foreground"
           : "border-transparent text-muted-foreground hover:bg-muted/45 hover:text-foreground"
@@ -122,10 +122,10 @@ function Node({
       onClick={handleClick}
       onContextMenu={(e) => onContextMenu(e, file)}
     >
-      <span className="mr-2 shrink-0 opacity-85">
-        <FileIcon name={file.path} size={14} />
+      <span className="mr-2.5 shrink-0 opacity-90">
+        <FileIcon name={file.path} size={15} />
       </span>
-      <span className="flex-1 truncate font-mono text-[12.5px]">{file.path}</span>
+      <span className="flex-1 truncate font-mono text-[13px]">{file.path}</span>
 
       {(userRole === "owner" || userRole === "editor") && (
         <button
@@ -253,18 +253,18 @@ export function FileTree({
       className="relative h-full"
       onContextMenu={(e) => handleContextMenu(e, null)}
     >
-      <div className="flex h-9 items-center justify-between px-3.5">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+      <div className="flex h-10 items-center justify-between px-3.5">
+        <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
           Files
         </span>
         {canEdit && (
           <button
             type="button"
             onClick={handleCreateFile}
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
             title="New File"
           >
-            <Plus size={14} />
+            <Plus size={15} />
           </button>
         )}
       </div>

@@ -336,9 +336,9 @@ export default function RoomPage() {
       <Panel
         id="workspace-sidebar"
         panelRef={sidebarPanelRef}
-        defaultSize="228px"
-        minSize="196px"
-        maxSize="380px"
+        defaultSize="260px"
+        minSize="220px"
+        maxSize="420px"
         collapsedSize="0px"
         collapsible
         groupResizeBehavior="preserve-pixel-size"
