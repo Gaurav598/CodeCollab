@@ -145,10 +145,13 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
         const screen = mids.screen ? byMid.get(mids.screen)?.sender : undefined;
         const localStream = get().localStream;
         const localScreenStream = get().localScreenStream;
+        const audioTrack = localStream?.getAudioTracks().find(t => t.readyState === 'live') ?? null;
+        const videoTrack = localStream?.getVideoTracks().find(t => t.readyState === 'live') ?? null;
+        const screenTrack = localScreenStream?.getVideoTracks().find(t => t.readyState === 'live') ?? null;
         await Promise.all([
-            audio?.replaceTrack(localStream?.getAudioTracks()[0] ?? null),
-            camera?.replaceTrack(localStream?.getVideoTracks()[0] ?? null),
-            screen?.replaceTrack(localScreenStream?.getVideoTracks()[0] ?? null),
+            audio?.replaceTrack(audioTrack),
+            camera?.replaceTrack(videoTrack),
+            screen?.replaceTrack(screenTrack),
         ].filter(Boolean));
         get().setPeerMediaSenders(userId, { audio, camera, screen });
     },
@@ -184,50 +187,43 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
         const senders: PeerMediaSenders = {};
 
         if (isInitiator) {
-            const audioTrack = localStream?.getTracks().find(t => t.kind === 'audio');
-            if (audioTrack) {
-                senders.audio = pc.addTransceiver(audioTrack, { direction: 'sendrecv', streams: [localStream!] }).sender;
-            } else {
-                senders.audio = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
-            }
+            const audioTrack = localStream?.getAudioTracks().find(t => t.readyState === 'live');
+            senders.audio = audioTrack
+                ? pc.addTransceiver(audioTrack, { direction: 'sendrecv', streams: [localStream!] }).sender
+                : pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
 
-            const videoTrack = localStream?.getTracks().find(t => t.kind === 'video');
-            if (videoTrack) {
-                senders.camera = pc.addTransceiver(videoTrack, { direction: 'sendrecv', streams: [localStream!] }).sender;
-            } else {
-                senders.camera = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
-            }
+            const videoTrack = localStream?.getVideoTracks().find(t => t.readyState === 'live');
+            senders.camera = videoTrack
+                ? pc.addTransceiver(videoTrack, { direction: 'sendrecv', streams: [localStream!] }).sender
+                : pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
 
             const localScreenStream = get().localScreenStream;
-            const screenTrack = localScreenStream?.getVideoTracks()[0];
-            if (screenTrack) {
-                senders.screen = pc.addTransceiver(screenTrack, { direction: 'sendrecv', streams: [localScreenStream!] }).sender;
-            } else {
-                senders.screen = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
-            }
+            const screenTrack = localScreenStream?.getVideoTracks().find(t => t.readyState === 'live');
+            senders.screen = screenTrack
+                ? pc.addTransceiver(screenTrack, { direction: 'sendrecv', streams: [localScreenStream!] }).sender
+                : pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
             get().setPeerMediaSenders(targetUserId, senders);
         }
 
         pc.ontrack = (event) => {
             const screenMid = get().remoteMediaMids[targetUserId]?.screen;
-            if (screenMid && event.transceiver.mid === screenMid) {
+            const isScreen = Boolean(screenMid && event.transceiver.mid === screenMid);
+            if (isScreen) {
                 const currentStream = get().remoteScreenStreams[targetUserId];
-                const tracks = currentStream ? currentStream.getTracks() : [];
-                if (!tracks.includes(event.track)) {
-                    tracks.push(event.track);
-                }
-                // Create a NEW MediaStream instance so React updates the srcObject
-                const newStream = new MediaStream(tracks);
-                set((state) => ({ remoteScreenStreams: { ...state.remoteScreenStreams, [targetUserId]: newStream } }));
+                const tracks = currentStream
+                    ? currentStream.getTracks().filter(t => t.readyState !== 'ended' && t.id !== event.track.id)
+                    : [];
+                tracks.push(event.track);
+                set((state) => ({
+                    remoteScreenStreams: { ...state.remoteScreenStreams, [targetUserId]: new MediaStream(tracks) }
+                }));
             } else {
                 const currentStream = get().remoteStreams[targetUserId];
-                const tracks = currentStream ? currentStream.getTracks() : [];
-                if (!tracks.includes(event.track)) {
-                    tracks.push(event.track);
-                }
-                // Create a NEW MediaStream instance so React updates the srcObject
-                const newStream = new MediaStream(tracks);
-                get().addRemoteStream(targetUserId, newStream);
+                const tracks = currentStream
+                    ? currentStream.getTracks().filter(t => t.readyState !== 'ended' && t.id !== event.track.id)
+                    : [];
+                tracks.push(event.track);
+                get().addRemoteStream(targetUserId, new MediaStream(tracks));
             }
         };
 
@@ -263,27 +259,31 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
         };
 
         // Handle negotiation needed
+        let negotiating = false;
         pc.onnegotiationneeded = async () => {
-            if (isInitiator) {
-                try {
-                    const offer = await pc.createOffer();
-                    await pc.setLocalDescription(offer);
-                    const transceivers = pc.getTransceivers();
-                    const mids: MediaMids = {
-                        audio: transceivers.find(t => t.sender === senders.audio)?.mid,
-                        camera: transceivers.find(t => t.sender === senders.camera)?.mid,
-                        screen: transceivers.find(t => t.sender === senders.screen)?.mid,
-                    };
-                    get().setRemoteMediaMids(targetUserId, mids);
-                    stompService.publish('/app/webrtc.signal', {
-                        targetUserId,
-                        roomId,
-                        type: 'OFFER',
-                        payload: { description: pc.localDescription, mediaMids: mids }
-                    });
-                } catch (err) {
-                    console.error('Failed to create offer', err);
-                }
+            if (!isInitiator || negotiating || pc.signalingState !== 'stable') return;
+            negotiating = true;
+            try {
+                const offer = await pc.createOffer();
+                if (pc.signalingState !== 'stable') return;
+                await pc.setLocalDescription(offer);
+                const transceivers = pc.getTransceivers();
+                const mids: MediaMids = {
+                    audio: transceivers.find(t => t.sender === senders.audio)?.mid,
+                    camera: transceivers.find(t => t.sender === senders.camera)?.mid,
+                    screen: transceivers.find(t => t.sender === senders.screen)?.mid,
+                };
+                get().setRemoteMediaMids(targetUserId, mids);
+                stompService.publish('/app/webrtc.signal', {
+                    targetUserId,
+                    roomId,
+                    type: 'OFFER',
+                    payload: { description: pc.localDescription, mediaMids: mids }
+                });
+            } catch (err) {
+                console.error('Failed to create offer', err);
+            } finally {
+                negotiating = false;
             }
         };
 

@@ -3,7 +3,7 @@ import { useWebRTCStore } from '@/store/webrtcStore';
 import { stompService } from '@/services/stompClient';
 import { useAuthStore } from '@/store/authStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, Pin } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, Pin, Volume2 } from 'lucide-react';
 import { canUseMedia } from '@/utils/permissions';
 
 function useAudioActivity(stream: MediaStream | null, isMuted: boolean) {
@@ -103,49 +103,136 @@ function VideoTile({
     onPin?: () => void;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const audioRef = useRef<HTMLAudioElement>(null);
     const [isRemoteVideoOff, setIsRemoteVideoOff] = React.useState(false);
+    const [hasDecodedFrame, setHasDecodedFrame] = React.useState(false);
+    const [audioBlocked, setAudioBlocked] = React.useState(false);
 
+    // Keep <video> muted so browser autoplay policies (especially Brave/Chrome) never block camera frames.
+    // Play remote audio on a dedicated <audio> element with automatic retry on user gesture.
     useEffect(() => {
-        if (videoRef.current) {
-            videoRef.current.srcObject = stream;
+        const videoEl = videoRef.current;
+        if (!videoEl) return;
+
+        if (!stream) {
+            videoEl.srcObject = null;
+            setHasDecodedFrame(false);
+            setIsRemoteVideoOff(true);
+            return;
         }
 
-        if (stream) {
-            const videoTrack = stream.getVideoTracks()[0];
-            if (videoTrack) {
-                setIsRemoteVideoOff(videoTrack.muted || !videoTrack.enabled);
-                const handleMute = () => setIsRemoteVideoOff(true);
-                const handleUnmute = () => setIsRemoteVideoOff(false);
-                videoTrack.addEventListener('mute', handleMute);
-                videoTrack.addEventListener('unmute', handleUnmute);
-                return () => {
-                    videoTrack.removeEventListener('mute', handleMute);
-                    videoTrack.removeEventListener('unmute', handleUnmute);
-                }
-            } else {
-                setIsRemoteVideoOff(true);
-            }
-        } else {
-            setIsRemoteVideoOff(true);
+        if (videoEl.srcObject !== stream) {
+            videoEl.srcObject = stream;
         }
-    }, [stream]);
+
+        const tryPlayVideo = () => {
+            if (videoEl.videoWidth > 1 && videoEl.videoHeight > 1) {
+                setHasDecodedFrame(true);
+            }
+            void videoEl.play().catch(() => {
+                // Muted video normally succeeds; retry on loadedmetadata/canplay.
+            });
+        };
+
+        const handleLoadedData = () => {
+            if (videoEl.videoWidth > 1 && videoEl.videoHeight > 1) {
+                setHasDecodedFrame(true);
+            }
+            tryPlayVideo();
+        };
+
+        const syncTrackState = () => {
+            const videoTrack = stream.getVideoTracks().find(t => t.readyState === 'live');
+            setIsRemoteVideoOff(!videoTrack || !videoTrack.enabled || videoTrack.muted);
+            if (!videoTrack) setHasDecodedFrame(false);
+            tryPlayVideo();
+        };
+
+        videoEl.addEventListener('loadedmetadata', handleLoadedData);
+        videoEl.addEventListener('loadeddata', handleLoadedData);
+        videoEl.addEventListener('canplay', handleLoadedData);
+        videoEl.addEventListener('resize', handleLoadedData);
+        stream.addEventListener('addtrack', syncTrackState);
+        stream.addEventListener('removetrack', syncTrackState);
+
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack) {
+            videoTrack.addEventListener('mute', syncTrackState);
+            videoTrack.addEventListener('unmute', syncTrackState);
+            videoTrack.addEventListener('ended', syncTrackState);
+        }
+
+        syncTrackState();
+
+        return () => {
+            videoEl.removeEventListener('loadedmetadata', handleLoadedData);
+            videoEl.removeEventListener('loadeddata', handleLoadedData);
+            videoEl.removeEventListener('canplay', handleLoadedData);
+            videoEl.removeEventListener('resize', handleLoadedData);
+            stream.removeEventListener('addtrack', syncTrackState);
+            stream.removeEventListener('removetrack', syncTrackState);
+            if (videoTrack) {
+                videoTrack.removeEventListener('mute', syncTrackState);
+                videoTrack.removeEventListener('unmute', syncTrackState);
+                videoTrack.removeEventListener('ended', syncTrackState);
+            }
+        };
+    }, [stream, forceVideoOff]);
+
+    // Dedicated remote audio element so audio blocking never freezes video rendering
+    useEffect(() => {
+        if (isLocal) return;
+        const audioEl = audioRef.current;
+        if (!audioEl) return;
+
+        if (!stream || stream.getAudioTracks().length === 0 || muted) {
+            audioEl.srcObject = null;
+            setAudioBlocked(false);
+            return;
+        }
+
+        if (audioEl.srcObject !== stream) {
+            audioEl.srcObject = stream;
+        }
+        audioEl.muted = false;
+
+        const tryPlayAudio = () => {
+            void audioEl.play()
+                .then(() => setAudioBlocked(false))
+                .catch((err) => {
+                    if (err?.name === 'NotAllowedError') {
+                        setAudioBlocked(true);
+                    }
+                });
+        };
+
+        tryPlayAudio();
+
+        const onUserGesture = () => {
+            if (audioEl.paused && audioEl.srcObject) {
+                tryPlayAudio();
+            }
+        };
+        window.addEventListener('pointerdown', onUserGesture);
+        window.addEventListener('keydown', onUserGesture);
+
+        return () => {
+            window.removeEventListener('pointerdown', onUserGesture);
+            window.removeEventListener('keydown', onUserGesture);
+        };
+    }, [stream, muted, isLocal, forceAudioOff]);
 
     const showDummy = forceVideoOff !== undefined ? forceVideoOff : isRemoteVideoOff;
-    const isMicOn = forceAudioOff === false; // Explictly false means mic is ON
+    const isMicOn = forceAudioOff === false;
     const isSpeaking = useAudioActivity(stream, forceAudioOff || false);
+    const waitingForFrame = !showDummy && !isLocal && !hasDecodedFrame;
 
     let borderClasses = "border-border shadow-soft";
     if (isMicOn) {
         if (isSpeaking) {
-            if (showDummy) {
-                borderClasses = "border-primary ring-2 ring-primary/40 transition-all duration-150";
-            } else {
-                borderClasses = "border-primary ring-2 ring-primary/45 transition-all duration-150";
-            }
-        } else {
-            borderClasses = showDummy
-                ? "border-primary/60 ring-1 ring-primary/20 transition-all duration-300"
-                : "border-border transition-all duration-300";
+            borderClasses = "border-primary ring-2 ring-primary/45 transition-all duration-150";
+        } else if (showDummy) {
+            borderClasses = "border-primary/60 ring-1 ring-primary/20 transition-all duration-300";
         }
     }
 
@@ -155,9 +242,12 @@ function VideoTile({
                 ref={videoRef}
                 autoPlay
                 playsInline
-                muted={muted}
-                className={`w-full h-full object-cover bg-background ${isLocal ? 'scale-x-[-1]' : ''} ${showDummy ? 'opacity-0' : 'opacity-100'}`}
+                muted
+                className={`w-full h-full object-cover bg-background ${isLocal ? 'scale-x-[-1]' : ''} ${showDummy || waitingForFrame ? 'opacity-0' : 'opacity-100'}`}
             />
+            {!isLocal && (
+                <audio ref={audioRef} autoPlay playsInline className="hidden" />
+            )}
             {onPin && (
                 <div className="absolute top-2 right-2 z-20">
                     <button 
@@ -173,17 +263,29 @@ function VideoTile({
                     </button>
                 </div>
             )}
-            {showDummy && (
+            {(showDummy || waitingForFrame) && (
                 <div className="absolute inset-0 flex items-center justify-center bg-surface z-0">
                     <div className="relative z-10 flex flex-col items-center gap-2.5">
                         <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-soft">
-                            <VideoOff className="h-5 w-5" />
+                            {waitingForFrame ? <Video className="h-5 w-5 animate-pulse text-primary" /> : <VideoOff className="h-5 w-5" />}
                         </div>
                         <div className="rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground">
-                            {forceAudioOff ? "Camera & Mic off" : "Camera off"}
+                            {waitingForFrame ? "Connecting camera…" : forceAudioOff ? "Camera & Mic off" : "Camera off"}
                         </div>
                     </div>
                 </div>
+            )}
+            {!isLocal && audioBlocked && !muted && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        void audioRef.current?.play().then(() => setAudioBlocked(false)).catch(() => undefined);
+                    }}
+                    className="absolute top-2 left-2 z-20 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-card/95 px-2.5 py-1 text-[11px] font-medium text-primary shadow-sm backdrop-blur-md transition hover:bg-primary hover:text-primary-foreground"
+                >
+                    <Volume2 size={12} />
+                    Enable audio
+                </button>
             )}
             <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
                 <span className="bg-background/90 border border-border backdrop-blur-sm px-2 py-0.5 rounded-md text-xs text-foreground font-medium shadow-sm">
@@ -216,33 +318,13 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
     const remoteAudioStates = useWebRTCStore(state => state.remoteAudioStates);
     const [pinnedTileId, setPinnedTileId] = React.useState<string | null>(null);
 
-    // Initialize dummy local stream so PeerConnections always negotiate sendrecv
+    // Clean up local real camera/mic tracks when leaving the room (avoid fake 1x1 black canvas tracks
+    // which can overwrite real streams or stall remote video decoders).
     useEffect(() => {
-        let dummyAudioContext: AudioContext | null = null;
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = 1; canvas.height = 1;
-            const ctx = canvas.getContext('2d');
-            if (ctx) { ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 1, 1); }
-            const videoStream = canvas.captureStream(1);
-            
-            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-            const audioCtx = new AudioCtx();
-            dummyAudioContext = audioCtx;
-            const dest = audioCtx.createMediaStreamDestination();
-            
-            setLocalStream(new MediaStream([
-                dest.stream.getAudioTracks()[0],
-                videoStream.getVideoTracks()[0]
-            ]));
-        } catch (e) {
-            setLocalStream(new MediaStream());
-        }
         return () => {
             useWebRTCStore.getState().cleanupLocalMedia();
-            void dummyAudioContext?.close();
         };
-    }, [setLocalStream]);
+    }, []);
 
     // Broadcast local media state whenever it changes (editors/owners only)
     useEffect(() => {
