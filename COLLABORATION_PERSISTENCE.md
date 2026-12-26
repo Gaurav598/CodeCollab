@@ -15,8 +15,8 @@ The full Yjs update preserves CRDT client identifiers and causal history. The te
 
 ## Open and initialize
 
-1. The client requests `/sync` with `roomId`, `fileId` and a short-lived access JWT (`sub`, `username`, `iat`, `exp` — no `email` claim).
-2. The sync service verifies the JWT and calls the internal collaboration authorization endpoint for the exact tuple.
+1. The client fetches a 30-second single-use ticket (`POST /api/v1/auth/ws-ticket`) using its email-free access JWT (`sub`, `username`, `iat`, `exp`) and opens `/sync?roomId&fileId&ticket`.
+2. The sync service atomically redeems the ticket via `POST /internal/redeem-ws-ticket` (verifying `(roomId, fileId)` scope and live membership/role). Legacy `?token=` JWT upgrades remain supported for compatibility.
 3. It registers the immutable file/room context before obtaining the shared Y.Doc.
 4. `bindState` loads the MongoDB snapshot. Connection setup explicitly waits for this asynchronous load; clients cannot race an empty document.
 5. Any Redis or process-local recovery snapshot is CRDT-applied after the committed snapshot.
@@ -94,3 +94,12 @@ The browser's “Live sync” state means the active Yjs provider is connected a
 - Simultaneous failure of MongoDB, Redis, the sync process and all connected clients can lose the unflushed window.
 - Recovery keys expire after seven days if MongoDB cannot be repaired.
 - Deletion/revocation is periodic at the sync socket and therefore not instantaneous at the protocol layer.
+
+## Time-travel snapshots (`file_snapshots`)
+
+In addition to live CRDT durability, `FileSnapshotService` captures readable history snapshots in MongoDB (`file_snapshots`):
+
+- **Automatic:** Best-effort capture during `InternalService.saveCollaborationSnapshot` when file text changed and at least 3 minutes elapsed since the previous snapshot.
+- **Manual:** Editors/owners can create labeled checkpoints via `POST /api/v1/files/{fileId}/snapshots`.
+- **Retention:** Capped at the 30 most recent snapshots per file (≤2 MiB each); deleted automatically when the parent file is deleted.
+- **Restore:** `CodeHistoryModal.tsx` renders a Split/Inline Monaco `DiffEditor` against the live file and restores selected snapshots inside a Yjs `doc.transact(...)` block so every connected peer converges cleanly.

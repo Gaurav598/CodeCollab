@@ -6,11 +6,11 @@ This document describes the implementation on `upgrade/production-improvements`.
 
 | Component | Responsibilities | State it owns |
 | --- | --- | --- |
-| Next.js frontend | Authentication bootstrap, Monaco/Yjs binding, neutral charcoal + blue UI (`BrandLogo`, portal `SelectMenu`, rounded Monaco overlays & `collabcode-dark`/`collabcode-light` themes), chat, presence, WebRTC media, AI and execution clients | In-memory access token, Zustand UI state, browser media tracks, one Y.Doc/provider per open file |
-| Spring Boot backend | Users, refresh sessions, rooms, membership/RBAC, file metadata, durable collaboration snapshots, STOMP, AI gateway, execution gateway | MongoDB records and Redis-backed quotas |
-| Sync service | Authenticated Yjs WebSockets, read-only enforcement, Redis document fan-out, snapshot load/flush/recovery | Active Y.Docs, pending flush metadata, temporary recovery cache |
-| MongoDB | Durable source of truth | Users, refresh sessions, rooms, memberships, files, Yjs snapshots and versions |
-| Redis | Realtime fan-out and recoverability during transient failures | Yjs Pub/Sub, awareness Pub/Sub, expiring recovery snapshots, rate counters |
+| Next.js frontend | Authentication bootstrap, Monaco/Yjs binding over 1-time WS tickets, nested folder tree + GitHub sync modal, Code History diff modal, AI inline diff panel/modal, Spotlight follow-me UX, neutral charcoal + blue UI (`BrandLogo`, `SelectMenu`, `GlobalTooltip`, rounded Monaco overlays & `collabcode-dark`/`collabcode-light` themes), chat, notifications (`Mark all read` + click-to-read), WebRTC media, and execution console | In-memory access token, Zustand UI/spotlight state, browser media tracks, one Y.Doc/provider per open file |
+| Spring Boot backend | Users, refresh sessions, 30s single-use WS tickets (`WsTicketService`), rooms, membership/RBAC, file metadata, durable Yjs snapshots, time-travel `file_snapshots`, GitHub Import/Push (`GitHubSyncService`), STOMP (incl. Spotlight), notifications (`PATCH /read-all`), AI gateway, execution gateway | MongoDB records and Redis-backed tickets/quotas |
+| Sync service | Authenticated Yjs WebSockets (single-use `?ticket=` + legacy `?token=`), read-only enforcement, Redis document fan-out, snapshot load/flush/recovery | Active Y.Docs, pending flush metadata, temporary recovery cache |
+| MongoDB | Durable source of truth | Users, refresh sessions, rooms, memberships, files, Yjs snapshots/versions, `file_snapshots`, notifications |
+| Redis | Realtime fan-out, single-use WS tickets, and recoverability during transient failures | Yjs Pub/Sub, awareness Pub/Sub, expiring recovery snapshots, `ws:ticket:*` keys, rate counters |
 | Browser peers | Audio, camera and screen media | WebRTC mesh peer connections |
 | External AI providers | Model inference | Provider-controlled |
 | Execution service (`execution-service/`) | Local Docker runner (batch + interactive PTY via `pty_wrapper.py`, musl `unbuffer.o`, warmed Go stdlib cache) for C, C++20, Java 21, Python 3, JS, TS, and Go (swappable via `EXECUTION_ENGINE_URL`) | Ephemeral per-job temp dir removed after run |
@@ -23,24 +23,24 @@ Browser
   |      refresh cookie is sent only to auth endpoints       |-- MongoDB
   |                                                          `-- Redis quotas
   |-- STOMP /api/v1/ws + Bearer CONNECT ----------------> Spring Boot
-  |      chat, presence, membership, WebRTC signaling
+  |      chat, presence, membership, spotlight, WebRTC signaling
   |
-  |-- Yjs WebSocket /sync?roomId&fileId&token ----------> Sync service
-         CRDT updates and awareness                            |-- internal authenticated API --> Spring Boot --> MongoDB
+  |-- Yjs WebSocket /sync?roomId&fileId&ticket ---------> Sync service
+         CRDT updates and awareness                            |-- internal redeem-ws-ticket + snapshot API --> Spring Boot --> MongoDB
                                                               `-- Redis Pub/Sub + recovery cache
 
 Browser <------------------------ WebRTC media ------------------------> Browser
 ```
 
-The Yjs access token is carried in the WebSocket URL because the browser WebSocket API and `y-websocket` cannot attach an Authorization header to the upgrade. URLs containing query strings must therefore be redacted by proxies and observability systems.
+Browser Yjs upgrades request a 30-second single-use ticket via `POST /api/v1/auth/ws-ticket` (stored in Redis under `ws:ticket:*` with an in-process outage fallback), keeping access JWTs out of WebSocket URLs. Legacy `?token=` JWT upgrades remain supported for compatibility; proxies should still redact query strings.
 
 ## Login-to-recovery lifecycle
 
 1. Login creates a hashed refresh-session record and an HttpOnly refresh cookie. The short-lived access JWT is returned to the frontend and kept only in memory.
 2. The frontend schedules access-token refresh before expiry. REST, STOMP and Yjs connections rotate to the new access token.
 3. Room creation creates the room and an owner membership. A second user joins as `pending`; approval is delivered on a private user queue.
-4. The room page loads file metadata. Opening a file creates a Y.Doc and connects to the sync service with room, file and access token.
-5. The sync service verifies the JWT signature/expiry, then asks the backend to validate the exact `(roomId, fileId, userId)` tuple and returns the current role.
+4. The room page loads file metadata. Opening a file creates a Y.Doc, requests a 30-second single-use WS ticket from `POST /api/v1/auth/ws-ticket`, and connects to `/sync?roomId&fileId&ticket`.
+5. The sync service atomically consumes the ticket via `POST /internal/redeem-ws-ticket` (verifying `(roomId, fileId)` scope and live membership/role), or falls back to JWT signature/expiry verification + `/internal/validate-collaboration` for legacy `?token=` clients.
 6. The sync service loads the MongoDB Yjs snapshot, merges any newer Redis/in-process recovery state, attaches Redis Pub/Sub and only then admits the WebSocket to the document.
 7. Monaco edits produce Yjs updates. They are sent to peers immediately and flushed as a full Yjs state update after a debounce, with a maximum wait.
 8. MongoDB updates use compare-and-swap on `collaboration_version`. A losing sync node loads the winner, CRDT-merges it and retries.
@@ -61,7 +61,11 @@ See [COLLABORATION_PERSISTENCE.md](COLLABORATION_PERSISTENCE.md) for failure and
 
 ## File and workspace model
 
-`FileEntry` stores metadata, a plain-text projection (`content`), the Base64 Yjs snapshot (`yjs_state`), an optimistic version and update time. The text projection is written in the same atomic sync-service snapshot and supports existing reads, AI context and operational inspection. It is not a second writer.
+`FileEntry` stores metadata, slash-delimited nested paths (rendered as a collapsible folder tree via `frontend/lib/fileTree.ts`; empty folders use `.gitkeep`), a plain-text projection (`content`), the Base64 Yjs snapshot (`yjs_state`), an optimistic version and update time. The text projection is written in the same atomic sync-service snapshot and supports existing reads, AI context and operational inspection. It is not a second writer.
+
+Time-travel history lives in `file_snapshots` (`FileSnapshotService`): manual labeled checkpoints (`POST /api/v1/files/{fileId}/snapshots`) plus best-effort auto-snapshots captured during dirty flushes (max 30 per file, 3-minute interval). Deleting a file deletes its snapshots. Restoring a snapshot applies the content inside a Yjs transaction (`doc.transact`) so every collaborator stays in CRDT sync.
+
+`GitHubSyncService` exposes bounded, SSRF-safe `POST /api/v1/rooms/{roomCode}/github/import` (max 25 text/code files ≤100 KB each, ignoring `.git`/`node_modules`/etc.) and `POST /api/v1/rooms/{roomCode}/github/push` (max 30 files). Personal access tokens are used once per outbound GitHub API call and never persisted or logged.
 
 Public file PATCH accepts path and language only. Supplying content returns `COLLABORATIVE_CONTENT_MANAGED_BY_SYNC`, preventing legacy autosave from overwriting CRDT state. The Save Code action remains a separate, explicit personal checkpoint and does not mutate the shared file.
 
@@ -70,7 +74,9 @@ File and room deletion remove their MongoDB records. Workspace events make clien
 ## STOMP, chat and presence
 
 - `/app/room.join` and `/app/room.leave` manage server-derived presence.
+- `/app/room.spotlight` (editor/owner only) broadcasts active file and cursor line to `/topic/room.{roomId}.spotlight` so teammates can 1-click Follow/Stop in Spotlight mode.
 - Presence is tracked by room, user and STOMP session so closing one of several tabs does not mark the user offline.
+- Notifications expose `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, and bulk `PATCH /api/v1/notifications/read-all` (with click-to-read rows and a **Mark all read** button in `NotificationBell`).
 - Room topics are membership protected. Approval and membership-revocation messages also use private `/user/queue/...` destinations.
 - The client remembers joined rooms and resends joins after STOMP reconnect. Ephemeral WebRTC signals are deliberately not queued while disconnected.
 - Chat continues to use the existing backend service. Its current in-memory/cleanup behavior remains separate from Yjs durability.
@@ -93,7 +99,7 @@ Mesh cost grows quadratically. The current design is suitable for small rooms, n
 
 The backend builds sanitized, bounded workspace context only from files in the authorized room. Configured providers are attempted in order. A provider receives at most one bounded retry for transient network, 429 or 5xx failures; HTTP calls have explicit timeouts. If all configured providers fail, the API returns an honest 503. The legacy synthetic local adapter is disabled.
 
-Frontend autocomplete is debounced and aborts superseded requests. Redis rate limits have a bounded in-process fallback when Redis is unavailable. Credentials remain server-side.
+Frontend autocomplete is debounced and aborts superseded requests. The workspace right panel includes an **AI** tab (`AiAssistantPanel.tsx`) and `@ai <prompt>` trigger from Room Chat; proposed code changes open a Split/Inline Monaco `DiffEditor` (`AiDiffModal.tsx`) where editors can Accept (applying through Yjs CRDT) or Reject. Redis rate limits have a bounded in-process fallback when Redis is unavailable. Credentials remain server-side.
 
 ## Code execution boundary
 

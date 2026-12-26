@@ -10,9 +10,9 @@ const STEPS = [
   {
     number: "01",
     title: "Create a Room",
-    description: "Spin up a multi-file workspace with an invite code and owner/editor/viewer access controls.",
+    description: "Start with nested folders or import a GitHub repo — protected by owner/editor/viewer RBAC.",
     Icon: Rocket,
-    detail: "room/Xk7mQ2pP · Private · RBAC",
+    detail: "Folders · GitHub Import/Push · RBAC",
     tint: "from-primary/15 to-transparent text-primary border-primary/35",
   },
   {
@@ -20,15 +20,15 @@ const STEPS = [
     title: "Invite Your Team",
     description: "Share the link — approve collaborators from the waiting room as editors or read-only viewers.",
     Icon: Users,
-    detail: "Approval queue · Live presence",
+    detail: "Approval queue · 1-time WS tickets",
     tint: "from-accent/15 to-transparent text-accent border-accent/35",
   },
   {
     number: "03",
     title: "Collaborate Live",
-    description: "Edit simultaneously with Yjs CRDT sync, live cursors, room chat, screen share, and video calls.",
+    description: "Edit with Yjs CRDT, toggle Spotlight follow-me, use @ai diffs, chat, screen share, and video.",
     Icon: Zap,
-    detail: "Yjs CRDT · Durable MongoDB snapshots",
+    detail: "Yjs CRDT · Spotlight · WebRTC",
     tint: "from-plasma/15 to-transparent text-plasma border-plasma/35",
   },
   {
@@ -36,15 +36,15 @@ const STEPS = [
     title: "Run Your Code",
     description: "Compile and execute C, C++, Java, Python, JavaScript, TypeScript, and Go right inside Docker.",
     Icon: Play,
-    detail: "7 languages · Timeout & resource caps",
+    detail: "7 languages · Interactive PTY",
     tint: "from-success/15 to-transparent text-success border-success/35",
   },
   {
     number: "05",
-    title: "Save & Iterate",
-    description: "Bookmark personal code checkpoints, download files, or run AI reviews without leaving the editor.",
+    title: "History & Ship",
+    description: "Diff and restore snapshots in one click, save checkpoints, or push changes back to GitHub.",
     Icon: CheckCircle2,
-    detail: "Saved snapshots · AI gateway",
+    detail: "Code History · AI diff · GitHub push",
     tint: "from-warning/15 to-transparent text-warning border-warning/35",
   },
 ] as const;
@@ -85,8 +85,7 @@ export function FeatureWorkflow() {
               <span className="cc-gradient-text-static">entire session.</span>
             </h2>
             <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Shared Monaco editor, live cursors, room chat, WebRTC video, screen sharing, and 7-language execution
-              — synchronized seamlessly with zero tab switching.
+              Shared Monaco editor, nested folders, GitHub sync, Spotlight follow-me, AI inline diffs, Code History, WebRTC calls, and 7-language PTY execution — all in one tab.
             </p>
           </div>
           <motion.div

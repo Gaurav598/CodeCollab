@@ -6,6 +6,7 @@ import "./home.css";
 import { PageAtmosphere }   from "@/components/home/PageAtmosphere";
 import { HomeNavbar }       from "@/components/home/HomeNavbar";
 import { HeroSection }      from "@/components/home/HeroSection";
+import { FeatureHighlights } from "@/components/home/FeatureHighlights";
 import { FeatureWorkflow }  from "@/components/home/FeatureWorkflow";
 import { FeatureExecution } from "@/components/home/FeatureExecution";
 import { CtaSection }       from "@/components/home/CtaSection";
@@ -14,7 +15,7 @@ import { HomeFooter }       from "@/components/home/HomeFooter";
 export const metadata = {
   title: "CollabCode — Real-time Collaborative IDE",
   description:
-    "A full-featured collaborative IDE with real-time CRDT sync, AI assistance, bundled local code execution in 7 languages, and WebRTC video calls — all in a single shared workspace.",
+    "A collaborative IDE with real-time Yjs CRDT sync over single-use tickets, Spotlight Follow-me mode, Code History diffs, AI inline diff previews, nested folders with GitHub Import/Push, 7-language Docker PTY execution, and WebRTC calls.",
 };
 
 export default function HomePage() {
@@ -33,7 +34,10 @@ export default function HomePage() {
         {/* 1 · Hero */}
         <HeroSection />
 
-        {/* 2 · Developer Workflow — story-driven split journey */}
+        {/* 2 · Platform Highlights */}
+        <FeatureHighlights />
+
+        {/* 3 · Developer Workflow — story-driven split journey */}
         <FeatureWorkflow />
 
         {/* 5 · Code Execution — full animated pipeline */}

@@ -9,7 +9,8 @@ import { motion, AnimatePresence } from "framer-motion";
 const CYCLE_WORDS = ["code", "debug", "review", "ship"] as const;
 
 const HIGHLIGHTS = [
-  { label: "Yjs CRDT Sync", Icon: Radio },
+  { label: "Yjs + 1-Time Tickets", Icon: Radio },
+  { label: "AI Diff & History", Icon: Sparkles },
   { label: "7 Local Compilers", Icon: Terminal },
   { label: "RBAC + WebRTC", Icon: ShieldCheck },
 ] as const;
@@ -65,8 +66,8 @@ export function HeroHeadline() {
       </h1>
 
       <p className="cc-hero-enter cc-hero-enter-d3 mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-        Real-time Yjs collaboration, durable MongoDB snapshots, built-in local execution across
-        <span className="font-semibold text-foreground"> 7 languages</span>, AI autocomplete, and crystal-clear WebRTC calls — all inside one ultra-fast room.
+        Real-time Yjs collaboration with Spotlight follow-me, GitHub import/push, time-travel diffs, AI inline previews, local execution in
+        <span className="font-semibold text-foreground"> 7 languages</span>, and WebRTC calls — all in one room.
       </p>
 
       <div className="cc-hero-enter cc-hero-enter-d4 mt-9 flex flex-wrap items-center gap-3.5">

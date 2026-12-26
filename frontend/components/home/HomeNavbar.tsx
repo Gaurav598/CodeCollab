@@ -38,6 +38,12 @@ export function HomeNavbar() {
 
         <div className="hidden items-center gap-1 rounded-full border border-border/60 bg-card/45 px-1.5 py-1 backdrop-blur-xl md:flex">
           <a
+            href="#features"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            Features
+          </a>
+          <a
             href="#workflow"
             className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
           >

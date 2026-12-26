@@ -146,16 +146,17 @@ npm run dev
 ## Build and checks
 
 ```bash
-cd backend && ./gradlew compileJava
-cd sync-service && npm run build
-cd frontend && npm run lint
+cd backend && ./gradlew test
+cd sync-service && npm test && npm run build
+cd frontend && npm run lint && npm test && npm run build
 ```
 
-Additional repository scripts exist for Gradle, Vitest and Playwright, but the presence of a script is not a claim of comprehensive coverage. Consult the current branch handoff and [MANUAL_TESTING_GUIDE.md](MANUAL_TESTING_GUIDE.md) for the checks actually performed and the required two-user/media verification.
+A Playwright two-browser E2E spec also lives in `frontend/e2e/collab.spec.ts` (`npm --prefix frontend run test:e2e` against a running stack). GitHub Actions (`.github/workflows/ci.yml`) gates PRs on backend JUnit 5 tests, sync-service `node:test` auth tests + build, and frontend `tsc --noEmit` + Vitest + `next build`. Consult [MANUAL_TESTING_GUIDE.md](MANUAL_TESTING_GUIDE.md) for real-device WebRTC and end-to-end manual scenarios.
 
 ## Key API and realtime routes
 
 - REST auth: `/api/v1/auth/*` (including `POST /api/v1/auth/ws-ticket`)
+- Notifications: `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all`
 - Rooms/files: `/api/v1/rooms/*` (including `/github/import`, `/github/push`), `/api/v1/files/*` (including `/{fileId}/snapshots`)
 - AI: `/api/v1/ai/*`
 - Execution (batch): `POST /api/v1/execution/run`
