@@ -249,3 +249,24 @@ a {
   border-radius: 6px !important;
 }
 
+@keyframes cc-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cc-tooltip {
+  animation: cc-tooltip-in 130ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-tooltip {
+    animation: none;
+  }
+}
+
