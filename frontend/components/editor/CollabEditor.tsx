@@ -499,7 +499,10 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                         automaticLayout: true,
                         inlineSuggest: { enabled: userRole !== "viewer" },
                         padding: { top: 16, bottom: 16 },
-                        readOnly: userRole === "viewer"
+                        readOnly: userRole === "viewer",
+                        readOnlyMessage: {
+                          value: "View-only access — ask the room owner to make you an Editor."
+                        }
                       }}
                     />
                     <RemoteCursors editor={editorRef.current} users={users} />

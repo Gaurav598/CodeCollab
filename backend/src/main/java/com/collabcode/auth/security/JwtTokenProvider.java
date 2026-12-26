@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Issues and validates short-lived JWT access tokens.
- * Claims: sub (user UUID), username, email.
+ * Claims: sub (user UUID), username. Email is intentionally omitted to avoid leaking PII inside JWTs/WS URLs.
  */
 @Component
 public class JwtTokenProvider {
@@ -33,7 +33,6 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .claim("username", user.getUsername())
-                .claim("email", user.getEmail())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(expirationSeconds)))
                 .signWith(signingKey)

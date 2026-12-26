@@ -212,3 +212,40 @@ a {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Rounded, theme-matched Monaco overlays & popups ────────── */
+.monaco-editor .monaco-editor-overlaymessage .message {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--popover-foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 10px !important;
+  padding: 6px 12px !important;
+  font-family: var(--font-sans), Inter, system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.55) !important;
+}
+
+.monaco-editor .monaco-editor-overlaymessage .anchor {
+  border-top-color: hsl(var(--border)) !important;
+}
+
+.monaco-editor .monaco-editor-overlaymessage .anchor::after {
+  border-top-color: hsl(var(--popover)) !important;
+}
+
+.monaco-editor .monaco-hover,
+.monaco-editor .suggest-widget,
+.monaco-editor .parameter-hints-widget,
+.monaco-editor .context-view .monaco-menu-container .monaco-scrollable-element {
+  border-radius: 10px !important;
+  border-color: hsl(var(--border)) !important;
+  overflow: hidden !important;
+  box-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.55) !important;
+}
+
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row {
+  border-radius: 6px !important;
+}
+

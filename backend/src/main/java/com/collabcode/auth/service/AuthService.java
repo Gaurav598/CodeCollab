@@ -266,7 +266,7 @@ public class AuthService {
                 .httpOnly(true)
                 .secure(securityProperties.isRefreshCookieSecure())
                 .sameSite(sameSite)
-                .path("/")
+                .path("/api/v1/auth")
                 .maxAge(maxAgeSeconds)
                 .build();
         response.addHeader("Set-Cookie", cookie.toString());
@@ -274,14 +274,22 @@ public class AuthService {
 
     private void clearRefreshCookie(HttpServletResponse response) {
         String sameSite = securityProperties.isRefreshCookieSecure() ? "None" : "Lax";
-        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE_NAME, "")
+        ResponseCookie authScoped = ResponseCookie.from(REFRESH_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(securityProperties.isRefreshCookieSecure())
+                .sameSite(sameSite)
+                .path("/api/v1/auth")
+                .maxAge(0)
+                .build();
+        ResponseCookie legacyRoot = ResponseCookie.from(REFRESH_COOKIE_NAME, "")
                 .httpOnly(true)
                 .secure(securityProperties.isRefreshCookieSecure())
                 .sameSite(sameSite)
                 .path("/")
                 .maxAge(0)
                 .build();
-        response.addHeader("Set-Cookie", cookie.toString());
+        response.addHeader("Set-Cookie", authScoped.toString());
+        response.addHeader("Set-Cookie", legacyRoot.toString());
     }
 
     private String normalizeEmail(String email) {
