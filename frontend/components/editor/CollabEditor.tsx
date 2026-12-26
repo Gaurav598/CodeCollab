@@ -72,6 +72,8 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
   const [currentModelUri, setCurrentModelUri] = useState("");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
   const rightPanelRef = usePanelRef();
+  const consolePanelRef = usePanelRef();
+  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [aiDiffProposal, setAiDiffProposal] = useState<AiDiffProposal | null>(null);
   const currentUser = useAuthStore(state => state.user);
@@ -693,9 +695,10 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
               </div>
             )}
 
-            {/* Screen share split layout */}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <div className={`flex min-h-0 flex-1 ${isScreenSplit ? 'flex-row' : 'flex-col'}`}>
+            {/* Vertically resizable Editor + Console split */}
+            <Group orientation="vertical" className="min-h-0 flex-1" id="editor-console-layout">
+              <Panel id="editor-pane" minSize="120px">
+              <div className={`flex h-full min-h-0 ${isScreenSplit ? 'flex-row' : 'flex-col'}`}>
                 {/* Code Editor */}
                 <div className={`relative flex flex-col ${isScreenSplit ? 'w-[60%] border-r border-border' : 'flex-1'} min-h-0 transition-all duration-300`}>
                   <div className="relative flex-1 min-h-0">
@@ -774,15 +777,45 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                   </div>
                 )}
               </div>
+              </Panel>
 
-              <ExecutionPanel
-                fileId={activeFile.id}
-                language={activeFile.language}
-                getCode={getCode}
-                disabled={!connected}
-                readOnly={userRole === "viewer"}
-              />
-            </div>
+              <Separator className="group relative h-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-row-resize">
+                <span className="absolute inset-x-0 -top-1.5 -bottom-1.5" />
+              </Separator>
+
+              <Panel
+                id="console-pane"
+                panelRef={consolePanelRef}
+                defaultSize="240px"
+                minSize="36px"
+                maxSize="70%"
+                collapsedSize="36px"
+                collapsible
+                groupResizeBehavior="preserve-pixel-size"
+                onResize={({ inPixels }) => setConsoleCollapsed(inPixels <= 44)}
+              >
+                <ExecutionPanel
+                  fileId={activeFile.id}
+                  language={activeFile.language}
+                  getCode={getCode}
+                  disabled={!connected}
+                  readOnly={userRole === "viewer"}
+                  collapsed={consoleCollapsed}
+                  onToggleCollapse={() => {
+                    if (consoleCollapsed) {
+                      consolePanelRef.current?.expand();
+                    } else {
+                      consolePanelRef.current?.collapse();
+                    }
+                  }}
+                  onEnsureExpanded={() => {
+                    if (consoleCollapsed) {
+                      consolePanelRef.current?.expand();
+                    }
+                  }}
+                />
+              </Panel>
+            </Group>
           </>
         )}
       </div>
