@@ -4,6 +4,10 @@ spring:
   application:
     name: collabcode-backend
 
+  mvc:
+    async:
+      request-timeout: 70000
+
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}

@@ -11,7 +11,13 @@ RUN apk add --no-cache \
     openjdk21-jdk
 
 WORKDIR /app
-COPY package.json server.mjs ./
+COPY package.json server.mjs pty_wrapper.py ./
+
+# Build a tiny unbuffering constructor linked only in interactive C/C++ sessions so
+# musl libc flushes printf("Prompt: ") immediately before scanf() without fflush().
+RUN printf '#include <stdio.h>\n__attribute__((constructor)) static void _cc_unbuf(void){ setvbuf(stdout, NULL, _IONBF, 0); setvbuf(stderr, NULL, _IONBF, 0); }\n' > /tmp/unbuf.c \
+    && gcc -O2 -c /tmp/unbuf.c -o /app/unbuffer.o \
+    && rm -f /tmp/unbuf.c
 
 RUN addgroup -S runner && adduser -S -G runner runner \
     && mkdir -p /sandbox /tmp/go-cache /tmp/go-path /tmp/go-mod-cache \

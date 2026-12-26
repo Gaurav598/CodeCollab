@@ -2,6 +2,7 @@ package com.collabcode.execution.service;
 
 import com.collabcode.config.ExecutionEngineProperties;
 import com.collabcode.execution.dto.SandboxExecuteResult;
+import com.collabcode.execution.dto.StartSessionResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -9,9 +10,17 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -24,6 +33,9 @@ public class ExecutionEngineClient {
 
     private final RestTemplate restTemplate;
     private final ExecutionEngineProperties executionEngineProperties;
+    private final HttpClient streamingClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
 
     public ExecutionEngineClient(RestTemplate restTemplate,
                                  ExecutionEngineProperties executionEngineProperties) {
@@ -116,6 +128,105 @@ public class ExecutionEngineClient {
         } catch (RestClientException ex) {
             logger.warn("Remote execution engine call failed: {}", ex.getMessage());
             return errorResult("Execution engine is currently unavailable. Please try again later.");
+        }
+    }
+
+    public StartSessionResponse startSession(String language, String sourceCode) {
+        if (executionEngineProperties.getEngineUrl() == null || executionEngineProperties.getEngineUrl().isBlank()) {
+            return new StartSessionResponse(null, true, "", "Execution engine is not configured", 1, 0, "ENGINE_UNAVAILABLE");
+        }
+        String baseUrl = executionEngineProperties.getEngineUrl().replaceAll("/+$", "");
+        String url = baseUrl + "/sessions";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        String apiKey = executionEngineProperties.getApiKey();
+        if (apiKey != null && !apiKey.isBlank()) {
+            headers.setBearerAuth(apiKey);
+        }
+
+        int compileTimeout = Math.min(Math.max(executionEngineProperties.getDefaultTimeoutMs(), 12000), 15000);
+        Map<String, Object> body = Map.of(
+                "language", language,
+                "sourceCode", sourceCode,
+                "compile_timeout", compileTimeout
+        );
+
+        try {
+            @SuppressWarnings("rawtypes")
+            ResponseEntity<Map> response = restTemplate.postForEntity(url, new HttpEntity<>(body, headers), Map.class);
+            if (response.getBody() == null) {
+                return new StartSessionResponse(null, true, "", "Empty response from execution engine", 1, 0, "ENGINE_UNAVAILABLE");
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> resp = response.getBody();
+            boolean compileError = Boolean.TRUE.equals(resp.get("compileError"));
+            String sessionId = resp.get("sessionId") == null ? null : resp.get("sessionId").toString();
+            String stdout = stringValue(resp.get("stdout"));
+            String stderr = stringValue(resp.get("stderr"));
+            int exitCode = resp.get("exitCode") instanceof Number n ? n.intValue() : (compileError ? 1 : 0);
+            long execTime = resp.get("executionTimeMs") instanceof Number n ? n.longValue() : 0L;
+            String error = resp.get("error") == null ? null : resp.get("error").toString();
+            return new StartSessionResponse(sessionId, compileError, stdout, stderr, exitCode, execTime, error);
+        } catch (HttpStatusCodeException ex) {
+            return new StartSessionResponse(null, true, "", "Execution engine rejected session: " + ex.getStatusCode().value(), 1, 0, "ENGINE_ERROR");
+        } catch (RestClientException ex) {
+            logger.warn("Execution engine session start failed: {}", ex.getMessage());
+            return new StartSessionResponse(null, true, "", "Execution engine is currently unavailable.", 1, 0, "ENGINE_UNAVAILABLE");
+        }
+    }
+
+    public InputStream openSessionEvents(String sessionId) throws IOException, InterruptedException {
+        String baseUrl = executionEngineProperties.getEngineUrl().replaceAll("/+$", "");
+        HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/sessions/" + sessionId + "/events"))
+                .timeout(Duration.ofSeconds(70))
+                .header("Accept", "text/event-stream")
+                .GET();
+        String apiKey = executionEngineProperties.getApiKey();
+        if (apiKey != null && !apiKey.isBlank()) {
+            reqBuilder.header("Authorization", "Bearer " + apiKey);
+        }
+        HttpResponse<InputStream> resp = streamingClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream());
+        if (resp.statusCode() != 200) {
+            resp.body().close();
+            throw new IOException("Execution session stream returned HTTP " + resp.statusCode());
+        }
+        return resp.body();
+    }
+
+    public boolean sendSessionInput(String sessionId, String data) {
+        String baseUrl = executionEngineProperties.getEngineUrl().replaceAll("/+$", "");
+        String url = baseUrl + "/sessions/" + sessionId + "/input";
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        String apiKey = executionEngineProperties.getApiKey();
+        if (apiKey != null && !apiKey.isBlank()) {
+            headers.setBearerAuth(apiKey);
+        }
+        try {
+            restTemplate.postForEntity(url, new HttpEntity<>(Map.of("data", data), headers), Map.class);
+            return true;
+        } catch (RestClientException ex) {
+            logger.debug("Session input forward failed for {}: {}", sessionId, ex.getMessage());
+            return false;
+        }
+    }
+
+    public void killSession(String sessionId) {
+        String baseUrl = executionEngineProperties.getEngineUrl().replaceAll("/+$", "");
+        HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/sessions/" + sessionId))
+                .timeout(Duration.ofSeconds(5))
+                .DELETE();
+        String apiKey = executionEngineProperties.getApiKey();
+        if (apiKey != null && !apiKey.isBlank()) {
+            reqBuilder.header("Authorization", "Bearer " + apiKey);
+        }
+        try {
+            streamingClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.discarding());
+        } catch (Exception ex) {
+            logger.debug("Session kill failed for {}: {}", sessionId, ex.getMessage());
         }
     }
 

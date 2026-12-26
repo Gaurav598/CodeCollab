@@ -5,6 +5,7 @@ import com.collabcode.auth.security.CookieCsrfFilter;
 import com.collabcode.auth.security.JwtTokenProvider;
 import com.collabcode.auth.security.OAuth2SuccessHandler;
 import com.collabcode.auth.security.UserDetailsServiceImpl;
+import jakarta.servlet.DispatcherType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -70,6 +71,7 @@ public class SecurityConfig {
                     "/ws/**"
                 ).permitAll()
                 .requestMatchers("/internal/**").hasRole("SERVICE")
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
