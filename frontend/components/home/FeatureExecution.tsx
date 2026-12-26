@@ -1,321 +1,119 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check, Terminal } from "lucide-react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const LANGUAGES = [
-  { name: "Python",     emoji: "🐍", color: "hsl(50 95% 55%)",   ext: ".py" },
-  { name: "C",          emoji: "⚙️", color: "hsl(215 70% 55%)", ext: ".c" },
-  { name: "Java",       emoji: "☕", color: "hsl(28 92% 58%)",  ext: ".java" },
-  { name: "C++",        emoji: "⚡", color: "hsl(266 70% 65%)", ext: ".cpp" },
-  { name: "JavaScript", emoji: "💛", color: "hsl(48 95% 52%)",  ext: ".js" },
+  { name: "Python",     ext: ".py",   cmd: "python3 main.py" },
+  { name: "TypeScript", ext: ".ts",   cmd: "node --experimental-strip-types main.ts" },
+  { name: "JavaScript", ext: ".js",   cmd: "node main.js" },
+  { name: "Java",       ext: ".java", cmd: "javac Main.java && java Main" },
+  { name: "C++",        ext: ".cpp",  cmd: "g++ -std=c++20 -O2 main.cpp && ./main" },
+  { name: "C",          ext: ".c",    cmd: "gcc -O2 main.c && ./main" },
+  { name: "Go",         ext: ".go",   cmd: "go build main.go && ./main" },
 ] as const;
 
-const PIPELINE_STAGES = [
-  { id: "select",  label: "Select Language", icon: "🔧" },
-  { id: "compile", label: "Compile",         icon: "⚙️" },
-  { id: "execute", label: "Execute",         icon: "▶" },
-  { id: "output",  label: "Live Output",     icon: "📤" },
-  { id: "success", label: "Success",         icon: "✓" },
-] as const;
-
-/* Fake output per language */
-const OUTPUTS: Record<typeof LANGUAGES[number]["name"], string[]> = {
-  Python: [
-    ">>> Running solution.py in sandbox...",
-    ">>> Sandbox initialized [Python 3.11]",
-    "",
-    "fibonacci(10) = 55",
-    "fibonacci(20) = 6765",
-    "fibonacci(30) = 832040",
-    "",
-    "✓ Completed in 42ms · Exit 0",
-  ],
-  C: [
-    ">>> Compiling main.c...",
-    ">>> gcc -O2 main.c -o app",
-    ">>> Running executable...",
-    "",
-    "Memory successfully allocated: 1024 bytes",
-    "Processing sequence...",
-    "",
-    "✓ Completed in 45ms · Exit 0",
-  ],
-  Java: [
-    ">>> Compiling Solution.java...",
-    ">>> javac -cp . Solution.java",
-    ">>> Running in JVM sandbox...",
-    "",
-    "Hello from CodeCollab ☕",
-    "Result: [1, 1, 2, 3, 5, 8, 13]",
-    "",
-    "✓ Completed in 210ms · Exit 0",
-  ],
-  "C++": [
-    ">>> Compiling solution.cpp...",
-    ">>> g++ -std=c++20 -O2 solution.cpp",
-    ">>> Linking...",
-    "",
-    "Vector sum: 10000",
-    "Sorted in 0.003ms (std::sort)",
-    "",
-    "✓ Compiled + run in 88ms · Exit 0",
-  ],
-  JavaScript: [
-    ">>> Running index.js in Node 20...",
-    ">>> Sandbox environment ready",
-    "",
-    "Promise.all resolved: [55, 6765]",
-    "Async operations: 3 completed",
-    "",
-    "✓ Completed in 31ms · Exit 0",
-  ],
+const OUTPUTS: Record<(typeof LANGUAGES)[number]["name"], string[]> = {
+  Python:     ["fibonacci(10) = 55", "fibonacci(20) = 6765", "Completed in 38ms · Exit 0"],
+  TypeScript: ["Typed payload validated: ok", "Sum: 5050", "Completed in 62ms · Exit 0"],
+  JavaScript: ["Promise.all resolved: [55, 6765]", "Completed in 29ms · Exit 0"],
+  Java:       ["Result: [1, 1, 2, 3, 5, 8, 13]", "Completed in 240ms · Exit 0"],
+  "C++":      ["Vector sum: 10000", "Sorted in 0.003ms", "Completed in 74ms · Exit 0"],
+  C:          ["Allocated 1024 bytes", "Checksum: 0x9f2a", "Completed in 41ms · Exit 0"],
+  Go:         ["Workers finished: 4/4", "Completed in 118ms · Exit 0"],
 };
 
 export function FeatureExecution() {
   const ref = useScrollReveal(0.06);
   const [langIdx, setLangIdx] = useState(0);
-  const [stage, setStage] = useState(0);       // 0–4 pipeline stage
   const [visibleLines, setVisibleLines] = useState(0);
 
   const lang = LANGUAGES[langIdx];
-  const outputLines = OUTPUTS[lang.name];
+  const lines = OUTPUTS[lang.name];
 
-  // Full pipeline cycle: select → compile → execute → output → success → reset
   useEffect(() => {
-    setStage(0);
     setVisibleLines(0);
-
-    const timings = [600, 1000, 800, 1200, 800]; // ms per stage
-    let accumulated = 0;
-    const timeouts: ReturnType<typeof setTimeout>[] = [];
-
-    timings.forEach((delay, i) => {
-      accumulated += delay;
-      const t = setTimeout(() => setStage(i + 1), accumulated);
-      timeouts.push(t);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    lines.forEach((_, i) => {
+      timers.push(setTimeout(() => setVisibleLines(i + 1), 220 + i * 240));
     });
-
-    // Animate output lines during "output" stage (stage 3)
-    const outputStart = timings.slice(0, 3).reduce((a, b) => a + b, 0);
-    outputLines.forEach((_, li) => {
-      const t = setTimeout(
-        () => setVisibleLines(li + 1),
-        outputStart + 100 + li * 110
-      );
-      timeouts.push(t);
-    });
-
-    // Advance to next language after full cycle
-    const total = accumulated + 1400;
-    const langT = setTimeout(() => {
-      setLangIdx((i) => (i + 1) % LANGUAGES.length);
-    }, total);
-    timeouts.push(langT);
-
-    return () => timeouts.forEach(clearTimeout);
-  }, [langIdx]);
+    timers.push(setTimeout(() => setLangIdx((i) => (i + 1) % LANGUAGES.length), 3200));
+    return () => timers.forEach(clearTimeout);
+  }, [langIdx, lines]);
 
   return (
     <section
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative z-10 pt-12 pb-4 sm:pt-16 sm:pb-8"
+      className="relative z-10 border-t border-border/60 py-20 sm:py-28"
       aria-labelledby="execution-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        {/* ── Full-width header ─────────────────────────────────── */}
-        <div className="mx-auto mb-16 max-w-2xl text-center cc-section-hidden" data-reveal-delay="1">
-          <div className="cc-eyebrow mb-5 mx-auto w-fit">
-            <span>▶</span> Code Execution
-          </div>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="cc-section-hidden mx-auto mb-10 max-w-2xl text-center" data-reveal-delay="1">
+          <div className="cc-eyebrow mx-auto mb-4 w-fit">Execution Engine</div>
           <h2
             id="execution-heading"
-            className="font-bold text-foreground"
-            style={{
-              fontSize: "clamp(2rem, 3.6vw, 3.2rem)",
-              lineHeight: 1.08,
-              letterSpacing: "-0.028em",
-            }}
+            className="font-semibold tracking-tight text-foreground"
+            style={{ fontSize: "clamp(1.9rem, 3.2vw, 2.75rem)", lineHeight: 1.1, letterSpacing: "-0.03em" }}
           >
-            Write it. Run it.
-            <br />
-            <span className="text-primary">See it instantly.</span>
+            Compile and run in 7 languages.
           </h2>
-          <p
-            className="mt-4 leading-relaxed text-muted-foreground"
-            style={{ fontSize: "clamp(0.95rem, 1.4vw, 1.05rem)" }}
-          >
-            Isolated Execution containers for 5 languages. Your code runs securely — no setup, no configuration.
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            Bundled local Docker runner out of the box — swap to an isolated remote sandbox in production via one env variable.
           </p>
         </div>
 
-        {/* ── Language selector ─────────────────────────────────── */}
-        <div className="mb-10 flex flex-wrap items-center justify-center gap-2 cc-section-hidden" data-reveal-delay="2">
-          {LANGUAGES.map((l, i) => (
-            <button
-              key={l.name}
-              onClick={() => setLangIdx(i)}
-              className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200"
-              style={{
-                background: langIdx === i ? `${l.color}15` : "hsl(var(--muted) / 0.3)",
-                border: langIdx === i ? `1px solid ${l.color}35` : "1px solid transparent",
-                color: langIdx === i ? l.color : "hsl(var(--muted-foreground))",
-                boxShadow: langIdx === i ? `0 0 20px ${l.color}15` : "none",
-              }}
-            >
-              <span>{l.emoji}</span>
-              {l.name}
-            </button>
-          ))}
-        </div>
-
-        {/* ── Pipeline stages ───────────────────────────────────── */}
-        <div className="mb-10 flex items-center justify-center gap-0 cc-section-hidden" data-reveal-delay="2">
-          {PIPELINE_STAGES.map((s, i) => {
-            const isCompleted = stage > i;
-            const isActive = stage === i;
+        <div className="cc-section-hidden mb-6 flex flex-wrap items-center justify-center gap-1.5" data-reveal-delay="2">
+          {LANGUAGES.map((l, i) => {
+            const active = i === langIdx;
             return (
-              <div key={s.id} className="flex items-center">
-                {/* Stage node */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-all duration-400"
-                    style={{
-                      background: isCompleted
-                        ? lang.color
-                        : isActive
-                        ? `${lang.color}20`
-                        : "hsl(var(--muted) / 0.3)",
-                      border: isActive ? `2px solid ${lang.color}` : "2px solid transparent",
-                      color: isCompleted ? "#0d1117" : isActive ? lang.color : "hsl(var(--muted-foreground))",
-                      boxShadow: isActive ? `0 0 20px ${lang.color}40` : "none",
-                    }}
-                  >
-                    {isCompleted ? "✓" : s.icon}
-                  </div>
-                  <span
-                    className="text-[10px] font-semibold text-center whitespace-nowrap"
-                    style={{
-                      color: isCompleted || isActive
-                        ? isCompleted ? lang.color : "hsl(var(--foreground))"
-                        : "hsl(var(--muted-foreground))",
-                      opacity: isCompleted || isActive ? 1 : 0.45,
-                    }}
-                  >
-                    {s.label}
-                  </span>
-                </div>
-
-                {/* Connector line */}
-                {i < PIPELINE_STAGES.length - 1 && (
-                  <div
-                    className="mx-1 h-px transition-all duration-400"
-                    style={{
-                      width: "clamp(20px, 6vw, 64px)",
-                      background: stage > i + 1 || (stage > i)
-                        ? `linear-gradient(90deg, ${lang.color}, ${lang.color}50)`
-                        : "rgba(255,255,255,0.08)",
-                    }}
-                  />
-                )}
-              </div>
+              <button
+                key={l.name}
+                type="button"
+                onClick={() => setLangIdx(i)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-surface text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {l.name}
+              </button>
             );
           })}
         </div>
 
-        {/* ── Terminal output ───────────────────────────────────── */}
-        <div className="mx-auto max-w-3xl cc-section-hidden" data-reveal-delay="3">
-          <div
-            className="overflow-hidden rounded-2xl"
-            style={{
-              background: "#0d1117",
-              border: `1px solid ${lang.color}20`,
-              boxShadow: `0 0 0 1px rgba(0,0,0,0.6), 0 24px 64px rgba(0,0,0,0.6), 0 0 80px ${lang.color}08`,
-            }}
-          >
-            {/* Terminal title bar */}
-            <div
-              className="flex items-center gap-3 border-b px-4 py-2.5"
-              style={{ background: "#161b22", borderColor: "rgba(255,255,255,0.05)" }}
-            >
-              <div className="flex gap-1.5">
-                <div className="h-3 w-3 rounded-full" style={{ background: "#ff5f57" }} />
-                <div className="h-3 w-3 rounded-full" style={{ background: "#febc2e" }} />
-                <div className="h-3 w-3 rounded-full" style={{ background: "hsl(172 72% 45%)" }} />
-              </div>
-              <span className="text-[11px] font-semibold text-white/40">
-                CodeCollab — {lang.emoji} {lang.name}
-              </span>
-              <div
-                className="ml-auto flex items-center gap-1.5 rounded px-2 py-0.5 text-[9px] font-bold"
-                style={{
-                  background: stage >= 4 ? "hsl(152 76% 42% / 0.2)" : `${lang.color}12`,
-                  color: stage >= 4 ? "hsl(152 76% 62%)" : lang.color,
-                  border: `1px solid ${stage >= 4 ? "hsl(152 76% 42% / 0.3)" : lang.color + "25"}`,
-                }}
-              >
-                {stage < 3 ? "● Initializing" : stage < 5 ? "● Running" : "● Complete"}
-              </div>
+        <div className="cc-section-hidden overflow-hidden rounded-xl border border-border bg-[#0c0d10] shadow-elevated" data-reveal-delay="3">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#121318] px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+              <Terminal size={13} className="text-primary" />
+              <span className="font-mono">execution-service</span>
+              <span className="text-zinc-600">/</span>
+              <span className="font-mono text-zinc-400">main{lang.ext}</span>
             </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-400">
+              <Check size={10} />
+              Exit 0
+            </span>
+          </div>
 
-            {/* Terminal body */}
-            <div
-              className="p-5 min-h-[160px]"
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: "12px",
-                lineHeight: "22px",
-                color: "rgba(255,255,255,0.65)",
-              }}
-            >
-              {/* Static prompt line */}
-              <div className="mb-1 flex items-center gap-2">
-                <span style={{ color: lang.color }}>$</span>
-                <span className="text-white/80">
-                  codecollab run {lang.ext.slice(1)} solution{lang.ext}
-                </span>
-              </div>
-
-              {/* Animated output lines */}
-              {outputLines.slice(0, visibleLines).map((line, i) => (
+          <div className="min-h-[150px] p-5 font-mono text-[12.5px] leading-6">
+            <div className="flex items-center gap-2 text-zinc-300">
+              <span className="text-primary">$</span>
+              <span>{lang.cmd}</span>
+            </div>
+            <div className="mt-2 space-y-0.5">
+              {lines.slice(0, visibleLines).map((line, idx) => (
                 <div
-                  key={i}
-                  style={{
-                    color: line.startsWith("✓")
-                      ? "hsl(152 76% 60%)"
-                      : line.startsWith(">>>")
-                      ? "rgba(255,255,255,0.35)"
-                      : line === ""
-                      ? "transparent"
-                      : "rgba(255,255,255,0.75)",
-                    animation: "terminal-line-in 0.15s ease both",
-                  }}
+                  key={`${lang.name}-${idx}`}
+                  style={{ animation: "terminal-line-in 0.16s ease both" }}
+                  className={line.startsWith("Completed") ? "pt-1 text-emerald-400" : "text-zinc-200"}
                 >
-                  {line || "\u00A0"}
+                  {line}
                 </div>
               ))}
-
-              {/* Initializing state — shown before pipeline begins */}
-              {stage === 0 && visibleLines === 0 && (
-                <div className="mt-1 flex items-center gap-2 text-white/30">
-                  <div
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ background: lang.color, animation: "live-dot 1s ease-in-out infinite" }}
-                  />
-                  Initializing sandbox environment…
-                </div>
-              )}
-
-              {/* Blinking cursor while running */}
-              {stage >= 2 && stage < 5 && visibleLines < outputLines.length && (
-                <div className="flex items-center gap-1 mt-1">
-                  <span style={{ color: lang.color }}>$</span>
-                  <span
-                    className="cc-cursor-blink inline-block w-2 h-4 rounded-sm"
-                    style={{ background: lang.color }}
-                  />
-                </div>
+              {visibleLines < lines.length && (
+                <span className="cc-cursor-blink inline-block h-4 w-1.5 bg-primary align-middle" />
               )}
             </div>
           </div>

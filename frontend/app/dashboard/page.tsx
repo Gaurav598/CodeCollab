@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getUserRooms, createRoom, joinRoom, Room } from "@/services/workspaceService";
 import { useAuthStore } from "@/store/authStore";
 import { useAuth } from "@/hooks/useAuth";
-import { motion, AnimatePresence } from "framer-motion";
-import { Code2, Sparkles, Loader2, AlertCircle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Code2, Loader2, AlertCircle, Search, FolderOpen } from "lucide-react";
 
 import { DashboardBackground } from "@/components/dashboard/DashboardBackground";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
@@ -18,18 +18,17 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isLoading } = useAuthStore();
   const { signOut } = useAuth();
-  
+
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (user) {
-      fetchRooms();
-    }
+    if (user) fetchRooms();
   }, [user]);
 
   async function fetchRooms() {
@@ -59,18 +58,30 @@ export default function DashboardPage() {
 
   async function handleJoinRoom(e: React.FormEvent) {
     e.preventDefault();
-    if (!joinCode.trim()) return;
+    const code = joinCode.trim();
+    if (!code) return;
     try {
       setJoining(true);
       setError("");
-      await joinRoom(joinCode.trim());
-      router.push(`/room/${joinCode.trim()}`);
-    } catch (err: any) {
-      setError("We couldn't find a room with this code. Please check and try again.");
+      await joinRoom(code);
+      router.push(`/room/${code}`);
+    } catch {
+      setError("We couldn't find a room with that invite code. Please check and try again.");
     } finally {
       setJoining(false);
     }
   }
+
+  const filteredRooms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rooms;
+    return rooms.filter(
+      (r) =>
+        (r.name || "").toLowerCase().includes(q) ||
+        r.roomCode.toLowerCase().includes(q) ||
+        (r.role || "").toLowerCase().includes(q)
+    );
+  }, [rooms, search]);
 
   const handleLogout = async () => {
     await signOut();
@@ -79,122 +90,127 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="animate-spin text-primary" size={32} />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="animate-spin text-primary" size={26} />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="relative min-h-screen w-full bg-background flex flex-col items-center justify-center p-8 text-center overflow-hidden">
+      <div className="relative flex min-h-screen w-full items-center justify-center bg-background p-6 text-center">
         <DashboardBackground />
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 max-w-md w-full p-10 rounded-3xl border border-border/40 bg-card/30 backdrop-blur-2xl shadow-2xl"
-        >
-          <div className="mb-8 flex justify-center">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary/20 to-blue-500/20 shadow-inner flex items-center justify-center">
-              <Code2 size={32} className="text-primary" />
-            </div>
+        <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-elevated">
+          <div className="mx-auto mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+            <Code2 size={22} />
           </div>
-          <h2 className="text-3xl font-bold mb-4 tracking-tight text-foreground">Workspace Access</h2>
-          <p className="text-muted-foreground mb-10 text-sm">
-            Sign in to access your secure, real-time collaborative environments and start building together.
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Workspace Access</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in to view your collaborative rooms and start coding together.
           </p>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => router.push('/login')}
-            className="w-full relative overflow-hidden rounded-xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_0_40px_-10px_hsl(var(--primary))] transition-all duration-300 hover:shadow-[0_0_60px_-15px_hsl(var(--primary))]"
+          <button
+            type="button"
+            onClick={() => router.push("/login")}
+            className="mt-6 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
-            Authenticate to continue
-          </motion.button>
-        </motion.div>
+            Sign in to continue
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary/20 selection:text-primary">
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
       <DashboardBackground />
       <DashboardNav username={user.username} onLogout={handleLogout} />
 
-      <main className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8 py-12">
-        {/* Error State */}
+      <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <AnimatePresence>
           {error && (
-            <motion.div 
-              initial={{ opacity: 0, height: 0, y: -20 }}
-              animate={{ opacity: 1, height: "auto", y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -20 }}
-              className="mb-8 overflow-hidden"
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="mb-6 flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              role="alert"
             >
-              <div className="flex items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 px-6 py-4 text-sm text-red-500 backdrop-blur-md">
-                <AlertCircle size={18} />
-                <p className="font-medium">{error}</p>
-              </div>
+              <AlertCircle size={16} className="shrink-0" />
+              <span>{error}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
-          
-          {/* Left Column: Your Rooms */}
-          <div className="w-full lg:flex-[2]">
-            <div className="mb-8 flex items-center justify-between">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
+          <section>
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                  Your Rooms
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  Workspaces
                 </h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Select a workspace to resume collaboration
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {rooms.length === 0
+                    ? "Create a room or join with an invite code."
+                    : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} available`}
                 </p>
               </div>
+              {rooms.length > 0 && (
+                <div className="relative w-full sm:w-60">
+                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Filter rooms…"
+                    className="h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-3 text-xs text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+              )}
             </div>
 
             {loadingRooms ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-48 rounded-2xl border border-border/20 bg-card/10 animate-pulse backdrop-blur-sm" />
+                  <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-card" />
                 ))}
               </div>
-            ) : rooms.length === 0 ? (
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/40 bg-card/10 py-20 text-center backdrop-blur-sm"
-              >
-                <div className="mb-4 rounded-full bg-primary/10 p-4 text-primary">
-                  <Sparkles size={24} />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">No active rooms</h3>
-                <p className="max-w-xs text-sm text-muted-foreground">
-                  Create a new workspace or join an existing one using an invite code from your team.
+            ) : filteredRooms.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 py-16 text-center">
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted-foreground">
+                  <FolderOpen size={20} />
+                </span>
+                <h3 className="text-sm font-semibold text-foreground">
+                  {search ? "No matching rooms" : "No workspaces yet"}
+                </h3>
+                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                  {search
+                    ? "Try a different room name or invite code."
+                    : "Create a new room on the right to start collaborating with your team."}
                 </p>
-              </motion.div>
+              </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {rooms.map((room, idx) => (
-                  <RoomCard key={room.id} room={room} onEnter={(code) => router.push(`/room/${code}`)} index={idx} />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {filteredRooms.map((room, idx) => (
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    onEnter={(code) => router.push(`/room/${code}`)}
+                    index={idx}
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Right Column: Actions (Sticky Sidebar) */}
-          <div className="w-full lg:flex-[1] lg:sticky lg:top-28 space-y-8">
+          <aside className="space-y-4 lg:sticky lg:top-20">
             <CreateRoomCard onCreate={handleCreateRoom} isCreating={creating} />
-            <JoinRoomCard 
-              joinCode={joinCode} 
-              setJoinCode={setJoinCode} 
+            <JoinRoomCard
+              joinCode={joinCode}
+              setJoinCode={setJoinCode}
               onJoin={handleJoinRoom}
               isJoining={joining}
             />
-          </div>
-
+          </aside>
         </div>
       </main>
     </div>

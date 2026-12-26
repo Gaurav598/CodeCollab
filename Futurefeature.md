@@ -18,8 +18,10 @@ This file lists deferred work after the production-collaboration upgrade. Implem
 
 ## Workspace
 
+- ✅ Collapsible/resizable workspace sidebar (`react-resizable-panels`) and Command Palette (`⌘K`) actions implemented.
+- ✅ Unified semantic dark/light design tokens and offline CSS surfaces implemented.
 - Persist panel sizing and per-file editor view state.
-- Add workspace-wide indexed search and keyboard navigation.
+- Add workspace-wide indexed search and interactive GitHub import/PR workflow.
 - Add explicit durable-save telemetry once the sync protocol exposes it.
 - Expand accessible error/empty/loading states and mobile layout testing.
 
@@ -32,9 +34,10 @@ This file lists deferred work after the production-collaboration upgrade. Implem
 
 ## Execution
 
-- Independently audit the remote engine's container/VM, network, filesystem, output and process limits.
+- Bundled local Docker `execution-service` now covers all 7 languages (`c`, `cpp`, `java`, `python`, `javascript`, `typescript`, `go`) for local dev/demos.
+- For untrusted public multi-tenant hosting, replace/front it with Firecracker/gVisor microVM isolation and egress blocking.
 - Add signed request/response correlation and idempotency where supported by the engine.
-- Add integration tests for timeout, output truncation and quota failures.
+- Add automated integration tests for timeout, output truncation and quota failures.
 
 ## Quality and security
 

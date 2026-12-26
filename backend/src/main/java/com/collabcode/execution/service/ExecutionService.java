@@ -18,7 +18,7 @@ import java.util.UUID;
 public class ExecutionService {
 
     private static final Set<String> SUPPORTED_LANGUAGES = Set.of(
-            "java", "cpp", "python", "javascript", "typescript", "go"
+            "java", "c", "cpp", "python", "javascript", "typescript", "go"
     );
 
     private final FileRepository fileRepository;

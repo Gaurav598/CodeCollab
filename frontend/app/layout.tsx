@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SessionBootstrap } from "@/components/auth/SessionBootstrap";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
@@ -7,12 +7,22 @@ import { GlobalModals } from "@/components/ui/GlobalModals";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { ServerPing } from "@/components/ui/ServerPing";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "CodeCollab — AI-Powered Developer Collaboration",
+  title: "CodeCollab — Real-time Collaborative IDE",
   description:
-    "Real-time collaborative coding with AI assistance, CRDT-based sync, and secure execution sandboxes.",
+    "Write, execute, and review code together in real time with CRDT sync, sandboxed multi-language execution, AI assistance, and WebRTC video calls.",
 };
 
 export default function RootLayout({
@@ -21,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -31,11 +41,11 @@ export default function RootLayout({
                   event.preventDefault();
                 }
               }, true);
-            `
+            `,
           }}
         />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className="font-sans antialiased bg-background text-foreground" suppressHydrationWarning>
         <ThemeProvider>
           <ServerPing />
           <SessionBootstrap />

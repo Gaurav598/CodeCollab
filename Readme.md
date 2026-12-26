@@ -12,8 +12,9 @@ This branch includes the production-collaboration upgrade: durable versioned Yjs
 - Owner/editor/viewer room roles, approval flow and active revocation.
 - STOMP chat, participant presence and authenticated WebRTC signaling.
 - Peer-to-peer microphone, camera and screen sharing with optional TURN.
+- Redesigned obsidian-graphite & crisp-studio theme system with full dark/light parity, Command Palette (`⌘K`), collapsible console (`Ctrl+Enter`), and unified workspace chrome.
 - Context-aware AI autocomplete/provider gateway when credentials are configured.
-- Remote code execution through a separately operated sandbox service.
+- Bundled local Docker execution service (`execution-service`) supporting **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
 - Email/password and optional Google/GitHub OAuth authentication.
 
 The browser’s Live sync indicator reports realtime Yjs synchronization, not a per-edit MongoDB acknowledgement. WebRTC remains a small-room mesh and real-device verification is required before deployment.
@@ -26,7 +27,7 @@ Next.js browser
   |                                      |
   |                                      +----------> Redis quotas
   |                                      +----------> AI providers
-  |                                      `----------> remote execution engine
+  |                                      `----------> execution-service (7 runtimes)
   +-- Yjs WebSocket ---------------> sync service --> Spring internal API/MongoDB
   |                                      `----------> Redis Pub/Sub + recovery
   `-- WebRTC media <--------------------------------> other browsers
@@ -45,21 +46,19 @@ MongoDB is the durable collaborative-document authority. Redis supports multi-pr
 ## Repository layout
 
 ```text
-backend/        Spring Boot API, persistence, STOMP, AI and execution gateways
-frontend/       Next.js application, Monaco/Yjs, Zustand and WebRTC UI
-sync-service/   Authenticated y-websocket server and snapshot lifecycle
+backend/            Spring Boot API, persistence, STOMP, AI and execution gateways
+frontend/           Next.js application, Monaco/Yjs, Zustand and WebRTC UI
+sync-service/       Authenticated y-websocket server and snapshot lifecycle
+execution-service/  Bundled local Docker runner (C, C++20, Java 21, Python 3, JS, TS, Go)
 docker-compose.yml
 ```
 
 ## Requirements
 
-- Java 21
-- Node.js 20+ and npm
-- MongoDB
-- Redis 7/8
-- Docker Compose (recommended for local integration)
+- Docker Desktop / Docker Compose (recommended — runs all 6 services including local compilers and optional MongoDB 8)
+- For direct host runs: Java 21, Node.js 22+, MongoDB, Redis 7/8, plus language compilers if running `execution-service` outside Docker
 
-AI and remote code execution require external services. CodeCollab does not execute untrusted code inside the backend container.
+> **Security note:** The bundled `execution-service` is hardened for local development and demos (`runner` non-root user, `cap_drop: ALL`, `no-new-privileges`, memory/CPU/PID caps, timeouts, 64 KiB output cap), **not** kernel-level VM isolation (Firecracker/gVisor). For untrusted public multi-tenant traffic, point `EXECUTION_ENGINE_URL` at an isolated remote sandbox.
 
 ## Configuration
 
@@ -92,24 +91,32 @@ Optional groups in `.env.example` cover OAuth, AI providers, document flush/rech
 
 ## Run with Docker Compose
 
+With a local MongoDB 8 replica set included (recommended for trying locally on any device):
+
 ```bash
-docker compose up --build
+docker compose --profile local-db up -d --build --wait
 ```
 
-Services:
+Or with an external `MONGODB_URI` (e.g. MongoDB Atlas):
+
+```bash
+docker compose up -d --build --wait
+```
+
+Services (6 total with `local-db`):
 
 - Frontend: `http://localhost:3000`
 - Backend: `http://localhost:8080/api/v1`
 - Sync service: `ws://localhost:1234/sync`
-- Redis: `localhost:6379`
+- Execution service (internal to Docker network): `http://execution-service:4000` (C, C++20, Java 21, Python 3, JavaScript, TypeScript, Go)
+- Redis 8 (AOF `appendfsync everysec`): `127.0.0.1:6379`
+- MongoDB 8 (when using `--profile local-db`): `127.0.0.1:27017`
 
-Follow collaboration logs with:
+Follow collaboration and execution logs with:
 
 ```bash
-docker compose logs -f backend sync-service
+docker compose logs -f backend sync-service execution-service
 ```
-
-Compose enables Redis AOF with `appendfsync everysec`. MongoDB remains external through `MONGODB_URI`.
 
 ## Run services directly
 

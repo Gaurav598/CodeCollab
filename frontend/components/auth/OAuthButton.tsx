@@ -22,11 +22,11 @@ export const OAuthButton = React.forwardRef<HTMLAnchorElement, OAuthButtonProps>
           tap: { y: 1, scale: 0.98 },
         }}
         className={`
-          relative flex w-full items-center justify-center gap-3 overflow-hidden 
-          rounded-xl border border-border/50 bg-card/40 px-4 py-3.5 
-          text-sm font-semibold text-foreground backdrop-blur-md 
-          transition-colors duration-300
-          hover:border-primary/40 hover:bg-card/60
+          relative flex w-full items-center justify-center gap-2.5 overflow-hidden 
+          rounded-lg border border-border bg-surface px-4 py-2.5 
+          text-sm font-medium text-foreground
+          transition-colors duration-150
+          hover:border-primary/40 hover:bg-muted
           ${className}
         `}
         {...props}

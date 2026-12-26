@@ -1,15 +1,15 @@
 "use client";
 
-import { useToastStore } from '@/store/toastStore';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect } from 'react';
-import { CheckCircle2, XCircle, Info } from 'lucide-react';
+import { useToastStore } from "@/store/toastStore";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect } from "react";
+import { CheckCircle2, XCircle, Info, X } from "lucide-react";
 
 export function ToastProvider() {
   const { toasts, removeToast } = useToastStore();
 
   return (
-    <div className="fixed top-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
+    <div className="pointer-events-none fixed bottom-5 right-5 z-[110] flex flex-col gap-2">
       <AnimatePresence mode="popLayout">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} removeToast={removeToast} />
@@ -19,29 +19,40 @@ export function ToastProvider() {
   );
 }
 
-function ToastItem({ toast, removeToast }: { toast: any; removeToast: (id: string) => void }) {
+function ToastItem({
+  toast,
+  removeToast,
+}: {
+  toast: { id: string; message: string; type: "success" | "error" | "info" };
+  removeToast: (id: string) => void;
+}) {
   useEffect(() => {
     const timer = setTimeout(() => {
       removeToast(toast.id);
-    }, 2500);
+    }, 3000);
     return () => clearTimeout(timer);
   }, [toast.id, removeToast]);
 
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, x: 50, scale: 0.95 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-      className="pointer-events-auto flex items-center gap-3 bg-background/60 backdrop-blur-md border border-border/50 shadow-lg rounded-xl px-4 py-3 min-w-[280px]"
+      initial={{ opacity: 0, y: 12, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 6, scale: 0.96, transition: { duration: 0.16 } }}
+      className="pointer-events-auto flex min-w-[260px] max-w-sm items-center gap-2.5 rounded-xl border border-border bg-card/95 px-3.5 py-2.5 text-sm shadow-elevated backdrop-blur-md"
     >
-      {toast.type === 'success' && <CheckCircle2 className="text-green-500" size={18} />}
-      {toast.type === 'error' && <XCircle className="text-red-500" size={18} />}
-      {toast.type === 'info' && <Info className="text-blue-500" size={18} />}
-      
-      <span className="text-[13px] font-medium text-foreground flex-1">
-        {toast.message}
-      </span>
+      {toast.type === "success" && <CheckCircle2 className="shrink-0 text-success" size={16} />}
+      {toast.type === "error" && <XCircle className="shrink-0 text-destructive" size={16} />}
+      {toast.type === "info" && <Info className="shrink-0 text-accent" size={16} />}
+      <span className="flex-1 text-[13px] font-medium text-card-foreground">{toast.message}</span>
+      <button
+        type="button"
+        onClick={() => removeToast(toast.id)}
+        aria-label="Dismiss notification"
+        className="rounded p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      >
+        <X size={13} />
+      </button>
     </motion.div>
   );
 }

@@ -75,18 +75,18 @@ export default function LoginPage() {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-md relative z-10"
         >
-          {/* Glassmorphic Card */}
-          <div className="rounded-3xl border border-border/40 bg-card/30 p-6 sm:px-8 sm:py-6 shadow-2xl backdrop-blur-2xl">
-            <div className="mb-5 text-center">
-              <Link href="/" className="inline-block transition-transform hover:scale-105">
-                <span className="text-2xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-400 to-emerald-400">
+          {/* Refined Card */}
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-elevated">
+            <div className="mb-6 text-center">
+              <Link href="/" className="inline-block transition hover:opacity-80">
+                <span className="text-lg font-semibold tracking-tight text-primary">
                   CodeCollab
                 </span>
               </Link>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
                 Welcome back
               </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Sign in to continue coding together
               </p>
             </div>
@@ -113,7 +113,7 @@ export default function LoginPage() {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
                 >
                   {error}
                 </div>
@@ -140,17 +140,12 @@ export default function LoginPage() {
                 showStrength={false} // Only show strength on Register
               />
 
-              <div className="flex justify-end -mt-3 mb-1">
+              <div className="flex justify-end -mt-2 mb-1">
                 <Link
                   href="/forgot-password"
-                  className="relative group inline-flex items-center px-4 py-1.5 text-xs font-semibold text-primary transition-all duration-300"
+                  className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
                 >
-                  <div className="absolute inset-0 bg-primary/10 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/5 to-transparent rounded-full opacity-0 group-hover:opacity-100 transform translate-y-[2px] transition-all duration-300"></div>
-                  <div className="absolute inset-0 rounded-full border border-primary/20 group-hover:border-primary/50 transition-colors duration-300 bg-background/50 backdrop-blur-sm group-hover:-translate-y-[2px] group-active:translate-y-[1px] shadow-sm group-hover:shadow-[0_4px_12px_rgba(var(--primary),0.2)]"></div>
-                  <span className="relative z-10 transform group-hover:-translate-y-[2px] group-active:translate-y-[1px] transition-transform duration-300 drop-shadow-sm">
-                    Forgot password?
-                  </span>
+                  Forgot password?
                 </Link>
               </div>
 

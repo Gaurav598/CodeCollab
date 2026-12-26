@@ -1,6 +1,6 @@
 # CodeCollab Architecture
 
-This document describes the implementation on `codex/production-collaboration-upgrade`. It is an operational description, not a target-state diagram.
+This document describes the implementation on `upgrade/production-improvements`. It is an operational description, not a target-state diagram.
 
 ## Components
 
@@ -13,7 +13,7 @@ This document describes the implementation on `codex/production-collaboration-up
 | Redis | Realtime fan-out and recoverability during transient failures | Yjs Pub/Sub, awareness Pub/Sub, expiring recovery snapshots, rate counters |
 | Browser peers | Audio, camera and screen media | WebRTC mesh peer connections |
 | External AI providers | Model inference | Provider-controlled |
-| External execution engine | Isolated untrusted-code execution | Engine-controlled sandbox state |
+| Execution service (`execution-service/`) | Local Docker code runner for C, C++20, Java 21, Python 3, JS, TS, and Go (swappable via `EXECUTION_ENGINE_URL`) | Ephemeral per-job temp dir removed after run |
 
 ## Request and realtime topology
 
@@ -96,10 +96,12 @@ Frontend autocomplete is debounced and aborts superseded requests. Redis rate li
 
 ## Code execution boundary
 
-Spring Boot does not execute source code locally. It validates language, source/stdin sizes, exact file-derived room access and editor role, then applies per-user and per-room quotas before calling the configured remote engine with bounded timeouts. The remote engine must provide the real container/VM sandbox, process limits, network policy and filesystem isolation. If it is not configured or unavailable, the UI receives an explicit failure.
+Spring Boot does not execute source code inside the backend JVM. It validates language (`c`, `cpp`, `java`, `python`, `javascript`, `typescript`, `go`), source/stdin sizes, exact file-derived room access and editor role, then applies per-user and per-room quotas before calling `EXECUTION_ENGINE_URL` with bounded run/compile timeouts.
+
+By default, Docker Compose includes the bundled `execution-service` container on the internal Docker network (`http://execution-service:4000`). It runs jobs as a non-root `runner` user with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp directory cleanup, process-group `SIGKILL` timeouts, 64 KiB output truncation, concurrency caps, and optional Bearer API key auth. It is designed for local development and single-team demos; for untrusted public multi-tenant execution, override `EXECUTION_ENGINE_URL` to point at a VM/microVM-isolated sandbox (e.g. Firecracker, gVisor, or E2B).
 
 ## Deployment
 
-Docker Compose starts Redis with AOF `everysec`, backend, sync service and frontend. MongoDB and optional provider/execution services are external. Required secrets fail Compose interpolation when absent. For HTTPS deployments set secure cookies, WSS/HTTPS public URLs and exact allowed origins.
+Docker Compose starts Redis 8 (AOF `everysec`), the bundled `execution-service`, backend, sync service, and frontend. Passing `--profile local-db` also starts MongoDB 8 as a single-node replica set (`127.0.0.1:27017`). Required secrets (`JWT_SECRET`, `SERVICE_JWT_SECRET`) fail Compose interpolation when absent. For HTTPS deployments set secure cookies, WSS/HTTPS public URLs, and exact allowed origins.
 
 The current simple STOMP broker is process-local. Redis distributes Yjs/awareness, but production multi-instance STOMP requires a broker relay or sticky/single backend deployment. See the security and persistence documents for other limits.

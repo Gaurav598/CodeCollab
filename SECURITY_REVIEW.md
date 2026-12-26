@@ -78,14 +78,18 @@ Model prompt injection and provider data-retention policies remain external risk
 
 ## Code execution
 
-- Source is never executed by the Spring Boot application.
+- Source is never executed inside the Spring Boot JVM.
 - File membership/editor authorization happens before dispatch.
-- Source is limited to 64 KiB and stdin to 8 KiB; languages are allowlisted.
+- Source is limited to 64 KiB and stdin to 8 KiB; languages are allowlisted (`c`, `cpp`, `java`, `python`, `javascript`, `typescript`, `go`).
 - Per-user and per-room minute quotas are applied, with local fallback when Redis is unavailable.
 - Requested run/compile timeout is bounded by server configuration and the HTTP client has a finite read timeout.
-- Engine credentials remain server-side and an unconfigured engine returns an explicit error.
+- Engine credentials remain server-side and an unconfigured/unavailable engine returns an explicit error.
 
-The external engine is the actual isolation boundary. It must enforce container/VM isolation, CPU/memory/process/file/network limits, image provenance, output limits and cleanup. This repository cannot attest to those controls.
+### Bundled local runner vs. production sandbox
+
+Docker Compose includes a local `execution-service` container on the internal network (`http://execution-service:4000`) so all 7 languages work out of the box for local development and demos. It runs as non-root `runner` with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp dir cleanup, process-group `SIGKILL` timeouts, 64 KiB output cap, stdin `EPIPE` handling, concurrency limit, and optional Bearer API key auth.
+
+**Production note:** Container cgroups/capabilities are not equivalent to kernel-level VM isolation (Firecracker, gVisor, Kata, or managed sandboxes like E2B). For untrusted public multi-tenant traffic, override `EXECUTION_ENGINE_URL` to point at an isolated remote sandbox and independently audit its network egress, filesystem, and resource limits.
 
 ## Credentials and production configuration
 

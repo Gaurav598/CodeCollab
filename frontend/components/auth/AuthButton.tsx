@@ -44,10 +44,10 @@ export const AuthButton = React.forwardRef<HTMLButtonElement, AuthButtonProps>(
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
         disabled={disabled || loading || success}
         className={`
-          relative flex w-full items-center justify-center overflow-hidden rounded-xl 
-          bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground 
-          shadow-[0_0_40px_-10px_hsl(var(--primary))] transition-all duration-300
-          disabled:cursor-not-allowed disabled:opacity-70
+          relative flex w-full items-center justify-center overflow-hidden rounded-lg 
+          bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground 
+          shadow-glow transition hover:opacity-92
+          disabled:cursor-not-allowed disabled:opacity-60
           ${className}
         `}
         {...props}

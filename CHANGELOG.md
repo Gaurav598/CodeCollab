@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — production collaboration upgrade
+## Unreleased — `upgrade/production-improvements`
 
-This entry describes the uncommitted implementation on `codex/production-collaboration-upgrade`. The starting commit is `494079170c77ca2a680d8635b8401e98386331ba`.
+This entry covers the production-collaboration upgrade, dependency modernization, full UI/UX redesign, bundled local compiler service, bug fixes, and cleanup on `upgrade/production-improvements` (branched from `main`).
 
 ### Recovered and completed from the interrupted implementation
 
@@ -55,13 +55,29 @@ This entry describes the uncommitted implementation on `codex/production-collabo
 - Added execution per-user and per-room quotas with outage fallback, bounded timeouts and native/Piston response handling.
 - Kept all code execution remote and return an explicit error when the engine is unconfigured.
 
+### UI/UX redesign & cleanup
+
+- Rebuilt the design token system (`--surface`, `--card`, `--popover`, `--secondary`, `--accent`, `--success`, `--warning`, `--destructive`, `--ring`) in Tailwind & CSS with full obsidian-graphite dark and studio light parity (fixing previously undefined utility tokens).
+- Added `JetBrains Mono` variable font and replaced external CDN textures (`grainy-gradients.vercel.app`) with pure offline CSS surfaces.
+- Converted homepage navigation links to `next/link` `<Link>` to avoid full-page reloads wiping the in-memory access token.
+- Redesigned homepage, auth pages, dashboard (with room search/filter, `NotificationBell`, `ThemeToggle`, copyable room codes), and IDE workspace (unified top bar, `⌘K` Command Palette actions, collapsible Execution Console with `Ctrl+Enter`, timestamps & `@mention` highlights in Chat, clean viewer/pending states).
+- Unified supported languages across backend, editor, autocomplete, downloads, and marketing pages to **7 languages**: `c`, `cpp`, `java`, `python`, `javascript`, `typescript`, `go`.
+- Removed dead/unused frontend modules (`editorStore.ts`, `FeatureAI.tsx`, `FeatureTech.tsx`, `HeroCanvas.tsx`, `syncConfig.ts`, unused `Avatar` helper in `FeatureWorkspace.tsx`, and orphan 1.7 MB `codecollab-hero.png`).
+- Fixed invalid `rgba(var(--primary), ...)` CSS rules and remaining hardcoded status colors.
+
+### Local compiler service & stack upgrades
+
+- Added bundled `execution-service/` (`node:22-alpine` + `gcc`, `g++`, `openjdk21-jdk`, `python3`, `go`) in default Docker Compose so all 7 languages compile and execute locally out of the box with no external API dependency.
+- Hardened `execution-service` with non-root `runner`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, process-group `SIGKILL` timeouts, 64 KiB output cap, stdin `EPIPE` handling, concurrency cap, and optional Bearer API key auth.
+- Added `"c"` to backend `SUPPORTED_LANGUAGES` and raised `compile_timeout` floor in `ExecutionEngineClient` for cold Java/Go builds.
+- Upgraded stack dependencies safely: Next.js `16.5.3`, React `19.3.1`, TypeScript `5.9.3`, Zustand `5.1.1`, `@monaco-editor/react` `4.7.0`, `@stomp/stompjs` `7.5.0`, Yjs `13.6.33`, Spring Boot `3.5.3`, Gradle `8.14.9`, MongoDB `8`.
+
 ### Infrastructure and documentation
 
-- Enabled Redis AOF `everysec` in Compose.
-- Corrected container-internal backend and public STOMP URLs.
-- Required JWT and internal-service secrets at Compose startup.
-- Propagated Yjs, AI, execution, cookie, CORS and optional TURN settings.
-- Added architecture, persistence, security and manual verification documents.
+- Added optional `local-db` MongoDB 8 single-node replica set profile and `.dockerignore` files for all 4 services.
+- Enabled Redis 8 AOF `everysec` in Compose.
+- Corrected container-internal backend and public STOMP URLs; required JWT and internal-service secrets at Compose startup.
+- Updated `Readme.md`, `ARCHITECTURE.md`, `infra/docker/README.md`, `SECURITY_REVIEW.md`, `MANUAL_TESTING_GUIDE.md`, and `Futurefeature.md`.
 
 ### Verification status
 

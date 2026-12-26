@@ -3,7 +3,7 @@ import { useWebRTCStore } from '@/store/webrtcStore';
 import { stompService } from '@/services/stompClient';
 import { useAuthStore } from '@/store/authStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, ShieldAlert, Pin } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, Pin } from 'lucide-react';
 import { canUseMedia } from '@/utils/permissions';
 
 function useAudioActivity(stream: MediaStream | null, isMuted: boolean) {
@@ -134,22 +134,18 @@ function VideoTile({
     const isMicOn = forceAudioOff === false; // Explictly false means mic is ON
     const isSpeaking = useAudioActivity(stream, forceAudioOff || false);
 
-    let borderClasses = "border-border shadow-md";
+    let borderClasses = "border-border shadow-soft";
     if (isMicOn) {
         if (isSpeaking) {
             if (showDummy) {
-                // Heavy animation when camera is off
-                borderClasses = "border-primary ring-4 ring-primary/40 shadow-[0_0_25px_rgba(var(--primary),0.6)] animate-pulse transition-all duration-75";
+                borderClasses = "border-primary ring-2 ring-primary/40 transition-all duration-150";
             } else {
-                // Subtle border when camera is on
-                borderClasses = "border-primary ring-2 ring-primary/50 transition-all duration-75";
+                borderClasses = "border-primary ring-2 ring-primary/45 transition-all duration-150";
             }
         } else {
-            if (showDummy) {
-                borderClasses = "border-primary/80 ring-2 ring-primary/20 shadow-[0_0_15px_rgba(var(--primary),0.3)] transition-all duration-300";
-            } else {
-                borderClasses = "border-transparent transition-all duration-300";
-            }
+            borderClasses = showDummy
+                ? "border-primary/60 ring-1 ring-primary/20 transition-all duration-300"
+                : "border-border transition-all duration-300";
         }
     }
 
@@ -169,8 +165,8 @@ function VideoTile({
                         title={isPinned ? "Unpin video" : "Pin video"}
                         className={`p-1.5 rounded-full transition-all backdrop-blur-md border shadow-sm ${
                             isPinned 
-                            ? 'bg-primary/90 border-primary text-primary-foreground' 
-                            : 'bg-background/40 hover:bg-background/70 border-white/10 text-white/70 hover:text-white'
+                            ? 'bg-primary border-primary text-primary-foreground' 
+                            : 'bg-card/85 hover:bg-card border-border text-muted-foreground hover:text-foreground'
                         }`}
                     >
                         <Pin size={14} className={isPinned ? "fill-current" : ""} />
@@ -178,18 +174,12 @@ function VideoTile({
                 </div>
             )}
             {showDummy && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background overflow-hidden group z-0">
-                    {/* Animated background blobs for the dummy video */}
-                    <div className="absolute top-[-20%] left-[-20%] w-[70%] h-[70%] bg-primary/10 rounded-full blur-[40px] animate-[pulse_6s_ease-in-out_infinite]"></div>
-                    <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] bg-blue-500/10 rounded-full blur-[40px] animate-[pulse_5s_ease-in-out_infinite]" style={{ animationDelay: '2s' }}></div>
-                    
-                    <div className="relative z-10 flex flex-col items-center gap-3 transform transition-transform duration-500 group-hover:scale-105">
-                        <div className="relative w-16 h-16 rounded-full bg-background/60 backdrop-blur-xl flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-white/10 transition-colors">
-                            {/* Inner rotating dashed ring */}
-                            <div className="absolute inset-1.5 rounded-full border border-dashed border-white/20 animate-[spin_10s_linear_infinite]"></div>
-                            <VideoOff className="text-gray-400 w-6 h-6 drop-shadow-md relative z-10" />
+                <div className="absolute inset-0 flex items-center justify-center bg-surface z-0">
+                    <div className="relative z-10 flex flex-col items-center gap-2.5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-soft">
+                            <VideoOff className="h-5 w-5" />
                         </div>
-                        <div className="bg-background/40 backdrop-blur-md px-3.5 py-1.5 rounded-full text-[11px] text-gray-300 font-medium shadow-inner border border-white/5 tracking-wide">
+                        <div className="rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground">
                             {forceAudioOff ? "Camera & Mic off" : "Camera off"}
                         </div>
                     </div>
@@ -335,7 +325,7 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
     return (
         <div className="flex flex-col gap-4 h-full relative">
             {warningMessage && (
-                <div className="w-full px-3 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-md shadow-sm text-xs font-medium text-center mb-1">
+                <div className="w-full px-3 py-2 bg-destructive/10 text-destructive border border-destructive/25 rounded-lg text-xs font-medium text-center mb-1">
                     {warningMessage}
                 </div>
             )}
@@ -389,80 +379,60 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
                 </div>
             )}
             {!canUseMedia(userRole || 'editor') ? (
-                <div className="flex-1 flex flex-col items-center justify-center p-6 rounded-2xl border border-white/5 relative overflow-hidden group transition-all duration-700 ease-out bg-[#0f111a] shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
-                   {/* 3D animated background blobs - More lively and colorful */}
-                   <div className="absolute top-0 right-0 w-40 h-40 bg-purple-600/30 rounded-full blur-[50px] -translate-y-1/2 translate-x-1/3 animate-[pulse_4s_cubic-bezier(0.4,0,0.6,1)_infinite]"></div>
-                   <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-600/20 rounded-full blur-[60px] translate-y-1/3 -translate-x-1/3 animate-[pulse_5s_cubic-bezier(0.4,0,0.6,1)_infinite]" style={{ animationDelay: '1.5s' }}></div>
-                   <div className="absolute top-1/2 left-1/2 w-32 h-32 bg-primary/10 rounded-full blur-[40px] -translate-y-1/2 -translate-x-1/2 animate-[ping_6s_cubic-bezier(0,0,0.2,1)_infinite]"></div>
-                   
-                   <div className="relative z-10 flex flex-col items-center text-center transform transition-transform duration-500 group-hover:scale-[1.02]">
-                       {/* Floating 3D Icon */}
-                       <div className="w-20 h-20 rounded-[1.2rem] bg-gradient-to-br from-primary/40 via-primary/10 to-transparent flex items-center justify-center mb-6 shadow-[0_10px_40px_rgba(var(--primary),0.4)] border border-primary/30 backdrop-blur-xl animate-[bounce_3.5s_ease-in-out_infinite] transform-gpu preserve-3d group-hover:rotate-y-12 transition-transform">
-                           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-[1.2rem]"></div>
-                           <ShieldAlert className="w-10 h-10 text-primary drop-shadow-[0_2px_10px_rgba(var(--primary),0.8)]" />
-                       </div>
-                       
-                       <h3 className="text-2xl font-black text-white mb-4 tracking-tight drop-shadow-md">
-                           Viewer Restricted
-                       </h3>
-                       
-                       <div className="bg-background/40 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-inner mb-6 max-w-[260px]">
-                           <p className="text-[13px] text-gray-300 leading-relaxed font-medium">
-                               You currently have <span className="text-white font-bold">Viewer</span> access.
-                           </p>
-                           <div className="h-[1px] w-full bg-white/10 my-3"></div>
-                           <p className="text-[12px] text-gray-400">
-                               <span className="text-red-400 font-semibold">Camera</span>, <span className="text-orange-400 font-semibold">Microphone</span>, and <span className="text-blue-400 font-semibold">Screen Share</span> are disabled.
-                           </p>
-                       </div>
-                       
-                       <div className="flex items-center gap-2.5 bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-full border border-white/10 shadow-lg transition-colors cursor-default">
-                           <div className="w-2.5 h-2.5 rounded-full bg-primary animate-ping"></div>
-                           <p className="text-xs text-gray-200 font-bold uppercase tracking-widest">
-                               Waiting for promotion
-                           </p>
-                       </div>
-                   </div>
+                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border bg-surface p-6 text-center">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground">
+                        <Lock className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground">
+                        View-only access
+                    </h3>
+                    <p className="mt-1.5 max-w-[220px] text-xs leading-relaxed text-muted-foreground">
+                        Camera, microphone, and screen sharing require editor or owner permission.
+                    </p>
+                    <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                        Waiting for promotion
+                    </span>
                 </div>
             ) : (
-                <div className="flex justify-center gap-3 pt-2 bg-background p-3 rounded-lg border border-border shadow-sm mt-auto">
-                    {/* Mic toggle — controls only YOUR microphone */}
+                <div className="mt-auto flex justify-center gap-2.5 rounded-xl border border-border bg-surface p-2.5">
                     <button
+                        type="button"
                         onClick={toggleAudio}
                         title={isAudioMuted ? 'Unmute microphone' : 'Mute microphone'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isAudioMuted
-                                ? 'bg-red-500 hover:bg-red-600 border-red-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/25'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        {isAudioMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                        {isAudioMuted ? <MicOff size={17} /> : <Mic size={17} />}
                     </button>
 
-                    {/* Camera toggle — controls only YOUR camera */}
                     <button
+                        type="button"
                         onClick={toggleVideo}
                         title={isVideoMuted ? 'Turn on camera' : 'Turn off camera'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isVideoMuted
-                                ? 'bg-red-500 hover:bg-red-600 border-red-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/25'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        {isVideoMuted ? <VideoOff size={18} /> : <Video size={18} />}
+                        {isVideoMuted ? <VideoOff size={17} /> : <Video size={17} />}
                     </button>
 
-                    {/* Screen share — controls only YOUR screen */}
                     <button
+                        type="button"
                         onClick={isScreenSharing ? handleStopScreenShare : handleStartScreenShare}
                         title={isScreenSharing ? 'Stop sharing screen' : 'Share your screen'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isScreenSharing
-                                ? 'bg-blue-500 hover:bg-blue-600 border-blue-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-primary/50 bg-primary text-primary-foreground hover:opacity-90'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        <MonitorUp size={18} />
+                        <MonitorUp size={17} />
                     </button>
                 </div>
             )}

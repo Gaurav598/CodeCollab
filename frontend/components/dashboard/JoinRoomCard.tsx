@@ -1,8 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Link as LinkIcon, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, Link2, Loader2 } from "lucide-react";
 
 interface JoinRoomCardProps {
   joinCode: string;
@@ -12,51 +10,40 @@ interface JoinRoomCardProps {
 }
 
 export function JoinRoomCard({ joinCode, setJoinCode, onJoin, isJoining }: JoinRoomCardProps) {
-  const [isFocused, setIsFocused] = useState(false);
-
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, delay: 0.3 }}
-      className="group relative"
-    >
-      <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/40 bg-card/20 p-8 backdrop-blur-xl">
-        <div className="mb-6 flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/30 text-foreground">
-            <LinkIcon size={20} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
-              Join Existing
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Have an invite code? Enter it below.
-            </p>
-          </div>
+    <div className="rounded-xl border border-border bg-card p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground">
+          <Link2 size={16} />
+        </span>
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-card-foreground">
+            Join with code
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Enter an 8-character invite code.
+          </p>
         </div>
-
-        <form onSubmit={onJoin} className="relative mt-2">
-          <div className={`relative overflow-hidden rounded-xl border transition-all duration-300 ${isFocused ? 'border-primary/50 shadow-[0_0_20px_-5px_hsl(var(--primary))]' : 'border-border/40'}`}>
-            <input
-              type="text"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              placeholder="e.g. BMSfB2rU"
-              className="w-full bg-background/50 px-4 py-3.5 pr-12 text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground/50 focus:placeholder-transparent placeholder:transition-colors"
-            />
-            <button
-              type="submit"
-              disabled={!joinCode.trim() || isJoining}
-              className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-all duration-300 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/30 disabled:text-primary-foreground/30"
-            >
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        </form>
       </div>
-    </motion.div>
+
+      <form onSubmit={onJoin} className="mt-4 flex gap-2">
+        <input
+          type="text"
+          value={joinCode}
+          onChange={(e) => setJoinCode(e.target.value)}
+          placeholder="e.g. BMSfB2rU"
+          aria-label="Room invite code"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-foreground outline-none transition placeholder:font-sans placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20"
+        />
+        <button
+          type="submit"
+          disabled={!joinCode.trim() || isJoining}
+          aria-label="Join room"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary text-secondary-foreground transition hover:bg-primary hover:border-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          {isJoining ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
+        </button>
+      </form>
+    </div>
   );
 }

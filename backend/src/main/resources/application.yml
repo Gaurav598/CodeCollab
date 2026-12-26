@@ -54,7 +54,7 @@ collabcode:
     refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
   execution:
-    engine-url: ${EXECUTION_ENGINE_URL:}
+    engine-url: ${EXECUTION_ENGINE_URL:http://localhost:4000}
     api-key: ${EXECUTION_ENGINE_API_KEY:}
     default-timeout-ms: ${EXECUTION_DEFAULT_TIMEOUT_MS:5000}
     max-timeout-ms: ${EXECUTION_MAX_TIMEOUT_MS:10000}

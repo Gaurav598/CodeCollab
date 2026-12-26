@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
-import { syncConfig } from '../services/syncConfig';
+import { serviceConfig } from '../services/config';
 import { useAuthStore } from '../store/authStore';
 import { getAccessToken, subscribeAccessToken } from '../services/authService';
 
@@ -55,7 +55,7 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     openFileIds.forEach(fileId => {
       if (!currentConnections.has(fileId)) {
         const ydoc = new Y.Doc();
-        const wsUrl = syncConfig.getWsUrl();
+        const wsUrl = serviceConfig.syncWebSocketUrl;
         const roomPath = `sync?roomId=${encodeURIComponent(roomId)}&fileId=${encodeURIComponent(fileId)}&token=${encodeURIComponent(token)}`;
         const wsProvider = new WebsocketProvider(wsUrl, roomPath, ydoc);
         

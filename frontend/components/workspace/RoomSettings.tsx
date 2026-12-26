@@ -124,7 +124,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
   };
 
   return (
-    <div className="flex flex-col border-b border-border bg-background/50 shrink-0">
+    <div className="flex flex-col border-b border-border bg-surface shrink-0">
       <button 
         onClick={() => setIsExpanded(!isExpanded)}
         className="flex items-center justify-between px-4 py-2 hover:bg-muted/50 transition-colors group cursor-pointer focus:outline-none focus:bg-muted/50"
@@ -164,7 +164,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
                 <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5 ml-1">Invite Code</h3>
                 <button 
                   onClick={handleCopyCode}
-                  className="w-full group relative flex items-center justify-between bg-muted/30 border border-border hover:border-primary/50 hover:bg-primary/5 hover:shadow-[0_0_10px_rgba(var(--primary),0.1)] rounded-md px-3 py-2 transition-all duration-300 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer overflow-hidden"
+                  className="w-full group relative flex items-center justify-between bg-card border border-border hover:border-primary/50 hover:bg-primary/5 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer overflow-hidden"
                 >
                   <div className="flex items-center gap-2">
                     <Code2 size={14} className="text-muted-foreground group-hover:text-primary transition-colors" />
@@ -179,7 +179,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
                 <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5 ml-1">Room Link</h3>
                 <button 
                   onClick={handleCopyLink}
-                  className="w-full group relative flex items-center justify-between bg-muted/30 border border-border hover:border-primary/50 hover:bg-primary/5 hover:shadow-[0_0_10px_rgba(var(--primary),0.1)] rounded-md px-3 py-2 transition-all duration-300 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer overflow-hidden"
+                  className="w-full group relative flex items-center justify-between bg-card border border-border hover:border-primary/50 hover:bg-primary/5 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer overflow-hidden"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <LinkIcon size={14} className="text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
@@ -218,10 +218,10 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
                             </select>
                           ) : (
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded capitalize ${
-                              m.role === 'owner' ? 'bg-purple-500/10 text-purple-400' : 
-                              m.role === 'pending' ? 'bg-warning/10 text-warning' :
-                              m.role === 'editor' ? 'bg-primary/10 text-primary' :
-                              'bg-blue-500/10 text-blue-400'
+                              m.role === 'owner' ? 'bg-accent/15 text-accent' : 
+                              m.role === 'pending' ? 'bg-warning/15 text-warning' :
+                              m.role === 'editor' ? 'bg-primary/15 text-primary' :
+                              'bg-muted text-muted-foreground'
                             }`}>
                               {m.role}
                             </span>
@@ -239,7 +239,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
                             </button>
                             <button 
                               onClick={() => handleApprove(m.userId, "viewer")}
-                              className="flex-1 text-[9px] font-bold px-1 py-1 bg-blue-500/10 text-blue-500 rounded hover:bg-blue-500/20 transition-colors"
+                              className="flex-1 text-[9px] font-bold px-1 py-1 bg-secondary text-secondary-foreground border border-border rounded hover:bg-muted transition-colors"
                             >
                               Approve Viewer
                             </button>
@@ -250,7 +250,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
                         {userRole === "owner" && m.role !== "owner" && (
                           <button 
                             onClick={() => handleRemove(m.userId)}
-                            className="flex items-center justify-center gap-1 mt-1.5 text-[9px] font-bold text-muted-foreground hover:text-red-500 hover:bg-red-500/10 rounded py-1 transition-colors"
+                            className="flex items-center justify-center gap-1 mt-1.5 text-[9px] font-bold text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded py-1 transition-colors"
                           >
                             <Trash2 size={10} />
                             {m.role === 'pending' ? 'Reject' : 'Remove Member'}

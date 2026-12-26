@@ -26,6 +26,27 @@ services:
       timeout: 5s
       retries: 5
 
+  execution-service:
+    build:
+      context: ./execution-service
+    environment:
+      PORT: 4000
+      EXECUTION_ENGINE_API_KEY: ${EXECUTION_ENGINE_API_KEY:-}
+      DEFAULT_RUN_TIMEOUT_MS: ${EXECUTION_DEFAULT_TIMEOUT_MS:-5000}
+      MAX_RUN_TIMEOUT_MS: ${EXECUTION_MAX_TIMEOUT_MS:-10000}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -40,7 +61,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
-      EXECUTION_ENGINE_URL: ${EXECUTION_ENGINE_URL:-}
+      EXECUTION_ENGINE_URL: ${EXECUTION_ENGINE_URL:-http://execution-service:4000}
       EXECUTION_ENGINE_API_KEY: ${EXECUTION_ENGINE_API_KEY:-}
       EXECUTION_DEFAULT_TIMEOUT_MS: ${EXECUTION_DEFAULT_TIMEOUT_MS:-5000}
       EXECUTION_MAX_TIMEOUT_MS: ${EXECUTION_MAX_TIMEOUT_MS:-10000}
@@ -70,6 +91,8 @@ services:
       start_period: 25s
     depends_on:
       redis:
+        condition: service_healthy
+      execution-service:
         condition: service_healthy
 
   sync-service:

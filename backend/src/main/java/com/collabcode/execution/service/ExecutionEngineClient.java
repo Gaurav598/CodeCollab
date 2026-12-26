@@ -47,13 +47,14 @@ public class ExecutionEngineClient {
         }
 
         int safeTimeout = Math.min(Math.max(timeoutMs, 250), executionEngineProperties.getMaxTimeoutMs());
+        int compileTimeout = Math.min(Math.max(safeTimeout, 12000), 15000);
         Map<String, Object> body = Map.of(
                 "language", language,
                 "version", "*",
                 "files", java.util.List.of(Map.of("content", sourceCode)),
                 "stdin", stdin != null ? stdin : "",
                 "run_timeout", safeTimeout,
-                "compile_timeout", safeTimeout
+                "compile_timeout", compileTimeout
         );
 
         try {

@@ -16,8 +16,8 @@ This guide is the final verification plan for the production-collaboration upgra
 Copy `.env.example` to `.env`, supply unique `JWT_SECRET` (at least 32 random bytes), a different high-entropy `SERVICE_JWT_SECRET`, and `MONGODB_URI`. For local HTTP keep `REFRESH_COOKIE_SECURE=false`; use `true` only with HTTPS. Then run:
 
 ```bash
-docker compose up --build
-docker compose logs -f backend sync-service
+docker compose --profile local-db up -d --build --wait
+docker compose logs -f backend sync-service execution-service
 ```
 
 Open `http://localhost:3000`. Keep browser developer tools open on Network (Fetch/XHR and WS) and Console. Useful MongoDB file fields are `yjs_state`, `collaboration_version`, `collaboration_updated_at` and `content`. Never paste real tokens into a report.
@@ -213,17 +213,23 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Debug:** browser AI request status, backend `AiGatewayService`, `AiContextService`, provider logs (without keys), rate-limit keys.
 
-## 16. Remote code execution
+## 16. Code execution (all 7 languages)
 
-**Setup:** Configured remote sandbox engine. Never point `EXECUTION_ENGINE_URL` at an endpoint that runs code unsandboxed.
+**Setup:** Default Compose stack runs the bundled local `execution-service` (`http://execution-service:4000`). For untrusted public traffic, point `EXECUTION_ENGINE_URL` at a VM/microVM-isolated remote sandbox.
 
-**Actions:** Run valid code, compile/runtime-error code, a program exceeding timeout and repeated requests exceeding quota. Try as viewer and with a foreign file ID.
+**Actions:** Run valid code across all 7 languages (`c`, `cpp`, `java` including custom `public class` names, `python` with `stdin`, `javascript`, `typescript`, `go`), trigger a compile/runtime error, run a program exceeding timeout, press `Ctrl+Enter` inside the editor/console, and repeat requests exceeding quota. Try as viewer and with a foreign file ID.
 
-**Expected:** Normal stdout/stderr is returned; timeout is explicit; quota returns 429; viewer/cross-room requests are forbidden; backend host starts no user-code process.
+**Expected:** Normal stdout/stderr and exit code pill are returned; `Ctrl+Enter` triggers execution; timeout kills the process group and reports exit code 124; quota returns 429; viewer sees `View only` and cannot execute; cross-room requests are forbidden; backend JVM starts no user-code process.
 
-**Defect symptoms:** Request hangs beyond configured timeout; user bypasses file room/role; execution occurs on the application host; unbounded output destabilizes UI.
+**Defect symptoms:** Request hangs beyond configured timeout; user bypasses file room/role; execution occurs inside the backend container; unbounded output destabilizes UI.
 
-**Debug:** `ExecutionService`, `ExecutionRateLimiter`, `ExecutionEngineClient`, remote engine audit/sandbox logs. Isolation itself must be verified at the external engine.
+**Debug:** `ExecutionService`, `ExecutionRateLimiter`, `ExecutionEngineClient`, `execution-service/server.mjs` logs.
+
+## 17. Theme parity, dashboard search & command palette
+
+**Actions:** Toggle dark/light theme across `/`, `/login`, `/register`, `/dashboard`, and `/room/[roomCode]`. Navigate between homepage links and verify in-memory session is preserved (no full reload). Use dashboard search/filter and copy room code. Inside the IDE, press `Ctrl+K` / `⌘K` to open Command Palette and test Run, Saved Codes, Chat, Video, Toggle Sidebar, and Toggle Theme.
+
+**Expected:** Every page has crisp contrast in both themes with zero missing token styles or external CDN requests; Command Palette runs every action cleanly.
 
 ## 17. File deletion and workspace cleanup
 

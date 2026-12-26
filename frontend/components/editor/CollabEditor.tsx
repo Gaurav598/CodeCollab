@@ -196,7 +196,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
     if (!monacoApi || !activeFileId || !activeFilePath || userRole === "viewer") return;
 
     const normalizedLang = normalizeMonacoLanguage(activeFileLang);
-    const supported = new Set(['java', 'cpp', 'python', 'javascript', 'typescript', 'go']);
+    const supported = new Set(['java', 'c', 'cpp', 'python', 'javascript', 'typescript', 'go']);
     if (!supported.has(normalizedLang)) return;
 
     const cancelPendingDebounce = () => {
@@ -306,7 +306,9 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
       c: '.c',
       java: '.java',
       javascript: '.js',
-      python: '.py'
+      typescript: '.ts',
+      python: '.py',
+      go: '.go'
     };
 
     const ext = activeFile.language ? extMap[activeFile.language] : '';
@@ -342,7 +344,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
       const { saveExplicitCode } = await import('@/services/workspaceService');
       await saveExplicitCode(roomCode || roomId, activeFile.path, activeFile.language, code);
 
-      setToastMessage("Your code is now saved 😃");
+      setToastMessage("Checkpoint saved");
       setTimeout(() => setToastMessage(""), 3000);
     } catch {
       setToastMessage("Failed to save code");
@@ -384,7 +386,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
   return (
     <div className="flex min-h-0 flex-1 bg-background relative">
       {toastMessage && (
-        <div className={`absolute top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-md shadow-lg backdrop-blur-sm transition-all duration-300 text-sm font-medium ${toastMessage.includes("Failed") ? "bg-red-500/10 text-red-500 border border-red-500/20" : "bg-green-500/10 text-green-500 border border-green-500/20"}`}>
+        <div className={`absolute top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg shadow-elevated backdrop-blur-sm transition-all duration-200 text-xs font-medium ${toastMessage.includes("Failed") ? "bg-destructive/15 text-destructive border border-destructive/25" : "bg-success/15 text-success border border-success/25"}`}>
           {toastMessage}
         </div>
       )}
@@ -399,8 +401,18 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!activeFile ? (
-          <div className="flex flex-1 items-center justify-center bg-background text-muted-foreground">
-            Select a file to start editing
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground font-mono text-sm">
+              {"</>"}
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Select a file to start editing</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pick a file from the explorer or press{" "}
+                <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-foreground">⌘K</kbd>{" "}
+                to jump quickly.
+              </p>
+            </div>
           </div>
         ) : (
           <>
@@ -469,7 +481,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                             className="max-w-full max-h-full object-contain rounded-md shadow-xl border border-border bg-black"
                           />
                           <div className="absolute bottom-4 bg-background/80 backdrop-blur-md px-4 py-2 rounded-full shadow-lg border border-border flex items-center gap-2">
-                             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+                             <span className="w-2 h-2 rounded-full bg-destructive animate-pulse shrink-0"></span>
                              <span className="text-xs font-medium whitespace-nowrap">Your screen is visible</span>
                           </div>
                         </div>
@@ -498,6 +510,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                 language={activeFile.language}
                 getCode={getCode}
                 disabled={!connected}
+                readOnly={userRole === "viewer"}
               />
             </div>
           </>

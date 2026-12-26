@@ -35,14 +35,13 @@ export const AuthInput = React.forwardRef<HTMLInputElement, AuthInputProps>(
               props.onBlur?.(e);
             }}
             className={`
-              w-full rounded-xl border bg-background/50 px-4 py-3 text-sm 
-              text-foreground placeholder:text-muted-foreground/50
-              focus:placeholder-transparent placeholder:transition-colors
-              outline-none transition-all duration-300
+              w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm 
+              text-foreground placeholder:text-muted-foreground/60
+              outline-none transition-colors
               [&:-webkit-autofill]:bg-transparent [&:-webkit-autofill]:[-webkit-text-fill-color:hsl(var(--foreground))] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]
               ${error 
-                ? "border-red-500/50 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" 
-                : "border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                ? "border-destructive/60 focus:border-destructive focus:ring-2 focus:ring-destructive/20" 
+                : "border-border focus:border-primary focus:ring-2 focus:ring-ring/20"
               }
               ${className}
             `}

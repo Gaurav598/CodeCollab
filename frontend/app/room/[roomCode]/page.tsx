@@ -4,7 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Sidebar } from "@/components/workspace/Sidebar";
 import { Tabs } from "@/components/workspace/Tabs";
-import { Save, Lock, LayoutDashboard, Code2, LogOut, Trash2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutDashboard, Code2, LogOut, Trash2, PanelLeftClose, PanelLeftOpen, Search, Lock, AlertTriangle, ArrowLeft } from "lucide-react";
+import { NotificationBell } from "@/components/communication/NotificationBell";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 import dynamic from "next/dynamic";
 
@@ -68,43 +69,42 @@ function PendingScreen({ roomId, userId, onApproved }: { roomId: string; userId:
   }, [roomId, userId]);
 
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-background/95 backdrop-blur-sm relative overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[100px] opacity-50 pointer-events-none" />
-      
-      <div className="z-10 flex flex-col items-center max-w-lg mx-auto text-center p-8 bg-card/50 border border-border/50 rounded-2xl shadow-2xl backdrop-blur-md">
-        <div className="relative mb-8">
-          <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full" />
-          <div className="relative bg-background border border-border p-4 rounded-full shadow-inner">
-            <Lock className="w-8 h-8 text-primary animate-pulse" />
-          </div>
+    <div className="relative flex h-screen w-full items-center justify-center overflow-hidden bg-background p-6">
+      <div className="pointer-events-none fixed inset-0 cc-dot-surface opacity-45" />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-col items-center rounded-2xl border border-border bg-card p-8 text-center shadow-elevated">
+        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+          <Lock className="h-5 w-5" />
         </div>
-        
-        <h2 className="text-3xl font-bold tracking-tight mb-3 bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
-          Awaiting Approval
+
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+          Awaiting approval
         </h2>
-        <p className="text-muted-foreground text-lg mb-8">
-          The room owner has been notified and needs to approve your request to join.
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          The room owner has been notified and will approve your request to join shortly.
         </p>
 
-        <div className="w-full h-[1px] bg-border/50 mb-8 relative">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 bg-transparent text-xs text-muted-foreground/50 uppercase tracking-widest">
+        <div className="my-6 flex w-full items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             While you wait
-          </div>
+          </span>
+          <div className="h-px flex-1 bg-border" />
         </div>
 
-        <div className="min-h-[80px] flex items-center justify-center">
+        <div className="flex min-h-[72px] items-center justify-center">
           {quote ? (
-            <p className="text-sm font-medium text-muted-foreground/80 italic animate-in fade-in zoom-in duration-500">
-              "{quote.split(' — ')[0]}"
-              <br />
-              <span className="text-xs text-primary/70 not-italic mt-2 block">— {quote.split(' — ')[1]}</span>
+            <p className="text-sm leading-relaxed text-muted-foreground italic">
+              &ldquo;{quote.split(' — ')[0]}&rdquo;
+              <span className="mt-2 block text-xs font-medium not-italic text-primary">
+                — {quote.split(' — ')[1]}
+              </span>
             </p>
           ) : (
-            <div className="flex space-x-2 justify-center items-center h-full">
-              <div className="animate-bounce w-2 h-2 bg-primary/50 rounded-full" style={{ animationDelay: '0ms' }}></div>
-              <div className="animate-bounce w-2 h-2 bg-primary/50 rounded-full" style={{ animationDelay: '150ms' }}></div>
-              <div className="animate-bounce w-2 h-2 bg-primary/50 rounded-full" style={{ animationDelay: '300ms' }}></div>
+            <div className="flex items-center justify-center gap-1.5">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:150ms]" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary [animation-delay:300ms]" />
             </div>
           )}
         </div>
@@ -262,43 +262,31 @@ export default function RoomPage() {
 
   if (isLoading || loading) {
     return (
-      <div className="flex h-screen w-full bg-background overflow-hidden">
-        {/* Sidebar Skeleton */}
-        <div className="w-[200px] border-r border-border bg-muted/10 flex flex-col">
-          <div className="h-[45px] border-b border-border bg-muted/20 animate-pulse" />
-          <div className="flex-1 p-4 space-y-4 mt-2">
-            <div className="h-3 bg-muted/20 rounded w-3/4 animate-pulse" />
-            <div className="h-3 bg-muted/20 rounded w-5/6 animate-pulse" />
-            <div className="h-3 bg-muted/20 rounded w-1/2 animate-pulse" />
-            <div className="h-3 bg-muted/20 rounded w-2/3 animate-pulse" />
+      <div className="flex h-screen w-full overflow-hidden bg-background">
+        <div className="flex w-[220px] flex-col border-r border-border bg-surface">
+          <div className="h-11 border-b border-border bg-muted/40 animate-pulse" />
+          <div className="flex-1 space-y-3 p-4">
+            <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
           </div>
         </div>
-        
-        {/* Main Content Skeleton */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Tabs Skeleton */}
-          <div className="h-11 border-b border-border bg-muted/5 flex items-center px-4 space-x-2">
-            <div className="h-7 bg-muted/20 rounded w-32 animate-pulse" />
-            <div className="h-7 bg-muted/20 rounded w-24 animate-pulse" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-11 items-center gap-2 border-b border-border bg-surface px-4">
+            <div className="h-6 w-28 animate-pulse rounded bg-muted" />
+            <div className="h-6 w-24 animate-pulse rounded bg-muted" />
           </div>
-          
-          <div className="flex-1 flex">
-            {/* Code Editor Skeleton */}
-            <div className="flex-1 p-6 space-y-4 bg-[#1e1e1e]">
-              <div className="h-4 bg-muted/20 rounded w-1/3 animate-pulse" />
-              <div className="h-4 bg-muted/20 rounded w-1/2 animate-pulse ml-8" />
-              <div className="h-4 bg-muted/20 rounded w-1/4 animate-pulse ml-16" />
-              <div className="h-4 bg-muted/20 rounded w-2/3 animate-pulse ml-8" />
-              <div className="h-4 bg-muted/20 rounded w-1/5 animate-pulse" />
+          <div className="flex flex-1">
+            <div className="flex-1 space-y-3 bg-background p-6">
+              <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted/70" />
+              <div className="ml-6 h-3.5 w-1/2 animate-pulse rounded bg-muted/70" />
+              <div className="ml-12 h-3.5 w-1/4 animate-pulse rounded bg-muted/70" />
+              <div className="ml-6 h-3.5 w-2/5 animate-pulse rounded bg-muted/70" />
             </div>
-            
-            {/* Right Panel Skeleton */}
-            <div className="w-[300px] md:w-[350px] border-l border-border bg-muted/5 flex flex-col">
-              <div className="h-11 border-b border-border bg-muted/20 animate-pulse" />
-              <div className="flex-1 p-4 space-y-4">
-                <div className="h-32 bg-muted/20 rounded-xl animate-pulse" />
-                <div className="h-32 bg-muted/20 rounded-xl animate-pulse" />
-              </div>
+            <div className="hidden w-[300px] border-l border-border bg-surface p-4 lg:block space-y-3">
+              <div className="h-8 animate-pulse rounded-lg bg-muted" />
+              <div className="h-24 animate-pulse rounded-xl bg-muted/60" />
             </div>
           </div>
         </div>
@@ -308,39 +296,25 @@ export default function RoomPage() {
 
   if (error || !room) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-[#0f111a] relative overflow-hidden text-center group">
-        {/* Animated Background Blobs */}
-        <div className="absolute top-1/2 left-1/4 w-[400px] h-[400px] bg-red-600/20 rounded-full blur-[80px] -translate-y-1/2 animate-[pulse_6s_cubic-bezier(0.4,0,0.6,1)_infinite]"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-[350px] h-[350px] bg-rose-600/20 rounded-full blur-[70px] animate-[pulse_5s_cubic-bezier(0.4,0,0.6,1)_infinite]" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/3 right-1/3 w-[300px] h-[300px] bg-orange-600/10 rounded-full blur-[60px] animate-[ping_8s_cubic-bezier(0,0,0.2,1)_infinite]"></div>
-
-        <div className="z-10 flex flex-col items-center max-w-md mx-auto p-10 bg-background/40 backdrop-blur-xl border border-white/10 rounded-3xl shadow-[0_8px_40px_rgba(0,0,0,0.5)] transform transition-transform duration-700 hover:scale-[1.02]">
-          {/* Floating 3D Icon */}
-          <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-red-500/30 via-red-500/10 to-transparent flex items-center justify-center mb-6 shadow-[0_10px_40px_rgba(239,68,68,0.3)] border border-red-500/30 backdrop-blur-md animate-[bounce_3s_ease-in-out_infinite] transform-gpu preserve-3d group-hover:rotate-y-12 transition-transform">
-             <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-2xl"></div>
-             <svg xmlns="http://www.w3.org/2000/svg" className="w-12 h-12 text-red-500 drop-shadow-[0_2px_15px_rgba(239,68,68,0.8)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-             </svg>
+      <div className="relative flex h-screen w-full items-center justify-center bg-background p-6 text-foreground">
+        <div className="pointer-events-none fixed inset-0 cc-dot-surface opacity-40" />
+        <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-elevated">
+          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-destructive/25 bg-destructive/10 text-destructive">
+            <AlertTriangle size={22} />
           </div>
-          
-          <h2 className="text-3xl font-black tracking-tight mb-3 text-white drop-shadow-md">
-            Something went wrong
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            Unable to open workspace
           </h2>
-          <div className="bg-background/40 backdrop-blur-md px-5 py-3 rounded-xl border border-white/5 shadow-inner mb-8">
-            <p className="text-gray-300 text-sm font-medium leading-relaxed">
-              {error || "Room not found or you don't have access."}
-            </p>
-          </div>
-
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {error || "Room not found or you don't have access."}
+          </p>
           <button
+            type="button"
             onClick={() => router.push("/dashboard")}
-            className="group/btn relative px-8 py-3 bg-primary text-primary-foreground font-bold rounded-xl shadow-[0_5px_20px_rgba(var(--primary),0.4)] hover:shadow-[0_8px_25px_rgba(var(--primary),0.6)] hover:-translate-y-1 transition-all duration-300 overflow-hidden"
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
-            <div className="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300 ease-out rounded-xl"></div>
-            <span className="relative z-10 flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 transition-transform group-hover/btn:-translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-              Return to Dashboard
-            </span>
+            <ArrowLeft size={15} />
+            Return to Dashboard
           </button>
         </div>
       </div>
@@ -377,69 +351,83 @@ export default function RoomPage() {
       </Separator>
       <Panel id="workspace-main" minSize="400px">
       <div className="h-full flex flex-col min-w-0">
-        <div className="flex h-11 items-center justify-between border-b border-border bg-background/95 px-3">
-          <div className="flex min-w-0 items-center">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface px-2">
+          <div className="flex h-full min-w-0 flex-1 items-center">
             <button
+              type="button"
               onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-              className="mr-2 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              title={sidebarCollapsed ? "Show workspace sidebar" : "Hide workspace sidebar"}
-              aria-label={sidebarCollapsed ? "Show workspace sidebar" : "Hide workspace sidebar"}
+              className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
+              aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
             >
-              {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
             <Tabs />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-2 flex shrink-0 items-center gap-1.5">
             <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
+              className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground lg:inline-flex"
+              title="Command palette (Ctrl+K)"
+            >
+              <Search size={12} />
+              <span>Commands</span>
+              <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[9px]">⌘K</kbd>
+            </button>
+            <button
+              type="button"
               onClick={() => router.push("/dashboard")}
-              className="hidden md:flex items-center gap-1.5 rounded border border-border bg-muted/50 px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-lg active:translate-y-0 active:shadow-sm"
-              title="Go to Dashboard"
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              title="Dashboard"
             >
-              <LayoutDashboard size={14} />
-              Dashboard
+              <LayoutDashboard size={13} />
+              <span className="hidden xl:inline">Dashboard</span>
             </button>
             <button
+              type="button"
               onClick={() => window.dispatchEvent(new Event("collabcode:open-saved-codes"))}
-              className="hidden md:flex items-center gap-1.5 rounded border border-border bg-muted/50 px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-lg active:translate-y-0 active:shadow-sm"
-              title="Saved Codes"
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              title="Saved codes"
             >
-              <Code2 size={14} />
-              Saved Codes
+              <Code2 size={13} />
+              <span className="hidden xl:inline">Saved</span>
             </button>
+            <NotificationBell />
             <ThemeToggle />
-            <div className="group flex items-center relative overflow-hidden transition-all duration-300 w-[32px] hover:w-[90px] bg-muted/30 rounded-md border border-border ml-1">
-              <button 
-                onClick={async () => {
-                  await logout().catch(() => undefined);
-                  clearAuth();
-                  router.push('/login');
-                }}
-                className="flex items-center justify-start w-full h-8 px-2 gap-2 text-red-500 hover:text-red-400 transition-colors"
-              >
-                <LogOut size={16} className="shrink-0" />
-                <span className="text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Logout</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout().catch(() => undefined);
+                clearAuth();
+                router.push("/login");
+              }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+              title="Log out"
+              aria-label="Log out"
+            >
+              <LogOut size={14} />
+            </button>
             {isOwner && (
-              <div className="group flex items-center relative overflow-hidden transition-all duration-300 w-[32px] hover:w-[125px] bg-muted/30 rounded-md border border-border ml-1">
-                <button 
-                  onClick={async () => {
-                    const confirmed = await useModalStore.getState().showConfirm("Delete Room", "Permanently delete this room? This action cannot be undone.");
-                    if (confirmed) {
-                      try {
-                        await deleteRoom(room.roomCode);
-                        router.push("/dashboard");
-                      } catch {
-                        useModalStore.getState().showAlert("Error", "Failed to delete room.");
-                      }
+              <button
+                type="button"
+                onClick={async () => {
+                  const confirmed = await useModalStore.getState().showConfirm("Delete Room", "Permanently delete this room? This action cannot be undone.");
+                  if (confirmed) {
+                    try {
+                      await deleteRoom(room.roomCode);
+                      router.push("/dashboard");
+                    } catch {
+                      useModalStore.getState().showAlert("Error", "Failed to delete room.");
                     }
-                  }}
-                  className="flex items-center justify-start w-full h-8 px-2 gap-2 text-red-500 hover:text-red-400 transition-colors"
-                >
-                  <Trash2 size={16} className="shrink-0" />
-                  <span className="text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">Delete Room</span>
-                </button>
-              </div>
+                  }
+                }}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                title="Delete room"
+                aria-label="Delete room"
+              >
+                <Trash2 size={14} />
+              </button>
             )}
           </div>
         </div>
@@ -449,7 +437,7 @@ export default function RoomPage() {
         files={files}
         roomCode={room.roomCode}
         onRunCode={() => window.dispatchEvent(new Event("collabcode:run-active-file"))}
-        onFocusAi={() => undefined}
+        onToggleSidebar={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
       />
       </Panel>
     </Group>

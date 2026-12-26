@@ -2,43 +2,6 @@
 
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
-/* ── Presence avatar ──────────────────────────────────────────────── */
-function Avatar({
-  name,
-  color,
-  status = "active",
-  size = "md",
-}: {
-  name: string;
-  initials: string;
-  color: string;
-  status?: "active" | "speaking" | "idle";
-  size?: "sm" | "md";
-}) {
-  const dim = size === "sm" ? "h-7 w-7 text-[10px]" : "h-9 w-9 text-xs";
-  return (
-    <div className="relative flex flex-col items-center gap-1">
-      <div
-        className={`${dim} flex items-center justify-center rounded-full font-bold text-white`}
-        style={{
-          background: color,
-          boxShadow: status === "speaking"
-            ? `0 0 0 2px #0d1117, 0 0 0 4px ${color}`
-            : "0 0 0 2px rgba(255,255,255,0.08)",
-        }}
-      >
-        {name.slice(0, 2).toUpperCase()}
-      </div>
-      {status === "active" && (
-        <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#22c55e" }} />
-      )}
-      {status === "speaking" && (
-        <div className="cc-live-dot h-1.5 w-1.5 rounded-full" style={{ background: "#22c55e" }} />
-      )}
-    </div>
-  );
-}
-
 /* ── Simulated workspace layer ────────────────────────────────────── */
 export function WorkspaceVisual() {
   return (
