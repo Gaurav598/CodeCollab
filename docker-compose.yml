@@ -1,6 +1,6 @@
 services:
   mongo:
-    image: mongo:7
+    image: mongo:8
     profiles: ["local-db"]
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
