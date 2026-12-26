@@ -66,7 +66,7 @@ export function CtaSection() {
               </div>
 
               <div className="mt-12 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-muted-foreground">
-                {["7 execution runtimes", "Durable Yjs sync", "WebRTC voice & video", "Local Docker ready"].map((item) => (
+                {["7 execution runtimes", "Spotlight & Code History", "AI inline diff preview", "Folders & GitHub sync", "1-time WS tickets"].map((item) => (
                   <span
                     key={item}
                     className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface/65 px-3.5 py-1.5"

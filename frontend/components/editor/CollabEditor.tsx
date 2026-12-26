@@ -17,7 +17,14 @@ import { useModalStore } from '@/store/modalStore';
 import { useWebRTCStore } from '@/store/webrtcStore';
 import { WorkspaceRightPanel } from '@/components/workspace/WorkspaceRightPanel';
 import { SavedCodesModal } from '../workspace/SavedCodesModal';
+import { CodeHistoryModal } from '../workspace/CodeHistoryModal';
+import { AiDiffModal, AiDiffProposal } from '../workspace/AiDiffModal';
 import { WebRTCConnectionHandler } from '../communication/WebRTCConnectionHandler';
+import { useAuthStore } from '@/store/authStore';
+import { useSpotlightStore } from '@/store/spotlightStore';
+import { stompService } from '@/services/stompClient';
+import { Radio, Eye, X } from 'lucide-react';
+import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels';
 
 interface CollabEditorProps {
   roomId: string;
@@ -64,6 +71,114 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
   const [toastMessage, setToastMessage] = useState("");
   const [currentModelUri, setCurrentModelUri] = useState("");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
+  const rightPanelRef = usePanelRef();
+  const consolePanelRef = usePanelRef();
+  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [aiDiffProposal, setAiDiffProposal] = useState<AiDiffProposal | null>(null);
+  const currentUser = useAuthStore(state => state.user);
+  const openTab = useWorkspaceStore(state => state.openTab);
+  const { isPresenting, presenter, followingUserId, setPresenting, setPresenter, setFollowingUserId, reset: resetSpotlight } = useSpotlightStore();
+  const isPresentingRef = useRef(isPresenting);
+  const activeFileRef = useRef(activeFile);
+  const lastSpotlightSentRef = useRef(0);
+
+  useEffect(() => {
+    isPresentingRef.current = isPresenting;
+  }, [isPresenting]);
+
+  useEffect(() => {
+    activeFileRef.current = activeFile;
+  }, [activeFile]);
+
+  const publishSpotlight = useCallback((active: boolean, lineNumber?: number, column?: number) => {
+    const file = activeFileRef.current;
+    const pos = editorRef.current?.getPosition();
+    stompService.publish("/app/room.spotlight", {
+      roomId,
+      active,
+      fileId: file?.id,
+      filePath: file?.path,
+      language: file?.language,
+      lineNumber: lineNumber ?? pos?.lineNumber ?? 1,
+      column: column ?? pos?.column ?? 1,
+    });
+  }, [roomId]);
+
+  // Subscribe to room Spotlight events
+  useEffect(() => {
+    if (!roomId) return;
+    const topic = `/topic/room.${roomId}.spotlight`;
+    const onMessage = (msg: { body: string }) => {
+      try {
+        const data = JSON.parse(msg.body);
+        if (!data || data.presenterId === currentUser?.id) return;
+        if (!data.active) {
+          const currentPresenter = useSpotlightStore.getState().presenter;
+          if (currentPresenter?.presenterId === data.presenterId) {
+            setPresenter(null);
+          }
+          return;
+        }
+        setPresenter({
+          presenterId: data.presenterId,
+          presenterName: data.presenterName || "Teammate",
+          fileId: data.fileId,
+          filePath: data.filePath,
+          language: data.language,
+          lineNumber: Number(data.lineNumber) || 1,
+          column: Number(data.column) || 1,
+        });
+      } catch {
+        // Ignore malformed spotlight payload
+      }
+    };
+    stompService.subscribe(topic, onMessage);
+    return () => {
+      stompService.unsubscribe(topic, onMessage);
+      if (isPresentingRef.current) {
+        stompService.publish("/app/room.spotlight", { roomId, active: false });
+      }
+      resetSpotlight();
+    };
+  }, [roomId, currentUser?.id, setPresenter, resetSpotlight]);
+
+  // Broadcast active file change immediately while presenting
+  useEffect(() => {
+    if (isPresenting && activeFile) {
+      publishSpotlight(true);
+    }
+  }, [isPresenting, activeFile?.id, publishSpotlight]);
+
+  // Follow presenter: switch tabs & reveal presenter's cursor line smoothly
+  useEffect(() => {
+    if (!presenter || followingUserId !== presenter.presenterId) return;
+    if (presenter.fileId && presenter.filePath && activeFileId !== presenter.fileId) {
+      openTab({
+        id: presenter.fileId,
+        path: presenter.filePath,
+        language: presenter.language || "plaintext",
+      });
+      return;
+    }
+    const editor = editorRef.current;
+    if (editor && presenter.lineNumber >= 1) {
+      editor.revealLineInCenterIfOutsideViewport(presenter.lineNumber);
+    }
+  }, [presenter, followingUserId, activeFileId, openTab, currentModelUri]);
+
+  const handleTogglePresenting = useCallback(() => {
+    if (userRole === "viewer") return;
+    const next = !isPresenting;
+    setPresenting(next);
+    publishSpotlight(next);
+    setToastMessage(next ? "Spotlight started — teammates can now follow you" : "Spotlight stopped");
+    setTimeout(() => setToastMessage(""), 2800);
+  }, [isPresenting, publishSpotlight, setPresenting, userRole]);
+
+  const handleToggleFollow = useCallback((targetUserId: string) => {
+    setFollowingUserId(followingUserId === targetUserId ? null : targetUserId);
+  }, [followingUserId, setFollowingUserId]);
 
   useEffect(() => {
     providerRef.current = provider;
@@ -168,6 +283,13 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
           line: e.position.lineNumber,
           ch: e.position.column
         });
+      }
+      if (isPresentingRef.current) {
+        const now = Date.now();
+        if (now - lastSpotlightSentRef.current >= 160) {
+          lastSpotlightSentRef.current = now;
+          publishSpotlight(true, e.position.lineNumber, e.position.column);
+        }
       }
     });
 
@@ -400,34 +522,62 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
     }
   }, [activeFile, getCode, roomCode, roomId]);
 
-  const handleRestoreSavedCode = useCallback((savedCode: any) => {
-    setShowSavedCodes(false);
+  const replaceDocumentViaCrdt = useCallback((nextCode: string, successMessage: string) => {
     if (userRole === "viewer") {
-      setToastMessage("Failed: Viewers cannot restore code into a shared file");
+      setToastMessage("Failed: Viewers cannot modify a shared file");
       setTimeout(() => setToastMessage(""), 3000);
       return;
     }
-
     if (doc && provider) {
       const type = doc.getText('monaco');
       doc.transact(() => {
         type.delete(0, type.length);
-        type.insert(0, savedCode.code);
+        type.insert(0, nextCode);
       });
-      setToastMessage("Code restored successfully!");
+      setToastMessage(successMessage);
+      setTimeout(() => setToastMessage(""), 3000);
+    } else if (editorRef.current?.getModel()) {
+      editorRef.current.getModel()!.setValue(nextCode);
+      setToastMessage(successMessage);
       setTimeout(() => setToastMessage(""), 3000);
     }
   }, [doc, provider, userRole]);
 
+  const handleRestoreSavedCode = useCallback((savedCode: any) => {
+    setShowSavedCodes(false);
+    replaceDocumentViaCrdt(savedCode.code, "Code restored successfully!");
+  }, [replaceDocumentViaCrdt]);
+
+  const handleRestoreHistorySnapshot = useCallback((code: string, label: string) => {
+    setShowHistory(false);
+    replaceDocumentViaCrdt(code, `Restored snapshot: ${label}`);
+  }, [replaceDocumentViaCrdt]);
+
+  const handleAcceptAiDiff = useCallback((proposedCode: string) => {
+    setAiDiffProposal(null);
+    replaceDocumentViaCrdt(proposedCode, "AI diff applied & synced!");
+  }, [replaceDocumentViaCrdt]);
+
   useEffect(() => {
     const handleOpenSavedCodes = () => setShowSavedCodes(true);
+    const handleOpenHistory = () => setShowHistory(true);
+    const handleToggleSpotlightEvent = () => handleTogglePresenting();
+    const handleRightPanelTab = () => {
+      rightPanelRef.current?.expand();
+    };
     window.addEventListener("collabcode:download-active-file", handleDownload);
     window.addEventListener("collabcode:open-saved-codes", handleOpenSavedCodes);
+    window.addEventListener("collabcode:open-history", handleOpenHistory);
+    window.addEventListener("collabcode:toggle-spotlight", handleToggleSpotlightEvent);
+    window.addEventListener("collabcode:right-panel-tab", handleRightPanelTab);
     return () => {
       window.removeEventListener("collabcode:download-active-file", handleDownload);
       window.removeEventListener("collabcode:open-saved-codes", handleOpenSavedCodes);
+      window.removeEventListener("collabcode:open-history", handleOpenHistory);
+      window.removeEventListener("collabcode:toggle-spotlight", handleToggleSpotlightEvent);
+      window.removeEventListener("collabcode:right-panel-tab", handleRightPanelTab);
     };
-  }, [handleDownload]);
+  }, [handleDownload, handleTogglePresenting, rightPanelRef]);
 
   return (
     <div className="flex min-h-0 flex-1 bg-background relative">
@@ -445,7 +595,29 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
         onRestore={handleRestoreSavedCode}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      {activeFile && (
+        <CodeHistoryModal
+          isOpen={showHistory}
+          fileId={activeFile.id}
+          filePath={activeFile.path}
+          language={activeFile.language}
+          currentCode={getCode()}
+          readOnly={userRole === "viewer"}
+          onClose={() => setShowHistory(false)}
+          onRestore={handleRestoreHistorySnapshot}
+        />
+      )}
+
+      <AiDiffModal
+        proposal={aiDiffProposal}
+        readOnly={userRole === "viewer"}
+        onAccept={handleAcceptAiDiff}
+        onReject={() => setAiDiffProposal(null)}
+      />
+
+      <Group orientation="horizontal" className="h-full min-h-0 flex-1" id="editor-right-layout">
+      <Panel id="editor-center-panel" minSize="320px">
+      <div className="flex h-full min-w-0 flex-col">
         {!activeFile ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground font-mono text-sm">
@@ -464,18 +636,69 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
           <>
             <PresencePanel 
               users={users} 
-              activeFile={activeFile} 
+              activeFile={activeFile}
+              userRole={userRole}
               onLanguageChange={handleLanguageChange} 
-              onSave={handleExplicitSave} 
+              onSave={handleExplicitSave}
+              onOpenHistory={() => setShowHistory(true)}
               isSaving={isSaving}
               syncStatus={syncStatus}
               isRightPanelOpen={isRightPanelOpen}
-              onToggleRightPanel={() => setIsRightPanelOpen(!isRightPanelOpen)}
+              onToggleRightPanel={() => {
+                if (isRightPanelOpen) {
+                  rightPanelRef.current?.collapse();
+                } else {
+                  rightPanelRef.current?.expand();
+                }
+              }}
+              isPresenting={isPresenting}
+              onTogglePresenting={handleTogglePresenting}
+              presenterId={presenter?.presenterId ?? null}
+              followingUserId={followingUserId}
+              onToggleFollowUser={handleToggleFollow}
             />
 
-            {/* Screen share split layout */}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <div className={`flex min-h-0 flex-1 ${isScreenSplit ? 'flex-row' : 'flex-col'}`}>
+            {presenter && presenter.presenterId !== currentUser?.id && (
+              <div className="flex h-8 shrink-0 items-center justify-between border-b border-primary/20 bg-primary/8 px-3 text-xs">
+                <div className="flex min-w-0 items-center gap-2 text-foreground">
+                  <Radio size={12} className="shrink-0 animate-pulse text-primary" />
+                  <span className="truncate">
+                    <span className="font-semibold">{presenter.presenterName}</span> is presenting
+                    {presenter.filePath ? (
+                      <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
+                        {presenter.filePath}:{presenter.lineNumber}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleFollow(presenter.presenterId)}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
+                    followingUserId === presenter.presenterId
+                      ? "bg-primary text-primary-foreground hover:opacity-90"
+                      : "border border-primary/40 bg-background/80 text-primary hover:bg-primary hover:text-primary-foreground"
+                  }`}
+                >
+                  {followingUserId === presenter.presenterId ? (
+                    <>
+                      <X size={11} />
+                      Following · Stop
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={11} />
+                      Follow
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Vertically resizable Editor + Console split */}
+            <Group orientation="vertical" className="min-h-0 flex-1" id="editor-console-layout">
+              <Panel id="editor-pane" minSize="120px">
+              <div className={`flex h-full min-h-0 ${isScreenSplit ? 'flex-row' : 'flex-col'}`}>
                 {/* Code Editor */}
                 <div className={`relative flex flex-col ${isScreenSplit ? 'w-[60%] border-r border-border' : 'flex-1'} min-h-0 transition-all duration-300`}>
                   <div className="relative flex-1 min-h-0">
@@ -554,30 +777,78 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                   </div>
                 )}
               </div>
+              </Panel>
 
-              <ExecutionPanel
-                fileId={activeFile.id}
-                language={activeFile.language}
-                getCode={getCode}
-                disabled={!connected}
-                readOnly={userRole === "viewer"}
-              />
-            </div>
+              <Separator className="group relative h-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-row-resize">
+                <span className="absolute inset-x-0 -top-1.5 -bottom-1.5" />
+              </Separator>
+
+              <Panel
+                id="console-pane"
+                panelRef={consolePanelRef}
+                defaultSize="240px"
+                minSize="36px"
+                maxSize="70%"
+                collapsedSize="36px"
+                collapsible
+                groupResizeBehavior="preserve-pixel-size"
+                onResize={({ inPixels }) => setConsoleCollapsed(inPixels <= 44)}
+              >
+                <ExecutionPanel
+                  fileId={activeFile.id}
+                  language={activeFile.language}
+                  getCode={getCode}
+                  disabled={!connected}
+                  readOnly={userRole === "viewer"}
+                  collapsed={consoleCollapsed}
+                  onToggleCollapse={() => {
+                    if (consoleCollapsed) {
+                      consolePanelRef.current?.expand();
+                    } else {
+                      consolePanelRef.current?.collapse();
+                    }
+                  }}
+                  onEnsureExpanded={() => {
+                    if (consoleCollapsed) {
+                      consolePanelRef.current?.expand();
+                    }
+                  }}
+                />
+              </Panel>
+            </Group>
           </>
         )}
       </div>
+      </Panel>
 
-      <WorkspaceRightPanel
-        roomId={roomId}
-        userRole={userRole}
-        users={users}
-        activeFile={activeFile}
-        openFiles={openFiles}
-        getCode={getCode}
-        getSelection={getSelection}
-        applyPreview={applyPreview}
-        hidden={!isRightPanelOpen}
-      />
+      <Separator className="group relative w-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
+        <span className="absolute inset-y-0 -left-1.5 -right-1.5" />
+      </Separator>
+
+      <Panel
+        id="workspace-right-panel"
+        panelRef={rightPanelRef}
+        defaultSize="320px"
+        minSize="260px"
+        maxSize="540px"
+        collapsedSize="0px"
+        collapsible
+        groupResizeBehavior="preserve-pixel-size"
+        onResize={({ inPixels }) => setIsRightPanelOpen(inPixels >= 1)}
+      >
+        <WorkspaceRightPanel
+          roomId={roomId}
+          userRole={userRole}
+          users={users}
+          activeFile={activeFile}
+          openFiles={openFiles}
+          getCode={getCode}
+          getSelection={getSelection}
+          applyPreview={applyPreview}
+          onOpenDiffPreview={setAiDiffProposal}
+        />
+      </Panel>
+      </Group>
     </div>
   );
 }

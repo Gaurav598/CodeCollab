@@ -259,6 +259,36 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Expected:** Cookie has `HttpOnly; Path=/api/v1/auth` (`SameSite=None; Secure` when `REFRESH_COOKIE_SECURE=true`, `SameSite=Lax` locally); JWT keys are strictly `sub`, `username`, `iat`, `exp` (no `email`); spoofed `Origin` returns `403`; logout expires both `Path=/api/v1/auth` and legacy `Path=/` (`Max-Age=0`); Viewer sees the rounded (`10px`), theme-matched overlay saying *"View-only access — ask the room owner to make you an Editor."*
 
+## 21. One-time WebSocket tickets
+
+**Actions:** Open a file inside a room with DevTools → Network → WS open. Copy the `/sync?...` query string and verify `ticket=` is present (and `token=` is absent). Optionally replay that same `ticket` manually in a WebSocket client, or use it with a different `fileId`.
+
+**Expected:** Initial connection succeeds cleanly over `?ticket=`; replaying a used ticket fails with `401`; using a ticket for a different room/file fails with `403`. Reconnecting after disconnect automatically mints a fresh ticket.
+
+## 22. Follow-me / Spotlight mode
+
+**Actions:** As Owner/Editor (Browser A), click **Spotlight** in the top sub-toolbar (`PresencePanel`), switch files, and move the cursor to another line. In Browser B (Editor or Viewer), observe the top presenter banner and click **Follow**.
+
+**Expected:** Browser B automatically switches to Browser A's active file and scrolls to reveal the presenter's cursor line. Clicking **Following · Stop** (or A toggling Spotlight off) stops following cleanly.
+
+## 23. Code History & Time-travel Diff Restore
+
+**Actions:** Click **History** in `PresencePanel` (or via `⌘K`). Create a labeled snapshot (`v1`), edit the file, reopen **History**, toggle **Split** / **Inline** diff, and click **Restore This Version**.
+
+**Expected:** Timeline lists the snapshot with line count, author, and timestamp; Monaco `DiffEditor` shows the exact diff against live code; restoring updates the shared file via Yjs CRDT so Browser B receives the restored content immediately.
+
+## 24. Live AI Inline Diff Preview
+
+**Actions:** Open the **AI** tab in the right panel (or type `@ai fix this` in Room Chat) with a configured AI provider key. Click **Fix & Refactor** or **Review Diff in Monaco**.
+
+**Expected:** Monaco `DiffEditor` opens with **Split** / **Inline** toggle, **Reject** leaves the file unchanged, and **Accept & Apply Diff** applies changes via Yjs CRDT to all collaborators. When no AI provider key is configured, an explicit error appears with zero fabricated output.
+
+## 25. Nested folders, GitHub Import/Push, 3-way layout, header, tooltips & notifications
+
+**Actions:** Click the `CollabCode` logo in the Room header and Dashboard (verify hover animation + `/` home redirect), and verify **Dashboard** sits next to the room code pill. Drag the left Explorer divider, right **`AI | Chat | Video`** divider, and bottom **Console** divider; collapse/expand each toggle button and press `Ctrl+Enter` while Console is collapsed. Create a folder (`src`), hover it and click **`+Folder`** (`utils`) and **`+File`** (`math.cpp`); test creating inside a selected folder via header icons and GitHub SSRF URL rejection (`http://169.254.169.254/...`). Hover icons for tooltips, click an unread notification row directly, and click **Mark all read**.
+
+**Expected:** Logo hover smoothly lifts/rotates and links to `/`; all 3 panels resize/collapse smoothly with active blue toggle highlights (`Console` auto-expands on Run, `WebRTCManager` stays mounted when right panel collapses, right tabs order is **`AI | Chat | Video`**); folder/subfolder/file creation works via hover buttons, context menu, or selected-folder header buttons (`\` and `//` normalized cleanly); SSRF URLs & empty PAT push return `400`; every hovered button shows a rounded theme-matched tooltip; clicking a notification marks it read and **Mark all read** clears the badge and persists across refresh.
+
 ## Completion record
 
 Record browser/OS versions, deployment commit, environment topology and pass/fail for every applicable scenario. Capture sanitized logs for failures. Real-device WebRTC results must be recorded explicitly; unit or type checks are not substitutes.

@@ -33,6 +33,12 @@ export function ChatPanel({ roomId, userRole, onClose }: ChatPanelProps) {
     if (!trimmed) return;
     sendMessage(roomId, trimmed);
     setInputValue("");
+
+    const aiMatch = trimmed.match(/^@ai\s+([\s\S]+)/i);
+    if (aiMatch && aiMatch[1].trim()) {
+      window.dispatchEvent(new CustomEvent("collabcode:right-panel-tab", { detail: "ai" }));
+      window.dispatchEvent(new CustomEvent("collabcode:ai-request", { detail: aiMatch[1].trim() }));
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -68,7 +74,8 @@ export function ChatPanel({ roomId, userRole, onClose }: ChatPanelProps) {
             <MessageSquare className="mb-2 opacity-25" size={26} />
             <p className="text-xs font-semibold text-foreground">No messages yet</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Use <span className="font-mono text-primary">@username</span> to notify teammates.
+              Use <span className="font-mono text-primary">@username</span> to notify teammates or{" "}
+              <span className="font-mono text-primary">@ai</span> for an inline diff.
             </p>
           </div>
         ) : (

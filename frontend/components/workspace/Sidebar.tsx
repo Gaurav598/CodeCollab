@@ -7,7 +7,6 @@ import { useWorkspaceStore } from "@/store/workspaceStore";
 import { Settings } from "lucide-react";
 import { stompService } from "@/services/stompClient";
 import { RoomSettings } from "./RoomSettings";
-import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function Sidebar({
   roomCode,
@@ -84,10 +83,6 @@ export function Sidebar({
   return (
     <>
       <div className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface">
-        <div className="flex h-11 w-full shrink-0 items-center border-b border-border px-3">
-          <BrandLogo size="xs" />
-        </div>
-
         <RoomSettings roomCode={roomCode} roomId={roomId} userRole={userRole} />
 
         <div className="flex-1 overflow-y-auto py-2">
@@ -96,6 +91,7 @@ export function Sidebar({
           ) : (
             <FileTree
               roomId={roomId}
+              roomCode={roomCode}
               files={files}
               userRole={userRole}
               onFileChange={fetchFiles}

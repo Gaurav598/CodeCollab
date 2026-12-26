@@ -3,16 +3,27 @@ import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { serviceConfig } from '../services/config';
 import { useAuthStore } from '../store/authStore';
-import { getAccessToken, subscribeAccessToken } from '../services/authService';
+import { getAccessToken, requestWsTicket, subscribeAccessToken } from '../services/authService';
+
+interface ConnectionEntry {
+  doc: Y.Doc;
+  provider: WebsocketProvider;
+  token: string;
+  roomId: string;
+  destroyed: boolean;
+  reconnectTimer: ReturnType<typeof setTimeout> | null;
+  reconnectAttempts: number;
+  connecting: boolean;
+}
 
 export function useYjsDoc(roomId: string, activeFileId: string | null, openFileIds: string[]) {
   const [activeDoc, setActiveDoc] = useState<Y.Doc | null>(null);
   const [activeProvider, setActiveProvider] = useState<WebsocketProvider | null>(null);
   const [connected, setConnected] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'connecting' | 'syncing' | 'live' | 'offline'>('offline');
-  
+
   const [connectionVersion, setConnectionVersion] = useState(0);
-  const connectionsRef = useRef<Map<string, { doc: Y.Doc, provider: WebsocketProvider, token: string, roomId: string }>>(new Map());
+  const connectionsRef = useRef<Map<string, ConnectionEntry>>(new Map());
   const user = useAuthStore(state => state.user);
   const [token, setToken] = useState<string | null>(() => getAccessToken());
 
@@ -21,13 +32,45 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
   useEffect(() => {
     const currentConnections = connectionsRef.current;
 
-    const destroyConnection = (fileId: string, connection: { doc: Y.Doc; provider: WebsocketProvider }) => {
+    const destroyConnection = (fileId: string, connection: ConnectionEntry) => {
+      connection.destroyed = true;
+      if (connection.reconnectTimer) {
+        clearTimeout(connection.reconnectTimer);
+        connection.reconnectTimer = null;
+      }
       connection.provider.disconnect();
       setTimeout(() => {
         connection.provider.destroy();
         connection.doc.destroy();
       }, 50);
       currentConnections.delete(fileId);
+    };
+
+    const connectWithFreshTicket = async (fileId: string, entry: ConnectionEntry) => {
+      if (entry.destroyed || entry.connecting) return;
+      entry.connecting = true;
+      try {
+        const { ticket } = await requestWsTicket(entry.roomId, fileId);
+        if (entry.destroyed) return;
+        entry.provider.params = { roomId: entry.roomId, fileId, ticket };
+        entry.provider.connect();
+      } catch (err) {
+        if (entry.destroyed) return;
+        console.warn(`[Yjs] Failed to fetch WS ticket for file ${fileId}`, err);
+        scheduleReconnect(fileId, entry);
+      } finally {
+        entry.connecting = false;
+      }
+    };
+
+    const scheduleReconnect = (fileId: string, entry: ConnectionEntry) => {
+      if (entry.destroyed || entry.reconnectTimer) return;
+      const delay = Math.min(800 * Math.pow(2, entry.reconnectAttempts), 8000);
+      entry.reconnectAttempts += 1;
+      entry.reconnectTimer = setTimeout(() => {
+        entry.reconnectTimer = null;
+        void connectWithFreshTicket(fileId, entry);
+      }, delay);
     };
 
     if (!roomId || !token || !user) {
@@ -50,21 +93,49 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
         mutated = true;
       }
     }
-    
-    // Connect new tabs
+
+    // Connect new tabs using single-use WebSocket tickets (no JWT in WS URL)
     openFileIds.forEach(fileId => {
       if (!currentConnections.has(fileId)) {
         const ydoc = new Y.Doc();
         const wsUrl = serviceConfig.syncWebSocketUrl;
-        const roomPath = `sync?roomId=${encodeURIComponent(roomId)}&fileId=${encodeURIComponent(fileId)}&token=${encodeURIComponent(token)}`;
-        const wsProvider = new WebsocketProvider(wsUrl, roomPath, ydoc);
-        
-        wsProvider.on('connection-error', (event: any) => {
+        const wsProvider = new WebsocketProvider(wsUrl, 'sync', ydoc, {
+          connect: false,
+          params: { roomId, fileId },
+        });
+
+        const entry: ConnectionEntry = {
+          doc: ydoc,
+          provider: wsProvider,
+          token,
+          roomId,
+          destroyed: false,
+          reconnectTimer: null,
+          reconnectAttempts: 0,
+          connecting: false,
+        };
+
+        wsProvider.on('status', (event: { status: string }) => {
+          if (event.status === 'connected') {
+            entry.reconnectAttempts = 0;
+          }
+        });
+
+        wsProvider.on('connection-error', (event: unknown) => {
           console.warn(`[Yjs] Connection error for file ${fileId}`, event);
         });
 
-        wsProvider.on('connection-close', (event: any) => {
-          if (event?.code === 4403) console.warn(`[Yjs] Access revoked for file ${fileId}`);
+        wsProvider.on('connection-close', (event: CloseEvent | null) => {
+          if (entry.destroyed) return;
+          if (event?.code === 4403) {
+            console.warn(`[Yjs] Access revoked for file ${fileId}`);
+            wsProvider.disconnect();
+            return;
+          }
+          // Single-use ticket was consumed on the prior handshake; pause blind
+          // y-websocket reconnect and acquire a fresh ticket cleanly.
+          wsProvider.disconnect();
+          scheduleReconnect(fileId, entry);
         });
 
         const userColor = getUserColor(user.id);
@@ -73,8 +144,9 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
           name: user.username,
           color: userColor
         });
-        
-        currentConnections.set(fileId, { doc: ydoc, provider: wsProvider, token, roomId });
+
+        currentConnections.set(fileId, entry);
+        void connectWithFreshTicket(fileId, entry);
         mutated = true;
       }
     });
@@ -97,6 +169,8 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     const currentConnections = connectionsRef.current;
     return () => {
       for (const [, connection] of currentConnections.entries()) {
+        connection.destroyed = true;
+        if (connection.reconnectTimer) clearTimeout(connection.reconnectTimer);
         connection.provider.disconnect();
         setTimeout(() => {
           connection.provider.destroy();
@@ -119,7 +193,7 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     const { doc, provider } = connectionsRef.current.get(activeFileId)!;
     setActiveDoc(doc);
     setActiveProvider(provider);
-    
+
     const handleStatus = (event: { status: string }) => {
       const isConnected = event.status === 'connected';
       setConnected(isConnected);
@@ -135,13 +209,13 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
         setSyncStatus(provider.wsconnected ? 'live' : 'offline');
       }, 600);
     };
-    
+
     setConnected(provider.wsconnected);
     setSyncStatus(provider.wsconnected ? (provider.synced ? 'live' : 'syncing') : 'connecting');
     provider.on('status', handleStatus);
     provider.on('sync', handleSync);
     doc.on('update', handleUpdate);
-    
+
     return () => {
       provider.off('status', handleStatus);
       provider.off('sync', handleSync);

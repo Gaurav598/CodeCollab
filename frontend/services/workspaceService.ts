@@ -123,3 +123,75 @@ export async function getSavedCode(id: string): Promise<SavedCode> {
 export async function deleteSavedCode(id: string): Promise<{ message: string }> {
   return apiFetch(`/saved-codes/${id}`, { method: "DELETE" });
 }
+
+export interface FileSnapshotSummary {
+  id: string;
+  fileId: string;
+  path: string;
+  language: string;
+  label: string;
+  authorName: string;
+  lineCount: number;
+  charCount: number;
+  createdAt: string;
+}
+
+export interface FileSnapshotDetail extends FileSnapshotSummary {
+  content: string;
+}
+
+export async function listFileSnapshots(fileId: string): Promise<FileSnapshotSummary[]> {
+  return apiFetch<FileSnapshotSummary[]>(`/files/${fileId}/snapshots`);
+}
+
+export async function createFileSnapshot(
+  fileId: string,
+  label?: string,
+  content?: string
+): Promise<FileSnapshotDetail> {
+  return apiFetch<FileSnapshotDetail>(`/files/${fileId}/snapshots`, {
+    method: "POST",
+    body: JSON.stringify({ label, content }),
+  });
+}
+
+export async function getFileSnapshot(fileId: string, snapshotId: string): Promise<FileSnapshotDetail> {
+  return apiFetch<FileSnapshotDetail>(`/files/${fileId}/snapshots/${snapshotId}`);
+}
+
+export interface GitHubImportResult {
+  repository: string;
+  branch: string;
+  importedCount: number;
+  skippedCount: number;
+  files: FileEntry[];
+}
+
+export interface GitHubPushResult {
+  repository: string;
+  branch: string;
+  pushedCount: number;
+  failedCount: number;
+  pushed: string[];
+  failed: string[];
+}
+
+export async function importGitHubRepo(
+  roomCode: string,
+  payload: { repoUrl: string; branch?: string; subpath?: string; token?: string }
+): Promise<GitHubImportResult> {
+  return apiFetch<GitHubImportResult>(`/rooms/${roomCode}/github/import`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function pushGitHubRepo(
+  roomCode: string,
+  payload: { repoUrl: string; branch?: string; commitMessage?: string; token: string }
+): Promise<GitHubPushResult> {
+  return apiFetch<GitHubPushResult>(`/rooms/${roomCode}/github/push`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

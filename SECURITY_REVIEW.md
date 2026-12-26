@@ -50,7 +50,7 @@ Despite the historical class name `ServiceJwtFilter`, this credential is not a J
 - Snapshot loads/writes use protected internal APIs and include room ownership in compare-and-swap.
 - State and projection sizes are bounded server-side.
 
-Remaining risk: browser WebSockets cannot attach custom upgrade headers, so the access JWT is in the query string. Reverse proxies, APM tools and access logs must redact `token`. A future short-lived, single-purpose WebSocket ticket would reduce exposure.
+- Browser `/sync` upgrades now request a 30-second single-use ticket (`POST /api/v1/auth/ws-ticket`) stored in Redis (with in-memory fallback), scoped to `(userId, roomId, fileId)` and atomically consumed via `POST /api/v1/internal/redeem-ws-ticket`, eliminating access JWTs from browser WebSocket URLs. Legacy `?token=` JWT upgrades remain supported for compatibility and should still be redacted by ingress logs if used.
 
 ## STOMP security
 

@@ -29,13 +29,35 @@ interface ExecutionPanelProps {
   getCode: () => string;
   disabled?: boolean;
   readOnly?: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  onEnsureExpanded?: () => void;
 }
 
 type ConsoleMode = "interactive" | "batch";
 
-export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }: ExecutionPanelProps) {
+export function ExecutionPanel({
+  fileId,
+  language,
+  getCode,
+  disabled,
+  readOnly,
+  collapsed: controlledCollapsed,
+  onToggleCollapse,
+  onEnsureExpanded,
+}: ExecutionPanelProps) {
   const [mode, setMode] = useState<ConsoleMode>("interactive");
-  const [collapsed, setCollapsed] = useState(false);
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const collapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+  const toggleCollapsed = useCallback(() => {
+    if (onToggleCollapse) onToggleCollapse();
+    else setInternalCollapsed((v) => !v);
+  }, [onToggleCollapse]);
+  const expandPanel = useCallback(() => {
+    if (onEnsureExpanded) onEnsureExpanded();
+    else if (controlledCollapsed && onToggleCollapse) onToggleCollapse();
+    else setInternalCollapsed(false);
+  }, [onEnsureExpanded, controlledCollapsed, onToggleCollapse]);
   const [copied, setCopied] = useState(false);
 
   // Batch mode state
@@ -105,7 +127,7 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
       activeSessionRef.current = null;
     }
 
-    setCollapsed(false);
+    expandPanel();
     setStarting(true);
     setSessionId(null);
     setInteractiveOutput("");
@@ -159,10 +181,10 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
       setSessionId(null);
       setInteractiveError(err instanceof Error ? err.message : "Interactive execution failed");
     }
-  }, [fileId, getCode, language]);
+  }, [fileId, getCode, language, expandPanel]);
 
   const handleRunBatch = useCallback(async () => {
-    setCollapsed(false);
+    expandPanel();
     setBatchRunning(true);
     setBatchError(null);
     setResult(null);
@@ -179,7 +201,7 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
     } finally {
       setBatchRunning(false);
     }
-  }, [fileId, getCode, language, stdin]);
+  }, [fileId, getCode, language, stdin, expandPanel]);
 
   const handleRun = useCallback(async () => {
     if (disabled || readOnly) return;
@@ -268,18 +290,23 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
   const activePrompt = hasTrailingPrompt ? lines[lines.length - 1] : "";
 
   return (
-    <div className={`flex flex-col border-t border-border bg-surface transition-all ${collapsed ? "h-9" : "h-60 min-h-[190px]"}`}>
+    <div className="flex h-full w-full flex-col bg-surface">
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <div className="flex h-full min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            className="inline-flex h-full items-center gap-1.5 text-xs font-semibold text-foreground transition hover:text-primary"
+            onClick={toggleCollapsed}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+              !collapsed
+                ? "border-primary/35 bg-primary/12 text-primary hover:bg-primary/20"
+                : "border-transparent text-foreground hover:bg-muted hover:text-primary"
+            }`}
             aria-expanded={!collapsed}
+            title={collapsed ? "Expand console (or drag top border)" : "Collapse console (or drag top border)"}
           >
-            <Terminal size={13} className="text-muted-foreground" />
+            <Terminal size={13} />
             <span>Console</span>
-            {collapsed ? <ChevronUp size={13} className="text-muted-foreground" /> : <ChevronDown size={13} className="text-muted-foreground" />}
+            {collapsed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
           </button>
 
           <div className="h-3.5 w-px bg-border" />

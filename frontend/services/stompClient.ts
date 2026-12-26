@@ -166,7 +166,10 @@ class StompService {
                 headers: { 'content-type': 'application/json' }
             });
         } else {
-            const ephemeral = destination === '/app/webrtc.signal' || destination === '/app/video.presence';
+            const ephemeral =
+                destination === '/app/webrtc.signal' ||
+                destination === '/app/video.presence' ||
+                destination === '/app/room.spotlight';
             if (!ephemeral) {
                 if (this.pendingMessages.length >= 200) this.pendingMessages.shift();
                 this.pendingMessages.push({ destination, body });

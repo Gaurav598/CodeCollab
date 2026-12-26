@@ -5,8 +5,8 @@ import { WebSocket, WebSocketServer } from "ws";
 import { setupWSConnection, getYDoc, setPersistence, docs as yWsDocs } from "y-websocket/bin/utils";
 import * as decoding from "lib0/decoding";
 import { config } from "./config.js";
-import { extractToken, verifyJwt } from "./auth.js";
-import { checkCollaborationAccess } from "./roomGuard.js";
+import { extractTicket, extractToken, verifyJwt } from "./auth.js";
+import { checkCollaborationAccess, redeemWsTicket } from "./roomGuard.js";
 import { flushAllDocuments, registerDocumentContext, waitForDocumentReady, yjsPersistence } from "./persistence.js";
 import { closeDocRedis, isDocRedisReady } from "./docSync.js";
 import { closeAwarenessRedis } from "./awareness.js";
@@ -61,33 +61,58 @@ server.on("upgrade", async (request, socket, head) => {
       return rejectUpgrade(socket, 400, "Bad Request");
     }
 
-    const token = extractToken(request);
-    if (!token) {
-      return rejectUpgrade(socket, 401, "Unauthorized");
-    }
+    const ticket = extractTicket(request);
+    let userId: string;
+    let tokenExp: number;
+    let canEdit: boolean;
 
-    const claims = verifyJwt(token);
-    if (!claims || !claims.sub) {
-      return rejectUpgrade(socket, 401, "Unauthorized");
-    }
+    if (ticket) {
+      const redeemed = await redeemWsTicket(ticket, roomId, fileId);
+      if (socket.destroyed || shuttingDown) return;
+      if (redeemed.status === "unauthorized") {
+        return rejectUpgrade(socket, 401, "Unauthorized");
+      }
+      if (redeemed.status === "denied") {
+        return rejectUpgrade(socket, 403, "Forbidden");
+      }
+      if (redeemed.status === "error") {
+        return rejectUpgrade(socket, 503, "Service Unavailable");
+      }
+      userId = redeemed.userId;
+      tokenExp = redeemed.tokenExp;
+      canEdit = redeemed.canEdit;
+    } else {
+      const token = extractToken(request);
+      if (!token) {
+        return rejectUpgrade(socket, 401, "Unauthorized");
+      }
 
-    const access = await checkCollaborationAccess(roomId, fileId, claims.sub);
-    if (socket.destroyed || shuttingDown) return;
+      const claims = verifyJwt(token);
+      if (!claims || !claims.sub) {
+        return rejectUpgrade(socket, 401, "Unauthorized");
+      }
 
-    if (access.status === "denied") {
-      return rejectUpgrade(socket, 403, "Forbidden");
-    }
-    if (access.status === "error") {
-      return rejectUpgrade(socket, 503, "Service Unavailable");
+      const access = await checkCollaborationAccess(roomId, fileId, claims.sub);
+      if (socket.destroyed || shuttingDown) return;
+
+      if (access.status === "denied") {
+        return rejectUpgrade(socket, 403, "Forbidden");
+      }
+      if (access.status === "error") {
+        return rejectUpgrade(socket, 503, "Service Unavailable");
+      }
+      userId = claims.sub;
+      tokenExp = claims.exp;
+      canEdit = access.canEdit;
     }
 
     wss.handleUpgrade(request, socket, head, (ws) => {
       wss.emit("connection", ws, request, {
         fileId,
         roomId,
-        userId: claims.sub,
-        tokenExp: claims.exp,
-        canEdit: access.canEdit,
+        userId,
+        tokenExp,
+        canEdit,
       });
     });
   } catch (error) {

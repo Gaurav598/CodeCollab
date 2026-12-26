@@ -6,6 +6,7 @@ import { SessionBootstrap } from "@/components/auth/SessionBootstrap";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { GlobalModals } from "@/components/ui/GlobalModals";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { GlobalTooltip } from "@/components/ui/GlobalTooltip";
 import { ServerPing } from "@/components/ui/ServerPing";
 
 const inter = Inter({
@@ -53,6 +54,7 @@ export default function RootLayout({
           {children}
           <GlobalModals />
           <ToastProvider />
+          <GlobalTooltip />
         </ThemeProvider>
       </body>
     </html>

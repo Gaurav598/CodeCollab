@@ -24,16 +24,19 @@ public class InternalService {
     private final RoomMemberRepository roomMemberRepository;
     private final FileRepository fileRepository;
     private final MongoTemplate mongoTemplate;
+    private final FileSnapshotService fileSnapshotService;
 
     private static final int MAX_YJS_STATE_BYTES = 8 * 1024 * 1024;
     private static final int MAX_TEXT_CONTENT_CHARS = 4 * 1024 * 1024;
 
     public InternalService(RoomMemberRepository roomMemberRepository,
                            FileRepository fileRepository,
-                           MongoTemplate mongoTemplate) {
+                           MongoTemplate mongoTemplate,
+                           FileSnapshotService fileSnapshotService) {
         this.roomMemberRepository = roomMemberRepository;
         this.fileRepository = fileRepository;
         this.mongoTemplate = mongoTemplate;
+        this.fileSnapshotService = fileSnapshotService;
     }
 
     
@@ -110,6 +113,7 @@ public class InternalService {
                     Query.query(Criteria.where("_id").is(roomId)),
                     new Update().set("last_active_at", Instant.now()),
                     "rooms");
+            fileSnapshotService.captureAutoSnapshotIfDue(saved);
             return toCollaborationSnapshot(saved);
         }
 

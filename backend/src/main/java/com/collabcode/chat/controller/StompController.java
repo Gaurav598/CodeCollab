@@ -175,6 +175,49 @@ public class StompController {
         messagingTemplate.convertAndSend("/topic/room." + roomId + ".video.presence", forwarded);
     }
 
+    /**
+     * Follow-me / Spotlight mode: an editor or owner broadcasts their active file
+     * and cursor line so consenting teammates (including viewers) can follow along.
+     */
+    @MessageMapping("/room.spotlight")
+    public void roomSpotlight(@Payload Map<String, Object> payload, Principal principal) {
+        CollabUserDetails user = getUser(principal);
+        String roomIdStr = payload.get("roomId") instanceof String value ? value : null;
+        UUID roomId = parseUuid(roomIdStr, "roomId");
+        roomAccessService.requireEditor(roomId, user.getId());
+
+        boolean active = Boolean.TRUE.equals(payload.get("active"));
+        Map<String, Object> event = new java.util.HashMap<>();
+        event.put("roomId", roomId.toString());
+        event.put("presenterId", user.getId().toString());
+        event.put("presenterName", user.getUsername());
+        event.put("active", active);
+
+        if (active) {
+            if (payload.get("fileId") instanceof String fileIdStr && !fileIdStr.isBlank()) {
+                event.put("fileId", parseUuid(fileIdStr, "fileId").toString());
+            }
+            if (payload.get("filePath") instanceof String filePath) {
+                event.put("filePath", filePath.length() > 260 ? filePath.substring(0, 260) : filePath);
+            }
+            if (payload.get("language") instanceof String language) {
+                event.put("language", language.length() > 40 ? language.substring(0, 40) : language);
+            }
+            int lineNumber = 1;
+            int column = 1;
+            if (payload.get("lineNumber") instanceof Number n) {
+                lineNumber = Math.max(1, Math.min(n.intValue(), 1_000_000));
+            }
+            if (payload.get("column") instanceof Number n) {
+                column = Math.max(1, Math.min(n.intValue(), 100_000));
+            }
+            event.put("lineNumber", lineNumber);
+            event.put("column", column);
+        }
+
+        messagingTemplate.convertAndSend("/topic/room." + roomId + ".spotlight", event);
+    }
+
     private UUID parseUuid(String value, String fieldName) {
         try {
             return UUID.fromString(value);

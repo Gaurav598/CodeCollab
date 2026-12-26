@@ -17,6 +17,12 @@ export interface TokenClaims {
   exp: number;
 }
 
+export function extractTicket(req: IncomingMessage): string | null {
+  const url = new URL(req.url || "", "http://localhost");
+  const ticket = url.searchParams.get("ticket");
+  return ticket && ticket.trim() ? ticket.trim() : null;
+}
+
 export function extractToken(req: IncomingMessage): string | null {
   const url = new URL(req.url || "", "http://localhost");
   const queryToken = url.searchParams.get("token");

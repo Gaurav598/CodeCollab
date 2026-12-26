@@ -7,6 +7,7 @@ import com.collabcode.auth.dto.PasswordResetRequest;
 import com.collabcode.auth.dto.RegisterRequest;
 import com.collabcode.auth.security.CollabUserDetails;
 import com.collabcode.auth.service.AuthService;
+import com.collabcode.auth.service.WsTicketService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -16,15 +17,18 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final WsTicketService wsTicketService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, WsTicketService wsTicketService) {
         this.authService = authService;
+        this.wsTicketService = wsTicketService;
     }
 
     /** POST /auth/register */
@@ -99,5 +103,25 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response) {
         return ResponseEntity.ok(authService.me(request, response));
+    }
+
+    /** POST /auth/ws-ticket — issues a 30s single-use WebSocket upgrade ticket for /sync */
+    @PostMapping("/ws-ticket")
+    public ResponseEntity<Map<String, Object>> issueWsTicket(
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal CollabUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UUID roomId;
+        UUID fileId;
+        try {
+            roomId = UUID.fromString(String.valueOf(body.get("roomId")));
+            fileId = UUID.fromString(String.valueOf(body.get("fileId")));
+        } catch (RuntimeException ex) {
+            throw com.collabcode.common.exception.ApiException.badRequest(
+                    "INVALID_PAYLOAD", "Valid roomId and fileId UUIDs are required");
+        }
+        return ResponseEntity.ok(wsTicketService.issueTicket(userDetails.getId(), roomId, fileId));
     }
 }

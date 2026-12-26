@@ -17,7 +17,7 @@ export function CreateRoomCard({ onCreate, isCreating }: CreateRoomCardProps) {
         New Workspace
       </h2>
       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-        Create a multi-file room with live CRDT sync, WebRTC calls, chat, and 7 local compilers.
+        Create a room with nested folders, GitHub sync, Spotlight mode, AI inline diffs, Code History, WebRTC calls, and 7 local compilers.
       </p>
 
       <button

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Play, Search, MessageSquare, Video, PanelLeft, Code2, SunMoon } from "lucide-react";
+import { Play, Search, MessageSquare, Video, PanelLeft, Code2, SunMoon, History, Sparkles, Radio, GitBranch } from "lucide-react";
 import { FileEntry } from "@/services/workspaceService";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { useThemeStore } from "@/store/themeStore";
@@ -59,6 +59,34 @@ export function CommandPalette({ files, roomCode, onRunCode, onToggleSidebar }: 
         detail: "Ctrl+Enter · Sandbox execution",
         icon: <Play size={14} className="text-success" />,
         run: onRunCode,
+      },
+      {
+        id: "history",
+        label: "Open code history & diff",
+        detail: "Time-travel snapshots & 1-click restore",
+        icon: <History size={14} className="text-primary" />,
+        run: () => window.dispatchEvent(new Event("collabcode:open-history")),
+      },
+      {
+        id: "spotlight",
+        label: "Toggle Spotlight (Follow-me) mode",
+        detail: "Broadcast cursor & active file to room",
+        icon: <Radio size={14} className="text-primary" />,
+        run: () => window.dispatchEvent(new Event("collabcode:toggle-spotlight")),
+      },
+      {
+        id: "ai",
+        label: "Open AI diff assistant",
+        detail: "Right panel · Inline diff preview",
+        icon: <Sparkles size={14} className="text-primary" />,
+        run: () => window.dispatchEvent(new CustomEvent("collabcode:right-panel-tab", { detail: "ai" })),
+      },
+      {
+        id: "github",
+        label: "GitHub import / push",
+        detail: "Import public repo or push workspace files",
+        icon: <GitBranch size={14} className="text-primary" />,
+        run: () => window.dispatchEvent(new Event("collabcode:open-github-modal")),
       },
       {
         id: "saved",
