@@ -31,7 +31,7 @@ export const AuthButton = React.forwardRef<HTMLButtonElement, AuthButtonProps>(
 
     return (
       <motion.button
-        ref={(node) => {
+        ref={(node: HTMLButtonElement | null) => {
           buttonRef.current = node;
           if (typeof ref === "function") ref(node);
           else if (ref) ref.current = node;

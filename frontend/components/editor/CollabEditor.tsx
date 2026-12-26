@@ -328,7 +328,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
           return { items: [], dispose: () => undefined };
         }
       },
-      freeInlineCompletions: () => undefined,
+      disposeInlineCompletions: () => undefined,
     });
 
     return () => {

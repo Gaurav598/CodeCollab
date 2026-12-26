@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --legacy-peer-deps
-        working-directory: frontend
+          cache: npm
+      - run: npm ci
       - run: npm run lint
         working-directory: frontend
       - run: npm run build
@@ -44,8 +44,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-        working-directory: sync-service
+          cache: npm
+      - run: npm ci
       - run: npm run build
         working-directory: sync-service
       - run: npm test
