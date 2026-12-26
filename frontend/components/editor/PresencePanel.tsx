@@ -1,5 +1,5 @@
 import React from "react";
-import { Users, Save, Loader2, Download, PanelRight, History, Radio } from "lucide-react";
+import { Users, Save, Loader2, Download, PanelRightClose, PanelRightOpen, History, Radio } from "lucide-react";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { UserAwareness } from "../../hooks/useAwareness";
 import { TabData } from "@/store/workspaceStore";
@@ -187,15 +187,20 @@ export function PresencePanel({
       <button
         type="button"
         onClick={onToggleRightPanel}
-        aria-label={isRightPanelOpen ? "Hide right panel" : "Show right panel"}
-        title={isRightPanelOpen ? "Hide Chat & Video panel" : "Show Chat & Video panel"}
-        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
+        aria-label={isRightPanelOpen ? "Hide AI, Chat & Video panel" : "Show AI, Chat & Video panel"}
+        aria-pressed={Boolean(isRightPanelOpen)}
+        title={isRightPanelOpen ? "Hide AI, Chat & Video panel" : "Show AI, Chat & Video panel"}
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition-all duration-200 active:scale-95 ${
           isRightPanelOpen
-            ? "bg-muted text-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            ? "border-primary/35 bg-primary/15 text-primary shadow-[0_0_12px_-4px_hsl(var(--primary)/0.65)] hover:bg-primary/20"
+            : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
-        <PanelRight size={15} />
+        {isRightPanelOpen ? (
+          <PanelRightClose size={15} className="transition-transform duration-200" />
+        ) : (
+          <PanelRightOpen size={15} className="transition-transform duration-200" />
+        )}
       </button>
     </div>
   );

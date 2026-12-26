@@ -474,11 +474,20 @@ export default function RoomPage() {
                 <button
                   type="button"
                   onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-                  className="mx-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                  title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
-                  aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
+                  className={`mx-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-all duration-200 active:scale-95 ${
+                    !sidebarCollapsed
+                      ? "border-primary/35 bg-primary/15 text-primary shadow-[0_0_12px_-4px_hsl(var(--primary)/0.65)] hover:bg-primary/20"
+                      : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  title={sidebarCollapsed ? "Show Explorer & Members" : "Hide Explorer & Members"}
+                  aria-label={sidebarCollapsed ? "Show Explorer & Members" : "Hide Explorer & Members"}
+                  aria-pressed={!sidebarCollapsed}
                 >
-                  {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+                  {sidebarCollapsed ? (
+                    <PanelLeftOpen size={15} className="transition-transform duration-200" />
+                  ) : (
+                    <PanelLeftClose size={15} className="transition-transform duration-200" />
+                  )}
                 </button>
                 <div className="mx-0.5 h-4 w-px shrink-0 bg-border" />
                 <Tabs />

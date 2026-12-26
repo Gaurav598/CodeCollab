@@ -22,15 +22,15 @@ interface WorkspaceRightPanelProps {
   hidden?: boolean;
 }
 
-type PanelTab = "chat" | "ai" | "video";
+type PanelTab = "ai" | "chat" | "video";
 
 export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
-  const [tab, setTab] = useState<PanelTab>("chat");
+  const [tab, setTab] = useState<PanelTab>("ai");
 
   useEffect(() => {
     const onSwitchTab = (e: Event) => {
       const detail = (e as CustomEvent<PanelTab>).detail;
-      if (detail === "chat" || detail === "ai" || detail === "video") {
+      if (detail === "ai" || detail === "chat" || detail === "video") {
         setTab(detail);
       }
     };
@@ -39,23 +39,19 @@ export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
   }, []);
 
   return (
-    <div
-      className={`${
-        props.hidden ? "hidden" : "flex"
-      } h-full w-[300px] min-w-[270px] max-w-[340px] shrink-0 flex-col border-l border-border bg-surface`}
-    >
+    <div className="flex h-full w-full min-w-0 flex-col border-l border-border bg-surface">
       <div className="grid h-10 shrink-0 grid-cols-3 border-b border-border bg-background">
-        <PanelButton
-          active={tab === "chat"}
-          label="Chat"
-          icon={<MessageSquare size={13} />}
-          onClick={() => setTab("chat")}
-        />
         <PanelButton
           active={tab === "ai"}
           label="AI"
           icon={<Sparkles size={13} />}
           onClick={() => setTab("ai")}
+        />
+        <PanelButton
+          active={tab === "chat"}
+          label="Chat"
+          icon={<MessageSquare size={13} />}
+          onClick={() => setTab("chat")}
         />
         <PanelButton
           active={tab === "video"}
@@ -65,9 +61,6 @@ export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
         />
       </div>
       <div className="relative min-h-0 flex-1">
-        <div className={tab === "chat" ? "h-full" : "hidden"}>
-          <ChatPanel roomId={props.roomId} userRole={props.userRole} />
-        </div>
         <div className={tab === "ai" ? "h-full" : "hidden"}>
           <AiAssistantPanel
             roomId={props.roomId}
@@ -79,7 +72,10 @@ export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
             onOpenDiffPreview={props.onOpenDiffPreview}
           />
         </div>
-        {/* Keep WebRTCManager mounted across tab switches so active mic/camera/remote audio stay alive */}
+        <div className={tab === "chat" ? "h-full" : "hidden"}>
+          <ChatPanel roomId={props.roomId} userRole={props.userRole} />
+        </div>
+        {/* Keep WebRTCManager mounted across tab switches & panel collapse so active mic/camera/remote audio stay alive */}
         <div className={tab === "video" ? "flex h-full flex-col overflow-y-auto p-3" : "hidden"}>
           <WebRTCManager roomId={props.roomId} users={props.users} userRole={props.userRole} />
         </div>

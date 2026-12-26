@@ -24,6 +24,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useSpotlightStore } from '@/store/spotlightStore';
 import { stompService } from '@/services/stompClient';
 import { Radio, Eye, X } from 'lucide-react';
+import { Group, Panel, Separator, usePanelRef } from 'react-resizable-panels';
 
 interface CollabEditorProps {
   roomId: string;
@@ -70,6 +71,7 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
   const [toastMessage, setToastMessage] = useState("");
   const [currentModelUri, setCurrentModelUri] = useState("");
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
+  const rightPanelRef = usePanelRef();
   const [showHistory, setShowHistory] = useState(false);
   const [aiDiffProposal, setAiDiffProposal] = useState<AiDiffProposal | null>(null);
   const currentUser = useAuthStore(state => state.user);
@@ -558,17 +560,22 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
     const handleOpenSavedCodes = () => setShowSavedCodes(true);
     const handleOpenHistory = () => setShowHistory(true);
     const handleToggleSpotlightEvent = () => handleTogglePresenting();
+    const handleRightPanelTab = () => {
+      rightPanelRef.current?.expand();
+    };
     window.addEventListener("collabcode:download-active-file", handleDownload);
     window.addEventListener("collabcode:open-saved-codes", handleOpenSavedCodes);
     window.addEventListener("collabcode:open-history", handleOpenHistory);
     window.addEventListener("collabcode:toggle-spotlight", handleToggleSpotlightEvent);
+    window.addEventListener("collabcode:right-panel-tab", handleRightPanelTab);
     return () => {
       window.removeEventListener("collabcode:download-active-file", handleDownload);
       window.removeEventListener("collabcode:open-saved-codes", handleOpenSavedCodes);
       window.removeEventListener("collabcode:open-history", handleOpenHistory);
       window.removeEventListener("collabcode:toggle-spotlight", handleToggleSpotlightEvent);
+      window.removeEventListener("collabcode:right-panel-tab", handleRightPanelTab);
     };
-  }, [handleDownload, handleTogglePresenting]);
+  }, [handleDownload, handleTogglePresenting, rightPanelRef]);
 
   return (
     <div className="flex min-h-0 flex-1 bg-background relative">
@@ -606,7 +613,9 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
         onReject={() => setAiDiffProposal(null)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <Group orientation="horizontal" className="h-full min-h-0 flex-1" id="editor-right-layout">
+      <Panel id="editor-center-panel" minSize="320px">
+      <div className="flex h-full min-w-0 flex-col">
         {!activeFile ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground font-mono text-sm">
@@ -633,7 +642,13 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
               isSaving={isSaving}
               syncStatus={syncStatus}
               isRightPanelOpen={isRightPanelOpen}
-              onToggleRightPanel={() => setIsRightPanelOpen(!isRightPanelOpen)}
+              onToggleRightPanel={() => {
+                if (isRightPanelOpen) {
+                  rightPanelRef.current?.collapse();
+                } else {
+                  rightPanelRef.current?.expand();
+                }
+              }}
               isPresenting={isPresenting}
               onTogglePresenting={handleTogglePresenting}
               presenterId={presenter?.presenterId ?? null}
@@ -771,19 +786,36 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
           </>
         )}
       </div>
+      </Panel>
 
-      <WorkspaceRightPanel
-        roomId={roomId}
-        userRole={userRole}
-        users={users}
-        activeFile={activeFile}
-        openFiles={openFiles}
-        getCode={getCode}
-        getSelection={getSelection}
-        applyPreview={applyPreview}
-        onOpenDiffPreview={setAiDiffProposal}
-        hidden={!isRightPanelOpen}
-      />
+      <Separator className="group relative w-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
+        <span className="absolute inset-y-0 -left-1.5 -right-1.5" />
+      </Separator>
+
+      <Panel
+        id="workspace-right-panel"
+        panelRef={rightPanelRef}
+        defaultSize="320px"
+        minSize="260px"
+        maxSize="540px"
+        collapsedSize="0px"
+        collapsible
+        groupResizeBehavior="preserve-pixel-size"
+        onResize={({ inPixels }) => setIsRightPanelOpen(inPixels >= 1)}
+      >
+        <WorkspaceRightPanel
+          roomId={roomId}
+          userRole={userRole}
+          users={users}
+          activeFile={activeFile}
+          openFiles={openFiles}
+          getCode={getCode}
+          getSelection={getSelection}
+          applyPreview={applyPreview}
+          onOpenDiffPreview={setAiDiffProposal}
+        />
+      </Panel>
+      </Group>
     </div>
   );
 }
