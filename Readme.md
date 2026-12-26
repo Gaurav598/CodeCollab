@@ -14,7 +14,7 @@ This branch includes the production-collaboration upgrade: durable versioned Yjs
 - Peer-to-peer microphone, camera and screen sharing with optional TURN.
 - Redesigned obsidian-graphite & crisp-studio theme system with full dark/light parity, Command Palette (`⌘K`), collapsible console (`Ctrl+Enter`), and unified workspace chrome.
 - Context-aware AI autocomplete/provider gateway when credentials are configured.
-- Bundled local Docker execution service (`execution-service`) supporting **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
+- Bundled local Docker execution service (`execution-service`) with **real-time interactive PTY terminal** + batch stdin toggle across **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
 - Email/password and optional Google/GitHub OAuth authentication.
 
 The browser’s Live sync indicator reports realtime Yjs synchronization, not a per-edit MongoDB acknowledgement. WebRTC remains a small-room mesh and real-device verification is required before deployment.

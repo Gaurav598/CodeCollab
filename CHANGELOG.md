@@ -55,11 +55,17 @@ This entry covers the production-collaboration upgrade, dependency modernization
 - Added execution per-user and per-room quotas with outage fallback, bounded timeouts and native/Piston response handling.
 - Kept all code execution remote and return an explicit error when the engine is unconfigured.
 
-### Rebrand, logo & elevated animated UI/UX
+### Interactive PTY console, final visual polish & WebRTC fix
+
+- Added real-time interactive PTY execution console (`pty_wrapper.py`, SSE session endpoints `/execution/sessions`, `/events`, `/input`, `DELETE`) with **Interactive** (default) and **Batch Stdin** toggle tabs, live Stop button, and musl libc `unbuffer.o` constructor so C `printf`/`scanf` prompts flush immediately before input.
+- Settled on a clean, timeless neutral charcoal + single crisp blue (`#3B82F6`) theme (and crisp white + `#2563EB` light mode), removed gimmicky rotating border beams and hover spotlights, added matching `collabcode-dark` / `collabcode-light` Monaco syntax themes.
+- Rebuilt `RoomSettings` member drawer (clean `divide-y` list, `28px` avatars, inline role dropdown + icon remove, always-visible `Copy` buttons with check feedback), replaced the sole native `<select>` with a reusable rounded portal `SelectMenu` (also used by `PresencePanel` language selector), upgraded top-bar buttons to `h-8 w-8`, and switched file tabs/rows to rounded pill styling.
+- Fixed WebRTC black remote video & silent audio (Brave/Chrome unmuted autoplay block) by keeping `<video>` muted with explicit `.play()`, playing remote mic audio on a dedicated `<audio>` element with auto-retry + **"Enable audio"** fallback pill, removing the dummy `1×1` black canvas/`AudioContext` stream, and adding `ontrack` ended-track and `signalingState` guards.
+
+### Rebrand, logo & elevated UI/UX
 
 - Rebranded **CodeCollab → CollabCode** across UI, metadata, package names, AI system prompt, CI workflow, and docs (matching the existing `com.collabcode` Java package and `collabcode:*` event names).
 - Designed a custom interlocking chevron + central sync diamond logo (`BrandLogo.tsx`) and matching vector favicon (`frontend/app/icon.svg`).
-- Upgraded dark mode (`#05070E` deep obsidian-midnight with Electric Cyan `#0AEBC9`, Vivid Violet `#8B5CFF`, and Sky Plasma `#38B2FF`) and studio light mode with animated drifting aurora orbs, panning architectural grid, floating energy particles, rotating conic beam borders, cursor-tracking spotlight cards, shimmering CTA buttons, Framer Motion `layoutId` transitions, and bolder display typography.
 
 ### UI/UX redesign & cleanup
 
