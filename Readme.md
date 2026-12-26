@@ -6,13 +6,13 @@ This branch includes the production-collaboration upgrade: durable versioned Yjs
 
 ## Capabilities
 
-- Multi-file Monaco workspace with collapsible nested folder tree, tabs, **Code History** (visual Split/Inline diff & 1-click CRDT restore), **GitHub Repo Import/Push**, and resizable sidebar.
+- Multi-file Monaco workspace with unified full-width top header (`CollabCode` → Home, room pill, `Dashboard` left, centered `⌘K` search), **3-way resizable/collapsible panels** (Explorer/Members left, **`AI | Chat | Video`** right, **Interactive/Batch Console** bottom), collapsible nested folder tree with hover `+File`/`+Folder` actions, **Code History** (Split/Inline diff & 1-click CRDT restore), and **GitHub Repo Import/Push**.
 - Conflict-free collaborative editing and awareness using Yjs over **30s single-use WebSocket tickets** (`/api/v1/auth/ws-ticket`), plus **Follow-me / Spotlight mode** (`/app/room.spotlight`).
 - MongoDB-backed Yjs snapshots with optimistic versioning and recovery buffering.
 - Owner/editor/viewer room roles, approval flow and active revocation.
 - STOMP chat (with `@username` mentions and `@ai` inline diff triggers), participant presence and authenticated WebRTC signaling.
 - Peer-to-peer microphone, camera and screen sharing with optional TURN.
-- Neutral charcoal (`#0D0E10`) & crisp blue (`#3B82F6`) theme with full light parity (white + `#2563EB`), custom `BrandLogo` & vector favicon (`icon.svg`), matching `collabcode-dark` / `collabcode-light` Monaco themes with rounded overlays, portal `SelectMenu` dropdown, global rounded custom tooltips (`GlobalTooltip`), Command Palette (`⌘K`), and collapsible console (`Ctrl+Enter`).
+- Neutral charcoal (`#0D0E10`) & crisp blue (`#3B82F6`) theme with full light parity (white + `#2563EB`), custom animated `BrandLogo` & vector favicon (`icon.svg`), matching `collabcode-dark` / `collabcode-light` Monaco themes with rounded overlays, portal `SelectMenu`, global rounded tooltips (`GlobalTooltip`), active blue panel toggle buttons, click-to-read + **Mark all read** notifications, Command Palette (`⌘K`), and collapsible resizable console (`Ctrl+Enter`).
 - Context-aware AI autocomplete + **Live AI Inline Diff Preview** (Monaco `DiffEditor` Accept/Reject) when provider credentials are configured.
 - Bundled local Docker execution service (`execution-service`) with **real-time interactive PTY terminal** (`pty_wrapper.py`, musl `unbuffer.o` for immediate C/C++ prompts, Go stdlib cache warmup) + batch stdin toggle across **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
 - Email/password and optional Google/GitHub OAuth authentication with email-free access JWTs (`sub`, `username`, `iat`, `exp`) and `HttpOnly` refresh cookies scoped to `Path=/api/v1/auth`.

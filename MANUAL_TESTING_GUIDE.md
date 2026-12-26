@@ -283,11 +283,11 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Expected:** Monaco `DiffEditor` opens with **Split** / **Inline** toggle, **Reject** leaves the file unchanged, and **Accept & Apply Diff** applies changes via Yjs CRDT to all collaborators. When no AI provider key is configured, an explicit error appears with zero fabricated output.
 
-## 25. Nested folders, GitHub Import/Push, global tooltips & notifications
+## 25. Nested folders, GitHub Import/Push, 3-way layout, header, tooltips & notifications
 
-**Actions:** Create a folder (`src/utils`) and nested file (`src/utils/math.cpp`), test folder context menu (`New File Here`, `New Subfolder`, `Delete Folder`), open the GitHub icon to import a small public repo (e.g., `octocat/hello-world`) or test invalid SSRF URL rejection (`http://169.254.169.254/...`). Hover icons across Dashboard and Room to inspect tooltips. Open the Notification Bell, click an unread row directly, then click **Mark all read**.
+**Actions:** Click the `CollabCode` logo in the Room header and Dashboard (verify hover animation + `/` home redirect), and verify **Dashboard** sits next to the room code pill. Drag the left Explorer divider, right **`AI | Chat | Video`** divider, and bottom **Console** divider; collapse/expand each toggle button and press `Ctrl+Enter` while Console is collapsed. Create a folder (`src`), hover it and click **`+Folder`** (`utils`) and **`+File`** (`math.cpp`); test creating inside a selected folder via header icons and GitHub SSRF URL rejection (`http://169.254.169.254/...`). Hover icons for tooltips, click an unread notification row directly, and click **Mark all read**.
 
-**Expected:** Folders expand/collapse cleanly and persist state; SSRF URLs are rejected (`400`) and push rejects missing PAT (`400`); every hovered button renders a rounded theme-matched tooltip (zero square OS `title` boxes); clicking a notification row marks it read and **Mark all read** clears the badge and persists across refresh.
+**Expected:** Logo hover smoothly lifts/rotates and links to `/`; all 3 panels resize/collapse smoothly with active blue toggle highlights (`Console` auto-expands on Run, `WebRTCManager` stays mounted when right panel collapses, right tabs order is **`AI | Chat | Video`**); folder/subfolder/file creation works via hover buttons, context menu, or selected-folder header buttons (`\` and `//` normalized cleanly); SSRF URLs & empty PAT push return `400`; every hovered button shows a rounded theme-matched tooltip; clicking a notification marks it read and **Mark all read** clears the badge and persists across refresh.
 
 ## Completion record
 

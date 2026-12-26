@@ -33,9 +33,9 @@ const FEATURES = [
   },
   {
     Icon: Bell,
-    title: "Polished Workspace UX",
+    title: "3-Way Resizable IDE & UX",
     description:
-      "Rounded custom tooltips everywhere, portal menus, Command Palette (⌘K), and click-to-read notifications.",
+      "Unified top bar, resizable Explorer, AI/Chat/Video & Console panels, folder quick-actions, rounded tooltips, and click-to-read notifications.",
   },
 ] as const;
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { Folder, FolderOpen, FileCode2, Sparkles, MessageSquare, Video, Radio, History, Terminal, Play, Search, GitBranch, FolderPlus, FilePlus, ChevronDown } from "lucide-react";
 
-/* ── Simulated workspace layer ────────────────────────────────────── */
+/* ── Accurate visual preview of the real CollabCode IDE ────────────── */
 export function WorkspaceVisual() {
   return (
-    <div className="relative w-full" style={{ maxWidth: 760, margin: "0 auto" }}>
-      {/* Outer glow */}
+    <div className="relative w-full" style={{ maxWidth: 780, margin: "0 auto" }}>
+      {/* Subtle blue ambient glow */}
       <div
-        className="pointer-events-none absolute -inset-12 rounded-3xl"
+        className="pointer-events-none absolute -inset-10 rounded-3xl"
         style={{
           background:
             "radial-gradient(ellipse 65% 65% at 50% 45%, hsl(217 91% 60% / 0.1) 0%, transparent 72%)",
@@ -16,272 +16,267 @@ export function WorkspaceVisual() {
         }}
       />
 
-      {/* Main workspace frame */}
+      {/* Main IDE frame */}
       <div
         className="relative overflow-hidden rounded-2xl"
         style={{
-          background: "#0f1012",
-          border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.45), 0 24px 60px rgba(0,0,0,0.5)",
+          background: "#0d0e10",
+          border: "1px solid rgba(255,255,255,0.09)",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.45), 0 24px 60px rgba(0,0,0,0.55)",
         }}
       >
-        {/* ── Top bar ───────────────────────────────────────── */}
+        {/* ── Unified top header bar ────────────────────────── */}
         <div
-          className="flex items-center justify-between px-4 py-2.5 border-b"
-          style={{ background: "#14161a", borderColor: "rgba(255,255,255,0.06)" }}
+          className="grid items-center gap-2 border-b px-3 py-2"
+          style={{
+            gridTemplateColumns: "1fr auto 1fr",
+            background: "#14161a",
+            borderColor: "rgba(255,255,255,0.07)",
+          }}
         >
-          {/* Room name */}
-          <div className="flex items-center gap-2">
-            <div className="cc-live-dot h-2 w-2 rounded-full" style={{ background: "#22c55e" }} />
-            <span className="text-[11px] font-semibold text-white/70">team-sprint-v3</span>
-            <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "hsl(217 91% 60% / 0.15)", color: "#60a5fa" }}>LIVE</span>
+          {/* Left: brand + room pill + dashboard */}
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#1f232b] ring-1 ring-white/10">
+              <span className="h-2 w-2 rotate-45 rounded-[2px] bg-[#3b82f6]" />
+            </span>
+            <span className="text-[11px] font-semibold tracking-tight text-white">
+              Collab<span className="text-[#3b82f6]">Code</span>
+            </span>
+            <span className="hidden h-3 w-px bg-white/10 sm:inline-block" />
+            <span className="hidden items-center gap-1.5 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[8.5px] text-white/75 sm:inline-flex">
+              <span className="cc-live-dot h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+              QTBJ6yQq
+              <span className="rounded bg-[#3b82f6]/20 px-1 text-[7.5px] font-semibold text-[#60a5fa]">OWNER</span>
+            </span>
           </div>
 
-          {/* Presence avatars */}
-          <div className="flex items-center gap-1.5">
+          {/* Center: command palette */}
+          <div className="hidden items-center justify-between gap-4 rounded-md border border-white/10 bg-[#0d0e10] px-2.5 py-1 text-[9px] text-white/40 md:flex">
+            <span className="inline-flex items-center gap-1.5">
+              <Search size={9} />
+              Search files or commands…
+            </span>
+            <span className="rounded border border-white/10 bg-white/5 px-1 font-mono text-[8px] text-white/50">⌘K</span>
+          </div>
+
+          {/* Right presence */}
+          <div className="flex items-center justify-end gap-1.5">
             {[
-              { name: "YO", color: "#3b82f6", status: "active" as const },
-              { name: "AL", color: "#64748b", status: "speaking" as const },
-              { name: "SR", color: "#37ae62", status: "active" as const },
-              { name: "MK", color: "#475569", status: "idle" as const },
+              { name: "YO", color: "#3b82f6" },
+              { name: "AL", color: "#64748b" },
+              { name: "SR", color: "#37ae62" },
             ].map((p) => (
               <div
                 key={p.name}
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                style={{
-                  background: p.color,
-                  boxShadow: p.status === "speaking"
-                    ? `0 0 0 1.5px #161b22, 0 0 0 3px ${p.color}`
-                    : "0 0 0 1.5px #161b22",
-                }}
-                title={p.name}
+                className="flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white ring-1 ring-[#14161a]"
+                style={{ background: p.color, marginLeft: p.name === "YO" ? 0 : -5 }}
               >
                 {p.name}
               </div>
             ))}
-            <span className="ml-1 text-[10px] text-white/30">4 live</span>
+            <span className="ml-0.5 text-[9px] text-white/40">3 live</span>
           </div>
         </div>
 
-        {/* ── Main area: left sidebar + editor + right panel ── */}
-        <div className="grid" style={{ gridTemplateColumns: "140px 1fr 180px", height: 340 }}>
-
-          {/* Left sidebar — file tree */}
+        {/* ── Main 3-way resizable workspace ────────────────── */}
+        <div className="grid" style={{ gridTemplateColumns: "148px 1fr 196px", height: 344 }}>
+          {/* Left Explorer / Members sidebar */}
           <div
-            className="flex flex-col gap-1 overflow-hidden border-r p-3"
-            style={{ borderColor: "rgba(255,255,255,0.04)", background: "rgba(255,255,255,0.01)" }}
+            className="flex flex-col overflow-hidden border-r"
+            style={{ borderColor: "rgba(255,255,255,0.06)", background: "#111215" }}
           >
-            <div className="mb-1.5 text-[9px] font-bold uppercase tracking-widest text-white/25">Explorer</div>
-            {[
-              { name: "src/", type: "dir", depth: 0 },
-              { name: "components/", type: "dir", depth: 1 },
-              { name: "Editor.tsx", type: "file", active: true, depth: 2 },
-              { name: "Chat.tsx", type: "file", depth: 2 },
-              { name: "hooks/", type: "dir", depth: 1 },
-              { name: "useCollab.ts", type: "file", depth: 2 },
-              { name: "README.md", type: "file", depth: 0 },
-            ].map((item, i) => (
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-2.5 py-1.5 text-[8.5px] font-semibold uppercase tracking-wider text-white/40">
+              <span>Files</span>
+              <span className="flex items-center gap-1 text-white/35">
+                <GitBranch size={9} />
+                <FolderPlus size={9} />
+                <FilePlus size={9} />
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 p-1.5 font-mono text-[9.5px]">
+              <div className="flex items-center gap-1 rounded-md bg-[#3b82f6]/12 px-1.5 py-1 text-white/90 ring-1 ring-inset ring-[#3b82f6]/25">
+                <ChevronDown size={9} className="text-white/50" />
+                <FolderOpen size={10} className="text-[#3b82f6]" />
+                <span className="flex-1 truncate">src</span>
+                <FilePlus size={8} className="text-white/40" />
+              </div>
+              <div className="flex items-center gap-1 rounded-md bg-white/[0.07] py-1 pl-5 pr-1.5 text-white">
+                <FileCode2 size={10} className="text-[#60a5fa]" />
+                <span className="truncate">solution.cpp</span>
+              </div>
+              <div className="flex items-center gap-1 rounded-md py-1 pl-5 pr-1.5 text-white/45">
+                <Folder size={10} className="text-[#3b82f6]/80" />
+                <span className="truncate">utils</span>
+              </div>
+              <div className="flex items-center gap-1 rounded-md py-1 pl-8 pr-1.5 text-white/40">
+                <FileCode2 size={10} className="text-[#94a3b8]" />
+                <span className="truncate">math.hpp</span>
+              </div>
+              <div className="flex items-center gap-1 rounded-md px-1.5 py-1 text-white/40">
+                <FileCode2 size={10} className="text-[#eab308]" />
+                <span className="truncate">README.md</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Center editor + sub-toolbar + bottom resizable console */}
+          <div className="flex min-w-0 flex-col overflow-hidden bg-[#0d0e10]">
+            {/* Sub-toolbar */}
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#111215] px-2.5 py-1.5 text-[8.5px]">
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-medium text-white/85">C++</span>
+                <span className="inline-flex items-center gap-1 text-[#6ec295]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+                  Synced
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-white/55">
+                <span className="inline-flex items-center gap-1 rounded border border-white/10 px-1.5 py-0.5">
+                  <History size={8} />
+                  History
+                </span>
+                <span className="inline-flex items-center gap-1 rounded border border-[#3b82f6]/35 bg-[#3b82f6]/15 px-1.5 py-0.5 text-[#60a5fa]">
+                  <Radio size={8} />
+                  Spotlight
+                </span>
+              </div>
+            </div>
+
+            {/* Code area */}
+            <div
+              className="relative flex-1 overflow-hidden px-3 py-2"
+              style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "10px", lineHeight: "17px", color: "#d4d4d4" }}
+            >
               <div
-                key={i}
-                className="flex items-center gap-1 rounded px-1.5 py-0.5"
-                style={{
-                  marginLeft: item.depth * 10,
-                  background: item.active ? "hsl(217 91% 60% / 0.12)" : "transparent",
-                  color: item.active ? "#ececef" : "rgba(255,255,255,0.38)",
-                  fontSize: "10px",
-                  fontFamily: "monospace",
-                }}
-              >
-                {item.type === "dir" ? "📁" : "📄"} {item.name}
-              </div>
-            ))}
-          </div>
-
-          {/* Center — code editor */}
-          <div className="relative overflow-hidden">
-            {/* Multi-cursor highlights */}
-            {/* Cursor 1 — You, on line 8 */}
-            <div
-              className="pointer-events-none absolute inset-x-0"
-              style={{
-                top: "calc(2.5rem + 8 * 19px)",
-                height: "19px",
-                background: "hsl(217 91% 60% / 0.09)",
-              }}
-            />
-            {/* Cursor 2 — Alex, on line 12 */}
-            <div
-              className="pointer-events-none absolute inset-x-0"
-              style={{
-                top: "calc(2.5rem + 12 * 19px)",
-                height: "19px",
-                background: "hsl(220 34% 62% / 0.10)",
-              }}
-            />
-
-            <div
-              className="p-3 pt-2"
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: "10.5px",
-                lineHeight: "19px",
-                color: "#d4d4d4",
-              }}
-            >
-              {/* Thin tab bar */}
-              <div className="mb-2 flex gap-1 border-b pb-1.5" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-                {["Editor.tsx", "Chat.tsx"].map((tab, i) => (
-                  <div
-                    key={tab}
-                    className="rounded px-2 py-0.5 text-[9px] font-medium"
-                    style={{
-                      background: i === 0 ? "rgba(255,255,255,0.06)" : "transparent",
-                      color: i === 0 ? "#d4d4d4" : "rgba(255,255,255,0.3)",
-                    }}
-                  >
-                    {tab}
-                  </div>
-                ))}
-              </div>
-
-              {/* Code lines */}
+                className="pointer-events-none absolute inset-x-0"
+                style={{ top: "calc(0.5rem + 3 * 17px)", height: "17px", background: "hsl(217 91% 60% / 0.1)" }}
+              />
               {[
-                { n: 1,  txt: 'import { useEffect, useState } from "react";',        c: "#d4d4d4" },
-                { n: 2,  txt: 'import { useCollabStore } from "@/store/collab";',     c: "#d4d4d4" },
-                { n: 3,  txt: "",                                                      c: "" },
-                { n: 4,  txt: "export function Editor() {",                            c: "#dcdcaa" },
-                { n: 5,  txt: "  const { doc, awareness } = useCollabStore();",        c: "#d4d4d4" },
-                { n: 6,  txt: "  const [content, setContent] = useState(\"\");",       c: "#d4d4d4" },
-                { n: 7,  txt: "",                                                       c: "" },
-                { n: 8,  txt: "  useEffect(() => {",                                   c: "#79b8ff", cursor: { color: "#3b82f6", label: "You" } },
-                { n: 9,  txt: "    const handler = doc.getText(\"content\");",          c: "#d4d4d4" },
-                { n: 10, txt: "    handler.observe(e => {",                             c: "#d4d4d4" },
-                { n: 11, txt: "      setContent(handler.toString());",                  c: "#9cdcfe" },
-                { n: 12, txt: "    });",                                                c: "#d4d4d4", cursor: { color: "#7c94c0", label: "Alex" } },
-                { n: 13, txt: "  }, [doc]);",                                           c: "#d4d4d4" },
-                { n: 14, txt: "",                                                        c: "" },
-                { n: 15, txt: "  return <MonacoEditor value={content} />;",             c: "#d4d4d4" },
-                { n: 16, txt: "}",                                                      c: "#d4d4d4" },
+                { n: 1, txt: "#include <iostream>", c: "#79b8ff" },
+                { n: 2, txt: "using namespace std;", c: "#d4d4d4" },
+                { n: 3, txt: "", c: "" },
+                { n: 4, txt: "int main() {", c: "#dcdcaa" },
+                { n: 5, txt: "  int a, b;", c: "#d4d4d4" },
+                { n: 6, txt: '  cout << "Enter first: ";', c: "#85e89d" },
+                { n: 7, txt: "  cin >> a;", c: "#d4d4d4" },
+                { n: 8, txt: '  cout << "Enter second: ";', c: "#85e89d" },
+                { n: 9, txt: "  cin >> b;", c: "#d4d4d4" },
+                { n: 10, txt: '  cout << "Sum: " << a + b;', c: "#85e89d" },
+                { n: 11, txt: "  return 0;", c: "#79b8ff" },
+                { n: 12, txt: "}", c: "#dcdcaa" },
               ].map((line) => (
-                <div key={line.n} className="relative flex">
-                  <span className="w-6 shrink-0 select-none text-right text-[9px] text-white/15 pr-2">{line.n}</span>
-                  <span style={{ color: line.c }}>{line.txt}</span>
-                  {line.cursor && (
-                    <span
-                      className="cc-cursor-blink absolute top-0 bottom-0 w-px"
-                      style={{
-                        left: `calc(1.5rem + ${line.txt.length * 6.2}px)`,
-                        background: line.cursor.color,
-                      }}
-                    />
-                  )}
+                <div key={line.n} className="flex">
+                  <span className="w-5 shrink-0 select-none pr-2 text-right text-[8.5px] text-white/20">{line.n}</span>
+                  <span className="truncate" style={{ color: line.c }}>{line.txt}</span>
                 </div>
               ))}
+            </div>
+
+            {/* Resizable drag handle + Interactive PTY Console */}
+            <div className="h-[2px] w-full bg-[#3b82f6]/40" />
+            <div className="shrink-0 bg-[#111215]">
+              <div className="flex items-center justify-between border-b border-white/[0.06] px-2.5 py-1 text-[8.5px]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded border border-[#3b82f6]/35 bg-[#3b82f6]/12 px-1.5 py-0.5 font-semibold text-[#60a5fa]">
+                    <Terminal size={8} />
+                    Console
+                  </span>
+                  <span className="border-b border-[#3b82f6] pb-0.5 font-medium text-white/85">Interactive</span>
+                  <span className="text-white/35">Batch Stdin</span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded bg-[#22c55e] px-1.5 py-0.5 font-semibold text-[#0b140d]">
+                  <Play size={7} fill="currentColor" />
+                  Run
+                </span>
+              </div>
+              <div className="px-3 py-1.5 font-mono text-[9px] leading-4 text-white/80">
+                <div>Enter first: <span className="text-[#60a5fa]">5</span></div>
+                <div>Enter second: <span className="text-[#60a5fa]">6</span></div>
+                <div className="text-[#6ec295]">Sum: 11 · Exit 0</div>
+              </div>
             </div>
           </div>
 
-          {/* Right panel — chat + video */}
+          {/* Right resizable panel: AI | Chat | Video */}
           <div
-            className="flex flex-col border-l overflow-hidden"
-            style={{ borderColor: "rgba(255,255,255,0.04)", background: "rgba(255,255,255,0.015)" }}
+            className="flex flex-col overflow-hidden border-l"
+            style={{ borderColor: "rgba(255,255,255,0.06)", background: "#111215" }}
           >
-            {/* Video thumbnails */}
-            <div className="p-2 border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-              <div className="text-[9px] font-bold uppercase tracking-widest text-white/25 mb-1.5">Video</div>
-              <div className="grid grid-cols-2 gap-1">
-                {[
-                  { name: "AL", color: "#64748b", speaking: true },
-                  { name: "SR", color: "#37ae62", speaking: false },
-                ].map((p) => (
-                  <div
-                    key={p.name}
-                    className="aspect-video rounded flex items-center justify-center relative overflow-hidden"
-                    style={{
-                      background: "rgba(0,0,0,0.5)",
-                      border: p.speaking ? `1px solid ${p.color}` : "1px solid rgba(255,255,255,0.06)",
-                    }}
-                  >
-                    <div
-                      className="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                      style={{ background: p.color }}
-                    >
-                      {p.name}
-                    </div>
-                    {p.speaking && (
-                      <div className="absolute bottom-0.5 right-0.5 flex gap-0.5">
-                        {[3, 5, 4, 6, 3].map((h, i) => (
-                          <div
-                            key={i}
-                            className="w-px rounded-full"
-                            style={{
-                              height: `${h}px`,
-                              background: p.color,
-                              opacity: 0.8,
-                              animation: `cursor-blink ${0.3 + i * 0.1}s step-end infinite`,
-                            }}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+            {/* Tab order: AI | Chat | Video */}
+            <div className="grid grid-cols-3 border-b border-white/[0.06] bg-[#0d0e10] text-[8.5px] font-medium">
+              <div className="relative flex items-center justify-center gap-1 py-2 text-white">
+                <Sparkles size={9} className="text-[#3b82f6]" />
+                AI
+                <span className="absolute inset-x-2 bottom-0 h-[1.5px] bg-[#3b82f6]" />
+              </div>
+              <div className="flex items-center justify-center gap-1 py-2 text-white/40">
+                <MessageSquare size={9} />
+                Chat
+              </div>
+              <div className="flex items-center justify-center gap-1 py-2 text-white/40">
+                <Video size={9} />
+                Video
               </div>
             </div>
 
-            {/* Chat messages */}
-            <div className="flex flex-col gap-1.5 overflow-hidden p-2 flex-1">
-              <div className="text-[9px] font-bold uppercase tracking-widest text-white/25 mb-0.5">Chat</div>
-              {[
-                { name: "AL", color: "#64748b", msg: "The observer hook looks good" },
-                { name: "SR", color: "#37ae62", msg: "Should we add error handling?" },
-                { name: "YO", color: "#3b82f6", msg: "Yes, I'll add try/catch now" },
-              ].map((m, i) => (
-                <div key={i} className="flex gap-1.5">
-                  <div
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded-full flex items-center justify-center text-[7px] font-bold text-white"
-                    style={{ background: m.color }}
-                  >
-                    {m.name}
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-semibold" style={{ color: m.color }}>{m.name}</p>
-                    <p className="text-[9px] leading-snug" style={{ color: "rgba(255,255,255,0.5)" }}>{m.msg}</p>
-                  </div>
+            <div className="flex flex-1 flex-col gap-2 overflow-hidden p-2.5">
+              <div className="self-end rounded-lg bg-[#3b82f6] px-2 py-1 text-[8.5px] text-white">
+                @ai add input validation
+              </div>
+
+              <div className="rounded-lg border border-white/[0.08] bg-[#181a1f] p-2">
+                <div className="mb-1 flex items-center gap-1 text-[8.5px] font-semibold text-[#60a5fa]">
+                  <Sparkles size={8} />
+                  Inline Diff Ready
                 </div>
-              ))}
-            </div>
-
-            {/* AI suggestion badge */}
-            <div
-              className="m-2 rounded px-2 py-1.5"
-              style={{
-                background: "hsl(217 91% 60% / 0.08)",
-                border: "1px solid hsl(217 91% 60% / 0.22)",
-              }}
-            >
-              <div className="flex items-center gap-1 mb-0.5">
-                <span className="text-[8px]">✦</span>
-                <span className="text-[9px] font-semibold" style={{ color: "#60a5fa" }}>AI Review</span>
+                <div className="space-y-0.5 rounded bg-[#0d0e10] p-1.5 font-mono text-[8px]">
+                  <div className="text-[#e06c65]">- cin &gt;&gt; a;</div>
+                  <div className="text-[#6ec295]">+ if (!(cin &gt;&gt; a)) return 1;</div>
+                </div>
+                <div className="mt-1.5 flex gap-1">
+                  <span className="rounded bg-[#3b82f6] px-1.5 py-0.5 text-[7.5px] font-semibold text-white">Accept</span>
+                  <span className="rounded border border-white/10 px-1.5 py-0.5 text-[7.5px] text-white/55">Reject</span>
+                </div>
               </div>
-              <p className="text-[9px] leading-snug text-white/40">Consider wrapping in useMemo to avoid re-renders.</p>
+
+              <div className="mt-auto rounded-lg border border-white/[0.07] bg-[#0d0e10] p-2">
+                <div className="mb-1 flex items-center justify-between text-[8px] font-semibold uppercase tracking-wider text-white/35">
+                  <span>WebRTC Ready</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {["AL", "SR"].map((init, i) => (
+                    <div
+                      key={init}
+                      className="flex h-8 items-center justify-center rounded bg-black/40 ring-1 ring-white/[0.06]"
+                    >
+                      <span
+                        className="flex h-4 w-4 items-center justify-center rounded-full text-[7px] font-bold text-white"
+                        style={{ background: i === 0 ? "#64748b" : "#37ae62" }}
+                      >
+                        {init}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* ── Status bar ──────────────────────────────────────── */}
+        {/* ── Status bar ────────────────────────────────────── */}
         <div
-          className="flex items-center justify-between border-t border-white/[0.06] px-4 py-[5px] text-[9px] font-medium"
-          style={{ background: "#14161a", color: "#9ba1ae" }}
+          className="flex items-center justify-between border-t border-white/[0.06] px-3 py-1 text-[8.5px] font-medium"
+          style={{ background: "#14161a", color: "#8c919d" }}
         >
           <span className="flex items-center gap-2">
-            <span>⚡ CRDT · Synced</span>
-            <span style={{ opacity: 0.55 }}>·</span>
-            <span style={{ opacity: 0.7 }}>Yjs v13 · 4 peers</span>
+            <span className="text-[#60a5fa]">● 1-Time WS Ticket</span>
+            <span className="opacity-40">·</span>
+            <span>3-Way Resizable Panels</span>
           </span>
-          <span style={{ opacity: 0.6 }}>TypeScript · UTF-8</span>
+          <span className="opacity-70">Yjs CRDT · MongoDB 8</span>
         </div>
       </div>
     </div>
   );
 }
-
