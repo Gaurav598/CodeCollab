@@ -362,7 +362,7 @@ export default function RoomPage() {
             >
               {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             </button>
-            <div className="h-full w-px bg-border" />
+            <div className="mx-0.5 h-4 w-px shrink-0 bg-border" />
             <Tabs />
           </div>
           <div className="flex shrink-0 items-center gap-1 px-2">

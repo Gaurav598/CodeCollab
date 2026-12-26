@@ -114,10 +114,10 @@ function Node({
 
   return (
     <div
-      className={`group flex cursor-pointer items-center border-l-2 px-3.5 py-2 text-[13px] transition-colors ${
+      className={`group mx-2 flex cursor-pointer items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
         isActive
-          ? "border-primary bg-muted/75 font-medium text-foreground"
-          : "border-transparent text-muted-foreground hover:bg-muted/45 hover:text-foreground"
+          ? "bg-muted font-medium text-foreground"
+          : "text-muted-foreground hover:bg-muted/45 hover:text-foreground"
       }`}
       onClick={handleClick}
       onContextMenu={(e) => onContextMenu(e, file)}
