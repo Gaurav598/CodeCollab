@@ -6,13 +6,13 @@ import { Check, Terminal, Code2, Shield, Cpu, CheckCircle2 } from "lucide-react"
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const LANGUAGES = [
-  { name: "Python",     ext: ".py",   dot: "#38b2ff", cmd: "python3 main.py" },
-  { name: "TypeScript", ext: ".ts",   dot: "#60a5fa", cmd: "node --experimental-strip-types main.ts" },
-  { name: "JavaScript", ext: ".js",   dot: "#facc15", cmd: "node main.js" },
-  { name: "Java",       ext: ".java", dot: "#fb923c", cmd: "javac Main.java && java Main" },
-  { name: "C++",        ext: ".cpp",  dot: "#a78bfa", cmd: "g++ -std=c++20 -O2 main.cpp && ./main" },
-  { name: "C",          ext: ".c",    dot: "#22d3ee", cmd: "gcc -O2 main.c && ./main" },
-  { name: "Go",         ext: ".go",   dot: "#2dd4bf", cmd: "go build main.go && ./main" },
+  { name: "Python",     ext: ".py",   dot: "#7c94c0", cmd: "python3 main.py" },
+  { name: "TypeScript", ext: ".ts",   dot: "#6889bd", cmd: "node --experimental-strip-types main.ts" },
+  { name: "JavaScript", ext: ".js",   dot: "#deb05e", cmd: "node main.js" },
+  { name: "Java",       ext: ".java", dot: "#e07b42", cmd: "javac Main.java && java Main" },
+  { name: "C++",        ext: ".cpp",  dot: "#c28765", cmd: "g++ -std=c++20 -O2 main.cpp && ./main" },
+  { name: "C",          ext: ".c",    dot: "#9ba1ae", cmd: "gcc -O2 main.c && ./main" },
+  { name: "Go",         ext: ".go",   dot: "#5ca68c", cmd: "go build main.go && ./main" },
 ] as const;
 
 const OUTPUTS: Record<(typeof LANGUAGES)[number]["name"], string[]> = {
@@ -28,8 +28,8 @@ const OUTPUTS: Record<(typeof LANGUAGES)[number]["name"], string[]> = {
 const PIPELINE = [
   { label: "Editor", Icon: Code2 },
   { label: "RBAC + Quotas", Icon: Shield },
-  { label: "Docker Runner", Icon: Cpu },
-  { label: "Stream Output", Icon: CheckCircle2 },
+  { label: "Docker PTY", Icon: Cpu },
+  { label: "Live Output", Icon: CheckCircle2 },
 ] as const;
 
 export function FeatureExecution() {
@@ -71,31 +71,29 @@ export function FeatureExecution() {
             <span className="cc-gradient-text-static">7 languages.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Bundled local Docker runner works out of the box on any machine — swap to an isolated remote sandbox in production with one env var.
+            Interactive PTY terminal inside Docker works out of the box on any device — swap to an isolated remote sandbox in production via one env var.
           </p>
         </div>
 
-        {/* Animated execution pipeline */}
         <div className="cc-section-hidden relative mb-10 hidden items-center justify-between gap-2 sm:flex" data-reveal-delay="2">
-          <div className="pointer-events-none absolute left-10 right-10 top-1/2 h-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-border/80">
+          <div className="pointer-events-none absolute left-10 right-10 top-1/2 h-px -translate-y-1/2 overflow-hidden bg-border">
             <span
-              className="cc-packet absolute top-1/2 h-2 w-16 -translate-y-1/2 rounded-full blur-[2px]"
-              style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary)), hsl(var(--accent)), transparent)" }}
+              className="cc-packet absolute top-1/2 h-[2px] w-16 -translate-y-1/2 rounded-full"
+              style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)" }}
             />
           </div>
           {PIPELINE.map(({ label, Icon }) => (
             <div
               key={label}
-              className="cc-glass-card relative z-10 flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-semibold text-foreground"
+              className="cc-glass-card relative z-10 flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-foreground"
             >
-              <Icon size={15} className="text-primary" />
+              <Icon size={14} className="text-primary" />
               {label}
             </div>
           ))}
         </div>
 
-        {/* Sliding spring language selector */}
-        <div className="cc-section-hidden mb-7 flex flex-wrap items-center justify-center gap-2" data-reveal-delay="2">
+        <div className="cc-section-hidden mb-7 flex flex-wrap items-center justify-center gap-1.5" data-reveal-delay="2">
           {LANGUAGES.map((l, i) => {
             const active = i === langIdx;
             return (
@@ -103,47 +101,46 @@ export function FeatureExecution() {
                 key={l.name}
                 type="button"
                 onClick={() => setLangIdx(i)}
-                className={`relative inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors sm:text-[13px] ${
+                className={`relative inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors sm:text-[13px] ${
                   active
                     ? "border-transparent text-foreground"
-                    : "border-border/80 bg-card/55 text-muted-foreground hover:border-border hover:text-foreground"
+                    : "border-border bg-card/55 text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="activeLangPill"
-                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                    className="absolute inset-0 -z-0 rounded-xl border border-primary/45 bg-gradient-to-r from-primary/20 via-plasma/15 to-accent/20 shadow-[0_0_24px_-6px_hsl(var(--primary)/0.45)]"
+                    transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    className="absolute inset-0 -z-0 rounded-lg border border-primary/40 bg-primary/12"
                   />
                 )}
-                <span className="relative z-10 h-2 w-2 rounded-full" style={{ background: l.dot, boxShadow: `0 0 8px ${l.dot}` }} />
+                <span className="relative z-10 h-2 w-2 rounded-full" style={{ background: l.dot }} />
                 <span className="relative z-10">{l.name}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Beam-bordered console */}
-        <div className="cc-section-hidden cc-beam-frame shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75)]" data-reveal-delay="3">
-          <div className="cc-beam-inner overflow-hidden bg-[#070a14]">
-            <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#0c1222] px-5 py-3">
-              <div className="flex items-center gap-2.5 text-xs font-medium text-slate-200">
-                <Terminal size={14} className="text-primary" />
+        <div className="cc-section-hidden cc-beam-frame shadow-[0_26px_70px_-20px_rgba(0,0,0,0.7)]" data-reveal-delay="3">
+          <div className="cc-beam-inner overflow-hidden bg-[#0f1012]">
+            <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#14161a] px-5 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#d8dbe2]">
+                <Terminal size={13} className="text-[#e07b42]" />
                 <span className="font-mono">execution-service</span>
-                <span className="text-slate-600">/</span>
+                <span className="text-[#4b505a]">/</span>
                 <span className="font-mono" style={{ color: lang.dot }}>
                   main{lang.ext}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-300">
-                <Check size={11} />
+              <span className="inline-flex items-center gap-1 rounded border border-[#44a675]/30 bg-[#44a675]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#6ec295]">
+                <Check size={10} />
                 Exit 0
               </span>
             </div>
 
-            <div className="min-h-[175px] p-6 font-mono text-[13.5px] leading-7">
-              <div className="flex items-center gap-2.5 text-slate-200">
-                <span className="font-bold text-primary">$</span>
+            <div className="min-h-[170px] p-6 font-mono text-[13px] leading-7">
+              <div className="flex items-center gap-2.5 text-[#d8dbe2]">
+                <span className="font-semibold text-[#e07b42]">$</span>
                 <span>{lang.cmd}</span>
               </div>
               <div className="mt-3 space-y-1">
@@ -151,13 +148,13 @@ export function FeatureExecution() {
                   <div
                     key={`${lang.name}-${idx}`}
                     style={{ animation: "terminal-line-in 0.2s ease both" }}
-                    className={line.startsWith("Completed") ? "pt-1.5 font-semibold text-emerald-300" : "text-slate-100"}
+                    className={line.startsWith("Completed") ? "pt-1.5 text-[#6ec295]" : "text-[#e2e4e9]"}
                   >
                     {line}
                   </div>
                 ))}
                 {visibleLines < lines.length && (
-                  <span className="cc-cursor-blink inline-block h-4 w-2 bg-primary align-middle" />
+                  <span className="cc-cursor-blink inline-block h-4 w-1.5 bg-[#e07b42] align-middle" />
                 )}
               </div>
             </div>

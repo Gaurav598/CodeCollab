@@ -127,23 +127,23 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
     <div className="flex flex-col border-b border-border bg-surface shrink-0">
       <button 
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center justify-between px-4 py-2 hover:bg-muted/50 transition-colors group cursor-pointer focus:outline-none focus:bg-muted/50"
+        className="flex h-10 items-center justify-between px-3.5 hover:bg-muted/50 transition-colors group cursor-pointer focus:outline-none focus:bg-muted/50"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <motion.div
             initial={false}
             animate={{ rotate: isExpanded ? 90 : 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18 }}
             className="text-muted-foreground group-hover:text-foreground"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={14} />
           </motion.div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground group-hover:text-foreground transition-colors">
             Room Settings
           </span>
         </div>
-        <div className="flex items-center gap-1 bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px] font-bold">
-          <Users size={12} />
+        <div className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+          <Users size={11} />
           {loading ? "-" : members.length}
         </div>
       </button>

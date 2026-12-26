@@ -106,6 +106,52 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
     editor.focus();
   }, []);
 
+  const handleEditorBeforeMount = useCallback((m: typeof monaco) => {
+    m.editor.defineTheme('collabcode-dark', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '696E79', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'E08B5A' },
+        { token: 'string', foreground: '9BC4A0' },
+        { token: 'number', foreground: 'DEB05E' },
+        { token: 'type', foreground: '8FAAD4' },
+        { token: 'identifier', foreground: 'E2E4E9' },
+      ],
+      colors: {
+        'editor.background': '#0F1012',
+        'editor.foreground': '#E2E4E9',
+        'editorLineNumber.foreground': '#474B54',
+        'editorLineNumber.activeForeground': '#9BA1AE',
+        'editor.lineHighlightBackground': '#16181D',
+        'editor.selectionBackground': '#E07B4230',
+        'editorCursor.foreground': '#E07B42',
+        'editorWidget.background': '#1A1B20',
+        'editorWidget.border': '#292C33',
+      },
+    });
+    m.editor.defineTheme('collabcode-light', {
+      base: 'vs',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '858077', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'B9501C' },
+        { token: 'string', foreground: '2F6F47' },
+        { token: 'number', foreground: 'A86E18' },
+        { token: 'type', foreground: '3B5B92' },
+      ],
+      colors: {
+        'editor.background': '#F8F6F1',
+        'editor.foreground': '#191B1F',
+        'editorLineNumber.foreground': '#ACA79D',
+        'editorLineNumber.activeForeground': '#5B5852',
+        'editor.lineHighlightBackground': '#F0EDE7',
+        'editor.selectionBackground': '#C4561D22',
+        'editorCursor.foreground': '#C4561D',
+      },
+    });
+  }, []);
+
   const handleEditorDidMount = (editor: monaco.editor.IStandaloneCodeEditor) => {
     editorDisposablesRef.current.forEach(disposable => disposable.dispose());
     editorDisposablesRef.current = [];
@@ -434,7 +480,8 @@ export function CollabEditor({ roomId, roomCode, userRole = "editor" }: CollabEd
                 <div className={`relative flex flex-col ${isScreenSplit ? 'w-[60%] border-r border-border' : 'flex-1'} min-h-0 transition-all duration-300`}>
                   <div className="relative flex-1 min-h-0">
                     <Editor
-                      theme={theme === 'dark' ? 'vs-dark' : 'light'}
+                      beforeMount={handleEditorBeforeMount}
+                      theme={theme === 'dark' ? 'collabcode-dark' : 'collabcode-light'}
                       language={normalizeMonacoLanguage(activeFile.language)}
                       path={activeFile.path}
                       onMount={handleEditorDidMount}

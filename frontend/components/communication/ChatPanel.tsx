@@ -43,13 +43,12 @@ export function ChatPanel({ roomId, userRole, onClose }: ChatPanelProps) {
   };
 
   return (
-    <div className="flex h-full w-full flex-col bg-background text-foreground">
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border/70 bg-surface px-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          <MessageSquare size={13} className="text-primary" />
+    <div className="flex h-full w-full flex-col bg-surface text-foreground">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border/70 px-3.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Room Chat
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
           {messages.length}
         </span>
         {onClose && (
@@ -149,13 +148,13 @@ export function ChatPanel({ roomId, userRole, onClose }: ChatPanelProps) {
           onKeyDown={handleKeyDown}
           placeholder="Message room… (Enter to send)"
           rows={1}
-          className="min-h-[34px] max-h-[110px] flex-1 resize-none rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-ring/20 scrollbar-thin"
+          className="min-h-[36px] max-h-[110px] flex-1 resize-none rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/70 scrollbar-thin"
         />
         <button
           type="submit"
           disabled={!inputValue.trim()}
           aria-label="Send message"
-          className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-md border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-35"
         >
           <Send size={14} />
         </button>

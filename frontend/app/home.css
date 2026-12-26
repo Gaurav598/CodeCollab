@@ -142,10 +142,10 @@
 /* ── Rotating conic beam border wrapper ─────────────────────── */
 .cc-beam-frame {
   position: relative;
-  border-radius: 1.5rem;
-  padding: 1.5px;
+  border-radius: 1.25rem;
+  padding: 1px;
   overflow: hidden;
-  background: hsl(var(--border) / 0.5);
+  background: hsl(var(--border));
 }
 
 .cc-beam-frame::before {
@@ -155,32 +155,30 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    transparent 210deg,
-    hsl(var(--primary)) 260deg,
-    hsl(var(--plasma)) 295deg,
-    hsl(var(--accent)) 335deg,
+    transparent 245deg,
+    hsl(var(--primary) / 0.85) 295deg,
+    hsl(var(--plasma) / 0.55) 325deg,
     transparent 360deg
   );
-  animation: beam-spin 6.5s linear infinite;
+  animation: beam-spin 8.5s linear infinite;
   pointer-events: none;
 }
 
 .cc-beam-inner {
   position: relative;
-  border-radius: calc(1.5rem - 1.5px);
+  border-radius: calc(1.25rem - 1px);
   background: hsl(var(--card));
 }
 
-/* ── Glowing eyebrow pill ───────────────────────────────────── */
+/* ── Quiet editorial eyebrow pill ───────────────────────────── */
 .cc-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 5px 13px;
   border-radius: 999px;
-  border: 1px solid hsl(var(--primary) / 0.34);
-  background: linear-gradient(120deg, hsl(var(--primary) / 0.14), hsl(var(--accent) / 0.12));
-  box-shadow: 0 0 24px -6px hsl(var(--primary) / 0.35);
+  border: 1px solid hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary) / 0.08);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -193,8 +191,8 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    hsl(var(--primary) / 0.38) 32%,
-    hsl(var(--accent) / 0.42) 68%,
+    hsl(var(--border)) 25%,
+    hsl(var(--border)) 75%,
     transparent 100%
   );
 }

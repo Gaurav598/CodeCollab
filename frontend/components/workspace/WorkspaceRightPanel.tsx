@@ -39,9 +39,9 @@ export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
     <div
       className={`${
         props.hidden ? "hidden" : "flex"
-      } h-full w-[300px] min-w-[270px] max-w-[340px] shrink-0 flex-col border-l border-border bg-background`}
+      } h-full w-[300px] min-w-[270px] max-w-[340px] shrink-0 flex-col border-l border-border bg-surface`}
     >
-      <div className="grid h-10 shrink-0 grid-cols-2 border-b border-border bg-surface p-1 gap-1">
+      <div className="grid h-10 shrink-0 grid-cols-2 border-b border-border bg-background">
         <PanelButton
           active={tab === "chat"}
           label="Chat"
@@ -84,14 +84,15 @@ function PanelButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium transition ${
+      className={`relative inline-flex h-full items-center justify-center gap-1.5 text-xs font-medium transition ${
         active
-          ? "bg-card text-foreground shadow-subtle border border-border/80"
-          : "text-muted-foreground hover:text-foreground border border-transparent"
+          ? "text-foreground"
+          : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {icon}
       {label}
+      {active && <span className="absolute inset-x-4 bottom-0 h-[1.5px] bg-primary" />}
     </button>
   );
 }

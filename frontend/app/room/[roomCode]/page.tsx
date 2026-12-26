@@ -336,9 +336,9 @@ export default function RoomPage() {
       <Panel
         id="workspace-sidebar"
         panelRef={sidebarPanelRef}
-        defaultSize="200px"
-        minSize="160px"
-        maxSize="420px"
+        defaultSize="228px"
+        minSize="176px"
+        maxSize="380px"
         collapsedSize="0px"
         collapsible
         groupResizeBehavior="preserve-pixel-size"
@@ -346,39 +346,40 @@ export default function RoomPage() {
       >
         <Sidebar roomCode={room.roomCode} roomId={room.id} userRole={userRole} onFilesLoaded={setFiles} />
       </Panel>
-      <Separator className="group relative w-1 bg-border/70 hover:bg-primary/70 focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
-        <span className="absolute inset-y-0 -left-1 -right-1" />
+      <Separator className="group relative w-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
+        <span className="absolute inset-y-0 -left-1.5 -right-1.5" />
       </Separator>
       <Panel id="workspace-main" minSize="400px">
       <div className="h-full flex flex-col min-w-0">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface px-2">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface">
           <div className="flex h-full min-w-0 flex-1 items-center">
             <button
               type="button"
               onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-              className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="mx-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
               title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
               aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
             >
               {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
+            <div className="h-full w-px bg-border" />
             <Tabs />
           </div>
-          <div className="ml-2 flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-0.5 px-2">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
-              className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground lg:inline-flex"
+              className="mr-1.5 hidden h-7 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[11.5px] text-muted-foreground transition hover:border-muted-foreground/40 hover:text-foreground lg:inline-flex"
               title="Command palette (Ctrl+K)"
             >
               <Search size={12} />
-              <span>Commands</span>
-              <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[9px]">⌘K</kbd>
+              <span>Search</span>
+              <kbd className="rounded bg-muted px-1 py-px font-mono text-[9.5px] text-muted-foreground">⌘K</kbd>
             </button>
             <button
               type="button"
               onClick={() => router.push("/dashboard")}
-              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              className="hidden h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
               title="Dashboard"
             >
               <LayoutDashboard size={13} />
@@ -387,14 +388,15 @@ export default function RoomPage() {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("collabcode:open-saved-codes"))}
-              className="hidden h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              className="hidden h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
               title="Saved codes"
             >
               <Code2 size={13} />
               <span className="hidden xl:inline">Saved</span>
             </button>
-            <NotificationBell />
-            <ThemeToggle />
+            <div className="mx-1 hidden h-4 w-px bg-border md:block" />
+            <NotificationBell subtle />
+            <ThemeToggle subtle />
             <button
               type="button"
               onClick={async () => {
@@ -402,7 +404,7 @@ export default function RoomPage() {
                 clearAuth();
                 router.push("/login");
               }}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
               title="Log out"
               aria-label="Log out"
             >
@@ -422,7 +424,7 @@ export default function RoomPage() {
                     }
                   }
                 }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                 title="Delete room"
                 aria-label="Delete room"
               >

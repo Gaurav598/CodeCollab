@@ -8,8 +8,8 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 const CODE_SNIPPETS = [
   {
     lang: "TypeScript",
-    accent: "text-sky-400",
-    dot: "#38b2ff",
+    accent: "text-accent",
+    dot: "#7c94c0",
     code: `const doc = new Y.Doc();
 const provider = new WebsocketProvider(
   syncUrl,
@@ -19,8 +19,8 @@ const provider = new WebsocketProvider(
   },
   {
     lang: "Python",
-    accent: "text-emerald-400",
-    dot: "#0aebc9",
+    accent: "text-primary",
+    dot: "#e07b42",
     code: `def fibonacci(n: int) -> int:
     a, b = 0, 1
     for _ in range(n):
@@ -44,12 +44,12 @@ export function AuthVisual() {
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden border-r border-border/80 bg-surface p-10 xl:p-12">
       <div className="cc-grid-pan pointer-events-none absolute inset-0 cc-grid-surface opacity-65 [mask-image:radial-gradient(ellipse_85%_85%_at_35%_35%,#000_40%,transparent_100%)]" />
       <div
-        className="cc-aurora-a pointer-events-none absolute -top-28 -left-24 h-[460px] w-[460px] rounded-full blur-[115px]"
-        style={{ background: "hsl(var(--primary) / 0.28)" }}
+        className="cc-aurora-a pointer-events-none absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full blur-[130px]"
+        style={{ background: "hsl(var(--primary) / 0.14)" }}
       />
       <div
-        className="cc-aurora-b pointer-events-none absolute -bottom-24 -right-24 h-[460px] w-[460px] rounded-full blur-[120px]"
-        style={{ background: "hsl(var(--accent) / 0.28)" }}
+        className="cc-aurora-b pointer-events-none absolute -bottom-24 -right-24 h-[420px] w-[420px] rounded-full blur-[130px]"
+        style={{ background: "hsl(var(--accent) / 0.12)" }}
       />
 
       <div className="relative z-10">
@@ -72,9 +72,9 @@ export function AuthVisual() {
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#e06c65]/75" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#deb05e]/75" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#5ea87d]/75" />
               </div>
               <span className={`inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider ${snippet.accent}`}>
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: snippet.dot }} />

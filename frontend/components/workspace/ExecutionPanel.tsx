@@ -268,51 +268,51 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
   const activePrompt = hasTrailingPrompt ? lines[lines.length - 1] : "";
 
   return (
-    <div className={`flex flex-col border-t border-border bg-surface transition-all ${collapsed ? "h-10" : "h-60 min-h-[190px]"}`}>
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border/70 px-3 gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+    <div className={`flex flex-col border-t border-border bg-surface transition-all ${collapsed ? "h-9" : "h-60 min-h-[190px]"}`}>
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+        <div className="flex h-full min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition hover:text-primary"
+            className="inline-flex h-full items-center gap-1.5 text-xs font-semibold text-foreground transition hover:text-primary"
             aria-expanded={!collapsed}
           >
-            <Terminal size={13} className="text-primary" />
+            <Terminal size={13} className="text-muted-foreground" />
             <span>Console</span>
             {collapsed ? <ChevronUp size={13} className="text-muted-foreground" /> : <ChevronDown size={13} className="text-muted-foreground" />}
           </button>
 
-          <div className="hidden items-center rounded-md border border-border bg-card p-0.5 sm:flex">
+          <div className="h-3.5 w-px bg-border" />
+
+          <div className="flex h-full items-center gap-3">
             <button
               type="button"
               onClick={() => setMode("interactive")}
-              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold transition ${
-                mode === "interactive"
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
+              className={`relative inline-flex h-full items-center text-[11.5px] font-medium transition ${
+                mode === "interactive" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Interactive
+              {mode === "interactive" && <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-primary" />}
             </button>
             <button
               type="button"
               onClick={() => setMode("batch")}
-              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold transition ${
-                mode === "batch"
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
+              className={`relative inline-flex h-full items-center text-[11.5px] font-medium transition ${
+                mode === "batch" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Batch Stdin
+              {mode === "batch" && <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-primary" />}
             </button>
           </div>
 
-          <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+          <span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground md:inline">
             {language || "text"}
           </span>
 
           {sessionId && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium text-primary">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
               Live
             </span>
@@ -320,10 +320,8 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
 
           {activeMeta && !sessionId && (
             <span
-              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums ${
-                activeMeta.exitCode === 0
-                  ? "border-success/30 bg-success/10 text-success"
-                  : "border-destructive/30 bg-destructive/10 text-destructive"
+              className={`font-mono text-[10.5px] font-medium tabular-nums ${
+                activeMeta.exitCode === 0 ? "text-success" : "text-destructive"
               }`}
             >
               Exit {activeMeta.exitCode} · {activeMeta.executionTimeMs}ms
@@ -331,12 +329,12 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {!collapsed && hasCopyable && (
             <button
               type="button"
               onClick={() => void handleCopyOutput()}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition hover:bg-muted hover:text-foreground"
               title="Copy output"
             >
               {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
@@ -345,14 +343,14 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
             title="Clear console"
           >
             <Trash2 size={11} />
             <span className="hidden sm:inline">Clear</span>
           </button>
           {readOnly ? (
-            <span className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-muted px-2.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex h-6 items-center gap-1 rounded bg-muted px-2 text-[11px] font-medium text-muted-foreground">
               <Lock size={11} />
               View only
             </span>
@@ -361,9 +359,9 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
               type="button"
               onClick={() => void handleStop()}
               title="Stop running program"
-              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-destructive px-3 text-xs font-semibold text-white transition hover:opacity-90"
+              className="inline-flex h-6 items-center gap-1.5 rounded bg-destructive px-2.5 text-[11.5px] font-semibold text-white transition hover:opacity-90"
             >
-              <Square size={10} fill="currentColor" />
+              <Square size={9} fill="currentColor" />
               Stop
             </button>
           ) : (
@@ -372,16 +370,16 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
               onClick={() => void handleRun()}
               disabled={disabled || isRunning}
               title="Run active file (Ctrl+Enter)"
-              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-success px-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-6 items-center gap-1.5 rounded bg-success px-2.5 text-[11.5px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {starting || batchRunning ? (
                 <>
-                  <Loader2 size={12} className="animate-spin" />
+                  <Loader2 size={11} className="animate-spin" />
                   Running
                 </>
               ) : (
                 <>
-                  <Play size={11} fill="currentColor" />
+                  <Play size={10} fill="currentColor" />
                   Run
                 </>
               )}
@@ -394,7 +392,7 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
         <div
           ref={terminalScrollRef}
           onClick={() => inputRef.current?.focus()}
-          className="flex-1 cursor-text overflow-auto bg-background p-3 font-mono text-xs leading-relaxed"
+          className="flex-1 cursor-text overflow-auto bg-background px-4 py-3 font-mono text-[12.5px] leading-relaxed"
         >
           {!interactiveOutput && !interactiveError && !starting && !sessionId && (
             <p className="text-muted-foreground/75">
@@ -453,29 +451,29 @@ export function ExecutionPanel({ fileId, language, getCode, disabled, readOnly }
       )}
 
       {!collapsed && mode === "batch" && (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 bg-background p-2 sm:grid-cols-2">
-          <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
-            <div className="border-b border-border/70 bg-surface px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-border bg-background sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="flex min-h-0 flex-col">
+            <div className="flex h-7 shrink-0 items-center border-b border-border/60 bg-surface/60 px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Stdin
             </div>
             <textarea
-              className="flex-1 resize-none bg-transparent p-2.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/50"
+              className="flex-1 resize-none bg-transparent px-3.5 py-2.5 font-mono text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground/45"
               placeholder="Paste all input lines before clicking Run…"
               value={stdin}
               onChange={(e) => setStdin(e.target.value)}
             />
           </div>
 
-          <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
-            <div className="border-b border-border/70 bg-surface px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="flex min-h-0 flex-col">
+            <div className="flex h-7 shrink-0 items-center border-b border-border/60 bg-surface/60 px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Output
             </div>
-            <div className="flex-1 overflow-auto p-2.5 font-mono text-xs leading-relaxed">
+            <div className="flex-1 overflow-auto px-3.5 py-2.5 font-mono text-[12.5px] leading-relaxed">
               {batchError && <pre className="whitespace-pre-wrap text-destructive">{batchError}</pre>}
               {result?.stderr && <pre className="mb-1.5 whitespace-pre-wrap text-destructive">{result.stderr}</pre>}
               {result?.stdout && <pre className="whitespace-pre-wrap text-foreground">{result.stdout}</pre>}
               {!batchError && !result && !batchRunning && (
-                <p className="text-muted-foreground/70">
+                <p className="text-muted-foreground/65">
                   Pre-supply input on the left and press <kbd className="rounded border border-border bg-surface px-1 py-0.5 text-[10px]">Ctrl+Enter</kbd> to run.
                 </p>
               )}

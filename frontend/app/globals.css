@@ -3,62 +3,62 @@
 @tailwind utilities;
 
 :root {
-  /* Deep obsidian-midnight palette — crisp, rich, never washed out */
-  --background: 228 45% 4.5%;
-  --surface: 227 34% 7.5%;
-  --card: 226 30% 9.5%;
-  --card-foreground: 220 28% 97%;
-  --popover: 226 30% 10.5%;
-  --popover-foreground: 220 28% 97%;
-  --foreground: 220 28% 97%;
-  --secondary: 226 24% 15%;
-  --secondary-foreground: 220 24% 94%;
-  --muted: 226 24% 13%;
-  --muted-foreground: 222 18% 68%;
-  --border: 225 23% 18%;
+  /* Refined warm graphite charcoal — harmonizes with native code editors, zero neon AI-slop */
+  --background: 220 9% 6.5%;       /* #0F1012 */
+  --surface: 225 9% 8.8%;          /* #14161A */
+  --card: 228 8% 11%;              /* #1A1B20 */
+  --card-foreground: 240 10% 94%;  /* #EFEFF2 */
+  --popover: 228 8% 12.5%;
+  --popover-foreground: 240 10% 94%;
+  --foreground: 240 10% 93%;       /* #ECECEF */
+  --secondary: 225 7% 16%;
+  --secondary-foreground: 240 8% 90%;
+  --muted: 225 7% 14.5%;
+  --muted-foreground: 222 8% 58%;  /* #8C919D */
+  --border: 225 8% 17.5%;          /* #292C33 */
 
-  /* Electric signature trio: Cyan-Teal + Vivid Violet + Sky Plasma */
-  --primary: 171 90% 48%;
-  --primary-foreground: 228 50% 5%;
-  --accent: 256 90% 68%;
+  /* Disciplined signature accent: Warm Copper-Terracotta + Slate Steel + Muted Sage */
+  --primary: 22 72% 57%;           /* #E07B42 */
+  --primary-foreground: 220 15% 8%;
+  --accent: 220 34% 62%;           /* #7C94C0 */
   --accent-foreground: 0 0% 100%;
-  --plasma: 204 98% 60%;
+  --plasma: 35 64% 62%;            /* #DEB05E */
 
-  --success: 152 78% 48%;
-  --warning: 38 96% 56%;
-  --destructive: 354 88% 60%;
+  --success: 150 42% 46%;          /* #44A675 */
+  --warning: 38 78% 56%;           /* #E6A339 */
+  --destructive: 2 65% 56%;        /* #D94F48 */
   --destructive-foreground: 0 0% 100%;
-  --danger: 354 88% 60%;
-  --ring: 171 90% 48%;
+  --danger: 2 65% 56%;
+  --ring: 22 72% 57%;
 }
 
 .light {
-  /* Luminous alabaster studio with vibrant pastel-aurora depth */
-  --background: 224 44% 98.5%;
-  --surface: 224 34% 96%;
-  --card: 0 0% 100%;
-  --card-foreground: 228 38% 10%;
+  /* Warm editorial alabaster & ink */
+  --background: 40 24% 96.5%;      /* #F8F6F1 */
+  --surface: 40 18% 93.5%;         /* #F1EEE8 */
+  --card: 0 0% 100%;               /* #FFFFFF */
+  --card-foreground: 225 12% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 228 38% 10%;
-  --foreground: 228 38% 10%;
-  --secondary: 224 26% 93%;
-  --secondary-foreground: 228 28% 18%;
-  --muted: 224 24% 94%;
-  --muted-foreground: 226 14% 40%;
-  --border: 224 22% 86%;
+  --popover-foreground: 225 12% 11%;
+  --foreground: 225 12% 11%;       /* #191B1F */
+  --secondary: 38 14% 90%;
+  --secondary-foreground: 225 10% 18%;
+  --muted: 38 14% 91.5%;
+  --muted-foreground: 225 6% 42%;
+  --border: 36 12% 85%;            /* #DCD8D0 */
 
-  --primary: 174 86% 31%;
+  --primary: 20 74% 44%;           /* #C4561D */
   --primary-foreground: 0 0% 100%;
-  --accent: 256 78% 55%;
+  --accent: 220 40% 44%;           /* #43609D */
   --accent-foreground: 0 0% 100%;
-  --plasma: 208 92% 48%;
+  --plasma: 34 72% 44%;
 
-  --success: 152 74% 34%;
-  --warning: 32 95% 43%;
-  --destructive: 354 80% 48%;
+  --success: 150 48% 34%;
+  --warning: 34 86% 40%;
+  --destructive: 2 68% 46%;
   --destructive-foreground: 0 0% 100%;
-  --danger: 354 80% 48%;
-  --ring: 174 86% 31%;
+  --danger: 2 68% 46%;
+  --ring: 20 74% 44%;
 }
 
 * {
@@ -105,11 +105,11 @@ a {
 }
 
 ::selection {
-  background: hsl(var(--primary) / 0.28);
+  background: hsl(var(--primary) / 0.26);
   color: hsl(var(--foreground));
 }
 
-/* ── Signature brand gradient text ──────────────────────────── */
+/* ── Restrained editorial gradient text (warm copper → amber → ivory) ── */
 @keyframes cc-gradient-shift {
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }
@@ -120,57 +120,70 @@ a {
   background: linear-gradient(
     110deg,
     hsl(var(--primary)) 0%,
-    hsl(var(--plasma)) 35%,
-    hsl(var(--accent)) 68%,
+    hsl(var(--plasma)) 48%,
+    hsl(var(--foreground) / 0.92) 78%,
     hsl(var(--primary)) 100%
   );
-  background-size: 240% 240%;
+  background-size: 220% 220%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: cc-gradient-shift 6s ease-in-out infinite;
+  animation: cc-gradient-shift 8s ease-in-out infinite;
+}
+
+.light .cc-gradient-text {
+  background: linear-gradient(
+    110deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--plasma)) 48%,
+    hsl(var(--accent)) 82%,
+    hsl(var(--primary)) 100%
+  );
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .cc-gradient-text-static {
-  background: linear-gradient(120deg, hsl(var(--primary)) 0%, hsl(var(--plasma)) 52%, hsl(var(--accent)) 100%);
+  background: linear-gradient(120deg, hsl(var(--primary)) 0%, hsl(var(--plasma)) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* ── Glass & specular surface system ────────────────────────── */
+/* ── Tactile matte-glass surface system ─────────────────────── */
 .cc-glass-card {
-  background: hsl(var(--card) / 0.72);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid hsl(var(--border) / 0.85);
+  background: hsl(var(--card) / 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid hsl(var(--border));
   box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.08),
-    0 20px 50px -20px rgb(0 0 0 / 0.55);
+    inset 0 1px 0 hsl(0 0% 100% / 0.05),
+    0 18px 44px -22px rgb(0 0 0 / 0.6);
 }
 
 .light .cc-glass-card {
-  background: hsl(var(--card) / 0.78);
+  background: hsl(var(--card) / 0.88);
   box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.9),
-    0 18px 44px -20px hsl(228 45% 20% / 0.14);
+    inset 0 1px 0 hsl(0 0% 100% / 0.95),
+    0 14px 36px -20px hsl(30 15% 20% / 0.12);
 }
 
-/* ── Primary shimmering gradient CTA button ─────────────────── */
+/* ── Refined warm CTA button (matte sheen, zero loud neon) ──── */
 .cc-btn-primary {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(120deg, hsl(var(--primary)) 0%, hsl(var(--plasma)) 55%, hsl(var(--accent)) 100%);
-  background-size: 180% 180%;
-  color: #050814;
+  background: linear-gradient(180deg, hsl(23 76% 61%) 0%, hsl(var(--primary)) 100%);
+  color: #111214;
   box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.35) inset,
-    0 10px 30px -8px hsl(var(--primary) / 0.5),
-    0 6px 20px -10px hsl(var(--accent) / 0.45);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-position 0.45s ease, box-shadow 0.25s ease;
+    inset 0 1px 0 hsl(0 0% 100% / 0.28),
+    0 8px 22px -10px hsl(var(--primary) / 0.48);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease, box-shadow 0.2s ease;
 }
 
 .light .cc-btn-primary {
+  background: linear-gradient(180deg, hsl(21 76% 48%) 0%, hsl(var(--primary)) 100%);
   color: #ffffff;
 }
 
@@ -178,19 +191,18 @@ a {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.42) 50%, transparent 80%);
+  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.28) 50%, transparent 78%);
   transform: translateX(-120%);
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
 }
 
 .cc-btn-primary:hover {
-  background-position: 100% 50%;
-  transform: translateY(-2px);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
   box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.45) inset,
-    0 16px 38px -8px hsl(var(--primary) / 0.62),
-    0 10px 28px -8px hsl(var(--accent) / 0.55);
+    inset 0 1px 0 hsl(0 0% 100% / 0.36),
+    0 12px 28px -10px hsl(var(--primary) / 0.56);
 }
 
 .cc-btn-primary:hover::after {
@@ -198,26 +210,20 @@ a {
 }
 
 .cc-btn-primary:active {
-  transform: translateY(0px) scale(0.985);
+  transform: translateY(0) scale(0.985);
 }
 
-/* ── Subtle architectural dot/grid texture (100% offline CSS) ── */
+/* ── Subtle architectural grid/dot texture (100% offline CSS) ─ */
 .cc-grid-surface {
   background-image:
-    linear-gradient(to right, hsl(var(--primary) / 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--accent) / 0.09) 1px, transparent 1px);
+    linear-gradient(to right, hsl(var(--foreground) / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
-.light .cc-grid-surface {
-  background-image:
-    linear-gradient(to right, hsl(var(--primary) / 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--accent) / 0.1) 1px, transparent 1px);
-}
-
 .cc-dot-surface {
-  background-image: radial-gradient(hsl(var(--foreground) / 0.12) 1px, transparent 1px);
-  background-size: 26px 26px;
+  background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* ── Utility Scrollbars ─────────────────────────────────────── */
@@ -235,8 +241,8 @@ a {
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -248,19 +254,18 @@ a {
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.55);
+  background: hsl(var(--muted-foreground) / 0.65);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 /* ── Auth Spinner ───────────────────────────────────────────── */
 .auth-spinner {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   margin: 1.25rem auto 0;
   border: 2px solid hsl(var(--border));
   border-top-color: hsl(var(--primary));
-  border-right-color: hsl(var(--accent));
   border-radius: 999px;
   animation: cc-spin 0.65s linear infinite;
 }

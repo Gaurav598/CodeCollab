@@ -11,7 +11,7 @@ export function WorkspaceVisual() {
         className="pointer-events-none absolute -inset-12 rounded-3xl"
         style={{
           background:
-            "radial-gradient(ellipse 65% 65% at 50% 45%, hsl(172 72% 45% / 0.12) 0%, hsl(221 83% 58% / 0.07) 50%, transparent 75%)",
+            "radial-gradient(ellipse 65% 65% at 50% 45%, hsl(22 72% 57% / 0.12) 0%, hsl(220 34% 62% / 0.06) 55%, transparent 75%)",
           filter: "blur(24px)",
         }}
       />
@@ -20,30 +20,30 @@ export function WorkspaceVisual() {
       <div
         className="relative overflow-hidden rounded-2xl"
         style={{
-          background: "#0d1117",
-          border: "1px solid rgba(255,255,255,0.07)",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.5), 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(45,212,191,0.07)",
+          background: "#0f1012",
+          border: "1px solid rgba(255,255,255,0.08)",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.45), 0 24px 60px rgba(0,0,0,0.5)",
         }}
       >
         {/* ── Top bar ───────────────────────────────────────── */}
         <div
           className="flex items-center justify-between px-4 py-2.5 border-b"
-          style={{ background: "#161b22", borderColor: "rgba(255,255,255,0.05)" }}
+          style={{ background: "#14161a", borderColor: "rgba(255,255,255,0.06)" }}
         >
           {/* Room name */}
           <div className="flex items-center gap-2">
             <div className="cc-live-dot h-2 w-2 rounded-full" style={{ background: "#22c55e" }} />
             <span className="text-[11px] font-semibold text-white/70">team-sprint-v3</span>
-            <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "hsl(172 72% 45% / 0.15)", color: "hsl(172 72% 60%)" }}>LIVE</span>
+            <span className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "hsl(22 72% 57% / 0.15)", color: "#e89260" }}>LIVE</span>
           </div>
 
           {/* Presence avatars */}
           <div className="flex items-center gap-1.5">
             {[
-              { name: "YO", color: "hsl(172 72% 42%)", status: "active" as const },
-              { name: "AL", color: "hsl(221 83% 62%)", status: "speaking" as const },
-              { name: "SR", color: "hsl(38 92% 52%)",  status: "active" as const },
-              { name: "MK", color: "hsl(280 72% 58%)", status: "idle" as const },
+              { name: "YO", color: "#d8733d", status: "active" as const },
+              { name: "AL", color: "#6882b3", status: "speaking" as const },
+              { name: "SR", color: "#c99746", status: "active" as const },
+              { name: "MK", color: "#6c727f", status: "idle" as const },
             ].map((p) => (
               <div
                 key={p.name}
@@ -86,8 +86,8 @@ export function WorkspaceVisual() {
                 className="flex items-center gap-1 rounded px-1.5 py-0.5"
                 style={{
                   marginLeft: item.depth * 10,
-                  background: item.active ? "hsl(172 72% 45% / 0.12)" : "transparent",
-                  color: item.active ? "hsl(172 72% 65%)" : "rgba(255,255,255,0.35)",
+                  background: item.active ? "hsl(22 72% 57% / 0.12)" : "transparent",
+                  color: item.active ? "#ececef" : "rgba(255,255,255,0.38)",
                   fontSize: "10px",
                   fontFamily: "monospace",
                 }}
@@ -106,7 +106,7 @@ export function WorkspaceVisual() {
               style={{
                 top: "calc(2.5rem + 8 * 19px)",
                 height: "19px",
-                background: "hsl(172 72% 45% / 0.10)",
+                background: "hsl(22 72% 57% / 0.09)",
               }}
             />
             {/* Cursor 2 — Alex, on line 12 */}
@@ -115,7 +115,7 @@ export function WorkspaceVisual() {
               style={{
                 top: "calc(2.5rem + 12 * 19px)",
                 height: "19px",
-                background: "hsl(221 83% 65% / 0.10)",
+                background: "hsl(220 34% 62% / 0.10)",
               }}
             />
 
@@ -153,11 +153,11 @@ export function WorkspaceVisual() {
                 { n: 5,  txt: "  const { doc, awareness } = useCollabStore();",        c: "#d4d4d4" },
                 { n: 6,  txt: "  const [content, setContent] = useState(\"\");",       c: "#d4d4d4" },
                 { n: 7,  txt: "",                                                       c: "" },
-                { n: 8,  txt: "  useEffect(() => {",                                   c: "#c586c0", cursor: { color: "hsl(172 72% 45%)", label: "You" } },
+                { n: 8,  txt: "  useEffect(() => {",                                   c: "#e08b5a", cursor: { color: "#e07b42", label: "You" } },
                 { n: 9,  txt: "    const handler = doc.getText(\"content\");",          c: "#d4d4d4" },
                 { n: 10, txt: "    handler.observe(e => {",                             c: "#d4d4d4" },
                 { n: 11, txt: "      setContent(handler.toString());",                  c: "#9cdcfe" },
-                { n: 12, txt: "    });",                                                c: "#d4d4d4", cursor: { color: "hsl(221 83% 65%)", label: "Alex" } },
+                { n: 12, txt: "    });",                                                c: "#d4d4d4", cursor: { color: "#7c94c0", label: "Alex" } },
                 { n: 13, txt: "  }, [doc]);",                                           c: "#d4d4d4" },
                 { n: 14, txt: "",                                                        c: "" },
                 { n: 15, txt: "  return <MonacoEditor value={content} />;",             c: "#d4d4d4" },
@@ -190,8 +190,8 @@ export function WorkspaceVisual() {
               <div className="text-[9px] font-bold uppercase tracking-widest text-white/25 mb-1.5">Video</div>
               <div className="grid grid-cols-2 gap-1">
                 {[
-                  { name: "AL", color: "hsl(221 83% 62%)", speaking: true },
-                  { name: "SR", color: "hsl(38 92% 52%)", speaking: false },
+                  { name: "AL", color: "#6882b3", speaking: true },
+                  { name: "SR", color: "#c99746", speaking: false },
                 ].map((p) => (
                   <div
                     key={p.name}
@@ -232,9 +232,9 @@ export function WorkspaceVisual() {
             <div className="flex flex-col gap-1.5 overflow-hidden p-2 flex-1">
               <div className="text-[9px] font-bold uppercase tracking-widest text-white/25 mb-0.5">Chat</div>
               {[
-                { name: "AL", color: "hsl(221 83% 62%)", msg: "The observer hook looks good 👍" },
-                { name: "SR", color: "hsl(38 92% 52%)",  msg: "Should we add error handling?" },
-                { name: "YO", color: "hsl(172 72% 42%)", msg: "Yes, I'll add try/catch now" },
+                { name: "AL", color: "#6882b3", msg: "The observer hook looks good" },
+                { name: "SR", color: "#c99746", msg: "Should we add error handling?" },
+                { name: "YO", color: "#d8733d", msg: "Yes, I'll add try/catch now" },
               ].map((m, i) => (
                 <div key={i} className="flex gap-1.5">
                   <div
@@ -255,13 +255,13 @@ export function WorkspaceVisual() {
             <div
               className="m-2 rounded px-2 py-1.5"
               style={{
-                background: "hsl(172 72% 45% / 0.08)",
-                border: "1px solid hsl(172 72% 45% / 0.18)",
+                background: "hsl(22 72% 57% / 0.08)",
+                border: "1px solid hsl(22 72% 57% / 0.22)",
               }}
             >
               <div className="flex items-center gap-1 mb-0.5">
                 <span className="text-[8px]">✦</span>
-                <span className="text-[9px] font-semibold" style={{ color: "hsl(172 72% 65%)" }}>AI Review</span>
+                <span className="text-[9px] font-semibold" style={{ color: "#e89260" }}>AI Review</span>
               </div>
               <p className="text-[9px] leading-snug text-white/40">Consider wrapping in useMemo to avoid re-renders.</p>
             </div>
@@ -270,8 +270,8 @@ export function WorkspaceVisual() {
 
         {/* ── Status bar ──────────────────────────────────────── */}
         <div
-          className="flex items-center justify-between px-4 py-[5px] text-[9px] font-semibold"
-          style={{ background: "hsl(172 65% 34%)", color: "hsl(172 72% 95%)" }}
+          className="flex items-center justify-between border-t border-white/[0.06] px-4 py-[5px] text-[9px] font-medium"
+          style={{ background: "#14161a", color: "#9ba1ae" }}
         >
           <span className="flex items-center gap-2">
             <span>⚡ CRDT · Synced</span>

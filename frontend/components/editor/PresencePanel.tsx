@@ -70,15 +70,15 @@ export function PresencePanel({
       : "Offline";
 
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3">
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
       {activeFile && (
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setShowLanguageDropdown((v) => !v)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground transition hover:bg-muted"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition hover:bg-muted"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             <span>{currentLanguage.name}</span>
             <ChevronDown
               size={12}
@@ -115,7 +115,7 @@ export function PresencePanel({
       )}
 
       <div
-        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border/70 bg-card/60 px-2 text-[11px] font-medium text-muted-foreground"
+        className="inline-flex h-7 items-center gap-1.5 px-2 text-[11px] font-medium text-muted-foreground"
         title="Realtime document synchronization status"
       >
         <span className={`h-1.5 w-1.5 rounded-full ${syncDot}`} />
@@ -125,21 +125,21 @@ export function PresencePanel({
       <div className="flex-1" />
 
       {activeFile && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => onSave?.(false)}
             disabled={isSaving}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
           >
-            {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+            {isSaving ? <Loader2 size={12} className="animate-spin text-primary" /> : <Save size={12} className="text-primary" />}
             <span className="hidden sm:inline">Save</span>
           </button>
 
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("collabcode:download-active-file"))}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
             title="Download file"
           >
             <Download size={12} />
@@ -155,7 +155,7 @@ export function PresencePanel({
           {users.slice(0, 4).map((user) => (
             <div
               key={user.id}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-surface text-[10px] font-bold text-white"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-background text-[10px] font-semibold text-white"
               style={{ backgroundColor: user.color }}
               title={user.name}
             >
@@ -174,10 +174,10 @@ export function PresencePanel({
         onClick={onToggleRightPanel}
         aria-label={isRightPanelOpen ? "Hide right panel" : "Show right panel"}
         title={isRightPanelOpen ? "Hide Chat & Video panel" : "Show Chat & Video panel"}
-        className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition ${
+        className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
           isRightPanelOpen
-            ? "border-primary/30 bg-primary/10 text-primary"
-            : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+            ? "bg-muted text-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
         <PanelRight size={15} />

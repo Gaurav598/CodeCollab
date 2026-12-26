@@ -25,14 +25,14 @@ export function Tabs() {
           <div
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`group relative flex h-full min-w-[120px] max-w-[200px] shrink-0 cursor-pointer items-center justify-between border-r border-border px-3 transition-colors ${
+            className={`group relative flex h-full min-w-[112px] max-w-[200px] shrink-0 cursor-pointer items-center justify-between border-r border-border px-3 transition-colors ${
               isActive
                 ? "bg-background text-foreground font-medium"
-                : "bg-surface/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                : "bg-surface text-muted-foreground hover:bg-muted/45 hover:text-foreground"
             }`}
           >
             {isActive && (
-              <div className="absolute inset-x-0 top-0 h-[2px] bg-primary" />
+              <div className="absolute inset-x-0 top-0 h-[1.5px] bg-primary" />
             )}
             <div className="mr-2 flex min-w-0 items-center gap-2">
               <FileIcon name={filename || ""} size={13} className="shrink-0" />

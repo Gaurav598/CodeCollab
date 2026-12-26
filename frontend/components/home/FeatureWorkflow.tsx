@@ -13,7 +13,7 @@ const STEPS = [
     description: "Spin up a multi-file workspace with an invite code and owner/editor/viewer access controls.",
     Icon: Rocket,
     detail: "room/Xk7mQ2pP · Private · RBAC",
-    tint: "from-primary/25 to-plasma/10 text-primary border-primary/40",
+    tint: "from-primary/15 to-transparent text-primary border-primary/35",
   },
   {
     number: "02",
@@ -21,7 +21,7 @@ const STEPS = [
     description: "Share the link — approve collaborators from the waiting room as editors or read-only viewers.",
     Icon: Users,
     detail: "Approval queue · Live presence",
-    tint: "from-plasma/25 to-accent/10 text-plasma border-plasma/40",
+    tint: "from-accent/15 to-transparent text-accent border-accent/35",
   },
   {
     number: "03",
@@ -29,7 +29,7 @@ const STEPS = [
     description: "Edit simultaneously with Yjs CRDT sync, live cursors, room chat, screen share, and video calls.",
     Icon: Zap,
     detail: "Yjs CRDT · Durable MongoDB snapshots",
-    tint: "from-accent/25 to-primary/10 text-accent border-accent/40",
+    tint: "from-plasma/15 to-transparent text-plasma border-plasma/35",
   },
   {
     number: "04",
@@ -37,7 +37,7 @@ const STEPS = [
     description: "Compile and execute C, C++, Java, Python, JavaScript, TypeScript, and Go right inside Docker.",
     Icon: Play,
     detail: "7 languages · Timeout & resource caps",
-    tint: "from-success/25 to-primary/10 text-success border-success/40",
+    tint: "from-success/15 to-transparent text-success border-success/35",
   },
   {
     number: "05",
@@ -45,7 +45,7 @@ const STEPS = [
     description: "Bookmark personal code checkpoints, download files, or run AI reviews without leaving the editor.",
     Icon: CheckCircle2,
     detail: "Saved snapshots · AI gateway",
-    tint: "from-warning/25 to-accent/10 text-warning border-warning/40",
+    tint: "from-warning/15 to-transparent text-warning border-warning/35",
   },
 ] as const;
 
@@ -196,7 +196,7 @@ export function FeatureWorkflow() {
                       key={activeStep}
                       className="h-full rounded-full"
                       style={{
-                        background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--plasma)), hsl(var(--accent)))",
+                        background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--plasma)))",
                         animation: "progress-fill 3.4s linear both",
                       }}
                     />
@@ -211,7 +211,7 @@ export function FeatureWorkflow() {
                         aria-label={`Go to step ${i + 1}`}
                         className={`h-2 rounded-full transition-all duration-300 ${
                           activeStep === i
-                            ? "w-8 bg-gradient-to-r from-primary to-accent"
+                            ? "w-8 bg-primary"
                             : "w-2 bg-border hover:bg-muted-foreground/60"
                         }`}
                       />
