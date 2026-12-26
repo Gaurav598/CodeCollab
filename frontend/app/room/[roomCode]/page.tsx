@@ -337,7 +337,7 @@ export default function RoomPage() {
         id="workspace-sidebar"
         panelRef={sidebarPanelRef}
         defaultSize="228px"
-        minSize="176px"
+        minSize="196px"
         maxSize="380px"
         collapsedSize="0px"
         collapsible
@@ -356,42 +356,42 @@ export default function RoomPage() {
             <button
               type="button"
               onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-              className="mx-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="mx-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
               title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
               aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
             >
-              {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+              {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             </button>
             <div className="h-full w-px bg-border" />
             <Tabs />
           </div>
-          <div className="flex shrink-0 items-center gap-0.5 px-2">
+          <div className="flex shrink-0 items-center gap-1 px-2">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
-              className="mr-1.5 hidden h-7 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[11.5px] text-muted-foreground transition hover:border-muted-foreground/40 hover:text-foreground lg:inline-flex"
+              className="mr-1 hidden h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs text-muted-foreground transition hover:border-muted-foreground/40 hover:text-foreground lg:inline-flex"
               title="Command palette (Ctrl+K)"
             >
-              <Search size={12} />
+              <Search size={13} />
               <span>Search</span>
-              <kbd className="rounded bg-muted px-1 py-px font-mono text-[9.5px] text-muted-foreground">⌘K</kbd>
+              <kbd className="rounded bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground">⌘K</kbd>
             </button>
             <button
               type="button"
               onClick={() => router.push("/dashboard")}
-              className="hidden h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
               title="Dashboard"
             >
-              <LayoutDashboard size={13} />
+              <LayoutDashboard size={14} />
               <span className="hidden xl:inline">Dashboard</span>
             </button>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("collabcode:open-saved-codes"))}
-              className="hidden h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+              className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
               title="Saved codes"
             >
-              <Code2 size={13} />
+              <Code2 size={14} />
               <span className="hidden xl:inline">Saved</span>
             </button>
             <div className="mx-1 hidden h-4 w-px bg-border md:block" />
@@ -404,11 +404,11 @@ export default function RoomPage() {
                 clearAuth();
                 router.push("/login");
               }}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
               title="Log out"
               aria-label="Log out"
             >
-              <LogOut size={14} />
+              <LogOut size={16} />
             </button>
             {isOwner && (
               <button
@@ -424,11 +424,11 @@ export default function RoomPage() {
                     }
                   }
                 }}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                 title="Delete room"
                 aria-label="Delete room"
               >
-                <Trash2 size={14} />
+                <Trash2 size={16} />
               </button>
             )}
           </div>

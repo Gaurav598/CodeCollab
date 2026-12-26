@@ -11,10 +11,10 @@ interface JoinRoomCardProps {
 
 export function JoinRoomCard({ joinCode, setJoinCode, onJoin, isJoining }: JoinRoomCardProps) {
   return (
-    <div className="cc-glass-card rounded-2xl p-6">
+    <div className="rounded-xl border border-border bg-card p-6">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-accent/35 bg-accent/15 text-accent">
-          <Link2 size={17} />
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground">
+          <Link2 size={16} />
         </span>
         <div>
           <h2 className="text-sm font-bold tracking-tight text-card-foreground">

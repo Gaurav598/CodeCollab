@@ -6,13 +6,13 @@ import { Check, Terminal, Code2, Shield, Cpu, CheckCircle2 } from "lucide-react"
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const LANGUAGES = [
-  { name: "Python",     ext: ".py",   dot: "#7c94c0", cmd: "python3 main.py" },
-  { name: "TypeScript", ext: ".ts",   dot: "#6889bd", cmd: "node --experimental-strip-types main.ts" },
-  { name: "JavaScript", ext: ".js",   dot: "#deb05e", cmd: "node main.js" },
-  { name: "Java",       ext: ".java", dot: "#e07b42", cmd: "javac Main.java && java Main" },
-  { name: "C++",        ext: ".cpp",  dot: "#c28765", cmd: "g++ -std=c++20 -O2 main.cpp && ./main" },
-  { name: "C",          ext: ".c",    dot: "#9ba1ae", cmd: "gcc -O2 main.c && ./main" },
-  { name: "Go",         ext: ".go",   dot: "#5ca68c", cmd: "go build main.go && ./main" },
+  { name: "Python",     ext: ".py",   dot: "#3b82f6", cmd: "python3 main.py" },
+  { name: "TypeScript", ext: ".ts",   dot: "#60a5fa", cmd: "node --experimental-strip-types main.ts" },
+  { name: "JavaScript", ext: ".js",   dot: "#eab308", cmd: "node main.js" },
+  { name: "Java",       ext: ".java", dot: "#94a3b8", cmd: "javac Main.java && java Main" },
+  { name: "C++",        ext: ".cpp",  dot: "#818cf8", cmd: "g++ -std=c++20 -O2 main.cpp && ./main" },
+  { name: "C",          ext: ".c",    dot: "#9ca3af", cmd: "gcc -O2 main.c && ./main" },
+  { name: "Go",         ext: ".go",   dot: "#37ae62", cmd: "go build main.go && ./main" },
 ] as const;
 
 const OUTPUTS: Record<(typeof LANGUAGES)[number]["name"], string[]> = {
@@ -125,7 +125,7 @@ export function FeatureExecution() {
           <div className="cc-beam-inner overflow-hidden bg-[#0f1012]">
             <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#14161a] px-5 py-2.5">
               <div className="flex items-center gap-2 text-xs font-medium text-[#d8dbe2]">
-                <Terminal size={13} className="text-[#e07b42]" />
+                <Terminal size={13} className="text-[#3b82f6]" />
                 <span className="font-mono">execution-service</span>
                 <span className="text-[#4b505a]">/</span>
                 <span className="font-mono" style={{ color: lang.dot }}>
@@ -140,7 +140,7 @@ export function FeatureExecution() {
 
             <div className="min-h-[170px] p-6 font-mono text-[13px] leading-7">
               <div className="flex items-center gap-2.5 text-[#d8dbe2]">
-                <span className="font-semibold text-[#e07b42]">$</span>
+                <span className="font-semibold text-[#3b82f6]">$</span>
                 <span>{lang.cmd}</span>
               </div>
               <div className="mt-3 space-y-1">
@@ -154,7 +154,7 @@ export function FeatureExecution() {
                   </div>
                 ))}
                 {visibleLines < lines.length && (
-                  <span className="cc-cursor-blink inline-block h-4 w-1.5 bg-[#e07b42] align-middle" />
+                  <span className="cc-cursor-blink inline-block h-4 w-1.5 bg-[#3b82f6] align-middle" />
                 )}
               </div>
             </div>

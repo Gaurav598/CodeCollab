@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RoomMember, getRoomMembers, approveMember, patchMember, removeMember } from "@/services/workspaceService";
-import { Trash2, ChevronRight, Users, Copy, Code2, Link as LinkIcon } from "lucide-react";
+import { Trash2, ChevronRight, Users, Copy, Check, Code2, Link as LinkIcon } from "lucide-react";
 import { useModalStore } from "@/store/modalStore";
 import { useToastStore } from "@/store/toastStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
@@ -15,6 +15,8 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
   const [loading, setLoading] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
   const [roomUrl, setRoomUrl] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const { success, error: showError } = useToastStore();
 
   useEffect(() => {
@@ -108,6 +110,8 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
   const handleCopyCode = async () => {
     try {
       await navigator.clipboard.writeText(roomCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1500);
       success("Invite code copied");
     } catch {
       showError("Failed to copy invite code");
@@ -117,32 +121,37 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(roomUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1500);
       success("Room link copied");
     } catch {
       showError("Failed to copy room link");
     }
   };
 
+  const displayUrl = roomUrl.replace(/^https?:\/\//, "");
+
   return (
     <div className="flex flex-col border-b border-border bg-surface shrink-0">
-      <button 
+      <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex h-10 items-center justify-between px-3.5 hover:bg-muted/50 transition-colors group cursor-pointer focus:outline-none focus:bg-muted/50"
+        className="flex h-10 min-w-0 items-center justify-between gap-2 px-3 hover:bg-muted/50 transition-colors group cursor-pointer focus:outline-none focus:bg-muted/50"
       >
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <motion.div
             initial={false}
             animate={{ rotate: isExpanded ? 90 : 0 }}
             transition={{ duration: 0.18 }}
-            className="text-muted-foreground group-hover:text-foreground"
+            className="shrink-0 text-muted-foreground group-hover:text-foreground"
           >
             <ChevronRight size={14} />
           </motion.div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground group-hover:text-foreground transition-colors">
+          <span className="truncate whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground group-hover:text-foreground transition-colors">
             Room Settings
           </span>
         </div>
-        <div className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
           <Users size={11} />
           {loading ? "-" : members.length}
         </div>
@@ -154,73 +163,93 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden flex flex-col max-h-[50vh]"
           >
-            <div className="px-4 pb-3 space-y-4 flex flex-col flex-1 min-h-0">
-              
+            <div className="px-3 pb-3 pt-1 space-y-3 flex flex-col flex-1 min-h-0">
+
               {/* Invite Code */}
-              <div className="shrink-0">
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5 ml-1">Invite Code</h3>
-                <button 
+              <div className="shrink-0 min-w-0">
+                <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.08em] mb-1.5 px-0.5">
+                  Invite Code
+                </h3>
+                <button
+                  type="button"
                   onClick={handleCopyCode}
-                  className="w-full group relative flex items-center justify-between bg-card border border-border hover:border-primary/50 hover:bg-primary/5 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer overflow-hidden"
+                  title="Copy invite code"
+                  className="w-full min-w-0 group flex items-center justify-between gap-2 bg-card border border-border hover:border-primary/50 hover:bg-muted/60 rounded-md px-2.5 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 >
-                  <div className="flex items-center gap-2">
-                    <Code2 size={14} className="text-muted-foreground group-hover:text-primary transition-colors" />
-                    <span className="font-mono text-sm font-bold tracking-widest text-foreground">{roomCode}</span>
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <Code2 size={13} className="shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <span className="truncate font-mono text-xs font-semibold tracking-wider text-foreground">
+                      {roomCode}
+                    </span>
                   </div>
-                  <Copy size={14} className="text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110" />
+                  {copiedCode ? (
+                    <Check size={13} className="shrink-0 text-success" />
+                  ) : (
+                    <Copy size={13} className="shrink-0 text-muted-foreground/75 group-hover:text-primary transition-colors" />
+                  )}
                 </button>
               </div>
 
               {/* Room Link */}
-              <div className="shrink-0">
-                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1.5 ml-1">Room Link</h3>
-                <button 
+              <div className="shrink-0 min-w-0">
+                <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.08em] mb-1.5 px-0.5">
+                  Room Link
+                </h3>
+                <button
+                  type="button"
                   onClick={handleCopyLink}
-                  className="w-full group relative flex items-center justify-between bg-card border border-border hover:border-primary/50 hover:bg-primary/5 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer overflow-hidden"
+                  title={roomUrl || "Copy room link"}
+                  className="w-full min-w-0 group flex items-center justify-between gap-2 bg-card border border-border hover:border-primary/50 hover:bg-muted/60 rounded-md px-2.5 py-2 transition-colors focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <LinkIcon size={14} className="text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                    <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground truncate transition-colors">
-                      {roomUrl || "Loading..."}
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <LinkIcon size={13} className="shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <span className="truncate text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                      {displayUrl || "Loading..."}
                     </span>
                   </div>
-                  <Copy size={14} className="text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all duration-300 transform group-hover:scale-110 shrink-0 ml-2" />
+                  {copiedLink ? (
+                    <Check size={13} className="shrink-0 text-success" />
+                  ) : (
+                    <Copy size={13} className="shrink-0 text-muted-foreground/75 group-hover:text-primary transition-colors" />
+                  )}
                 </button>
               </div>
 
               {/* Team Members */}
-              <div className="flex flex-col flex-1 min-h-0 border border-border rounded-md bg-background/50">
-                <div className="px-3 py-2 border-b border-border bg-muted/20 shrink-0">
-                  <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Team Members</h3>
+              <div className="flex flex-col flex-1 min-h-0 min-w-0 border border-border rounded-md bg-background/50 overflow-hidden">
+                <div className="px-2.5 py-1.5 border-b border-border bg-muted/30 shrink-0">
+                  <h3 className="truncate text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.08em]">
+                    Team Members
+                  </h3>
                 </div>
-                
-                <div className="flex-1 overflow-y-auto p-2 space-y-1 scrollbar-thin">
+
+                <div className="flex-1 overflow-y-auto p-1.5 space-y-1 scrollbar-thin">
                   {loading ? (
                     <div className="p-2 text-xs text-muted-foreground text-center">Loading...</div>
                   ) : (
                     members.map(m => (
-                      <div key={m.userId} className="flex flex-col p-2 bg-muted/10 hover:bg-muted/30 rounded border border-transparent hover:border-border transition-colors">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="font-semibold text-xs text-foreground truncate max-w-[100px]">{m.username}</span>
-                          
+                      <div key={m.userId} className="flex flex-col p-2 bg-card/60 hover:bg-muted/40 rounded border border-transparent hover:border-border transition-colors min-w-0">
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <span className="min-w-0 flex-1 font-medium text-xs text-foreground truncate">{m.username}</span>
+
                           {/* Role Badge or Dropdown */}
                           {userRole === "owner" && m.role !== "owner" && m.role !== "pending" ? (
-                            <select 
+                            <select
                               value={m.role}
                               onChange={(e) => handleUpdateRole(m.userId, e.target.value)}
-                              className="text-[10px] font-bold px-1.5 py-0.5 bg-primary/10 text-primary rounded capitalize outline-none cursor-pointer border border-transparent hover:border-primary/30 transition-colors"
+                              className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 bg-muted text-foreground rounded capitalize outline-none cursor-pointer border border-border hover:border-primary/40 transition-colors"
                             >
                               <option value="editor">Editor</option>
                               <option value="viewer">Viewer</option>
                             </select>
                           ) : (
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded capitalize ${
-                              m.role === 'owner' ? 'bg-accent/15 text-accent' : 
+                            <span className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded capitalize ${
+                              m.role === 'owner' ? 'bg-primary/15 text-primary' :
                               m.role === 'pending' ? 'bg-warning/15 text-warning' :
-                              m.role === 'editor' ? 'bg-primary/15 text-primary' :
+                              m.role === 'editor' ? 'bg-accent/15 text-accent' :
                               'bg-muted text-muted-foreground'
                             }`}>
                               {m.role}

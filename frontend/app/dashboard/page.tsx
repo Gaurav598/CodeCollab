@@ -131,17 +131,17 @@ export default function DashboardPage() {
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Welcome banner */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
         >
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               CollabCode Dashboard
             </p>
-            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Welcome back, <span className="cc-gradient-text-static">{user.username}</span>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+              Welcome back, <span className="text-primary">{user.username}</span>
             </h1>
           </div>
 

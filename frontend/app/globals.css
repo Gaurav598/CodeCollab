@@ -3,62 +3,62 @@
 @tailwind utilities;
 
 :root {
-  /* Refined warm graphite charcoal — harmonizes with native code editors, zero neon AI-slop */
-  --background: 220 9% 6.5%;       /* #0F1012 */
-  --surface: 225 9% 8.8%;          /* #14161A */
-  --card: 228 8% 11%;              /* #1A1B20 */
-  --card-foreground: 240 10% 94%;  /* #EFEFF2 */
-  --popover: 228 8% 12.5%;
-  --popover-foreground: 240 10% 94%;
-  --foreground: 240 10% 93%;       /* #ECECEF */
-  --secondary: 225 7% 16%;
-  --secondary-foreground: 240 8% 90%;
-  --muted: 225 7% 14.5%;
-  --muted-foreground: 222 8% 58%;  /* #8C919D */
-  --border: 225 8% 17.5%;          /* #292C33 */
+  /* Clean, timeless neutral dark (GitHub / Vercel / VS Code vibe) */
+  --background: 220 10% 5.5%;      /* #0D0E10 */
+  --surface: 220 9% 8.5%;          /* #141518 */
+  --card: 225 8% 11.5%;            /* #1B1C20 */
+  --card-foreground: 240 10% 95%;  /* #F0F0F2 */
+  --popover: 225 8% 13%;
+  --popover-foreground: 240 10% 95%;
+  --foreground: 240 10% 94%;       /* #EFEFF2 */
+  --secondary: 220 8% 16.5%;
+  --secondary-foreground: 240 8% 92%;
+  --muted: 220 8% 14.5%;
+  --muted-foreground: 220 7% 59%;  /* #8E929B */
+  --border: 222 9% 17.5%;          /* #27292F */
 
-  /* Disciplined signature accent: Warm Copper-Terracotta + Slate Steel + Muted Sage */
-  --primary: 22 72% 57%;           /* #E07B42 */
-  --primary-foreground: 220 15% 8%;
-  --accent: 220 34% 62%;           /* #7C94C0 */
+  /* Simple single accent: classic crisp blue */
+  --primary: 217 91% 60%;          /* #3B82F6 */
+  --primary-foreground: 0 0% 100%;
+  --accent: 215 18% 65%;           /* #94A3B8 — quiet neutral slate */
   --accent-foreground: 0 0% 100%;
-  --plasma: 35 64% 62%;            /* #DEB05E */
+  --plasma: 213 94% 68%;           /* #60A5FA — soft blue tint */
 
-  --success: 150 42% 46%;          /* #44A675 */
-  --warning: 38 78% 56%;           /* #E6A339 */
-  --destructive: 2 65% 56%;        /* #D94F48 */
+  --success: 142 52% 45%;          /* #37AE62 */
+  --warning: 38 88% 54%;           /* #F0A324 */
+  --destructive: 0 72% 56%;        /* #DC3E3E */
   --destructive-foreground: 0 0% 100%;
-  --danger: 2 65% 56%;
-  --ring: 22 72% 57%;
+  --danger: 0 72% 56%;
+  --ring: 217 91% 60%;
 }
 
 .light {
-  /* Warm editorial alabaster & ink */
-  --background: 40 24% 96.5%;      /* #F8F6F1 */
-  --surface: 40 18% 93.5%;         /* #F1EEE8 */
+  /* Simple crisp light (Vercel / GitHub Light vibe) */
+  --background: 0 0% 100%;         /* #FFFFFF */
+  --surface: 220 18% 97%;          /* #F6F7F9 */
   --card: 0 0% 100%;               /* #FFFFFF */
-  --card-foreground: 225 12% 11%;
+  --card-foreground: 222 22% 10%;
   --popover: 0 0% 100%;
-  --popover-foreground: 225 12% 11%;
-  --foreground: 225 12% 11%;       /* #191B1F */
-  --secondary: 38 14% 90%;
-  --secondary-foreground: 225 10% 18%;
-  --muted: 38 14% 91.5%;
-  --muted-foreground: 225 6% 42%;
-  --border: 36 12% 85%;            /* #DCD8D0 */
+  --popover-foreground: 222 22% 10%;
+  --foreground: 222 22% 10%;       /* #14181F */
+  --secondary: 220 14% 94%;
+  --secondary-foreground: 222 16% 18%;
+  --muted: 220 14% 95%;
+  --muted-foreground: 220 9% 43%;
+  --border: 220 14% 89%;           /* #DFE3E8 */
 
-  --primary: 20 74% 44%;           /* #C4561D */
+  --primary: 221 83% 53%;          /* #2563EB */
   --primary-foreground: 0 0% 100%;
-  --accent: 220 40% 44%;           /* #43609D */
+  --accent: 215 16% 45%;
   --accent-foreground: 0 0% 100%;
-  --plasma: 34 72% 44%;
+  --plasma: 217 91% 60%;
 
-  --success: 150 48% 34%;
-  --warning: 34 86% 40%;
-  --destructive: 2 68% 46%;
+  --success: 142 60% 34%;
+  --warning: 34 90% 42%;
+  --destructive: 0 72% 48%;
   --destructive-foreground: 0 0% 100%;
-  --danger: 2 68% 46%;
-  --ring: 20 74% 44%;
+  --danger: 0 72% 48%;
+  --ring: 221 83% 53%;
 }
 
 * {
@@ -105,124 +105,59 @@ a {
 }
 
 ::selection {
-  background: hsl(var(--primary) / 0.26);
+  background: hsl(var(--primary) / 0.25);
   color: hsl(var(--foreground));
 }
 
-/* ── Restrained editorial gradient text (warm copper → amber → ivory) ── */
-@keyframes cc-gradient-shift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.cc-gradient-text {
-  background: linear-gradient(
-    110deg,
-    hsl(var(--primary)) 0%,
-    hsl(var(--plasma)) 48%,
-    hsl(var(--foreground) / 0.92) 78%,
-    hsl(var(--primary)) 100%
-  );
-  background-size: 220% 220%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: cc-gradient-shift 8s ease-in-out infinite;
-}
-
-.light .cc-gradient-text {
-  background: linear-gradient(
-    110deg,
-    hsl(var(--primary)) 0%,
-    hsl(var(--plasma)) 48%,
-    hsl(var(--accent)) 82%,
-    hsl(var(--primary)) 100%
-  );
-  background-size: 220% 220%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
+/* ── Simple crisp accent text ───────────────────────────────── */
+.cc-gradient-text,
 .cc-gradient-text-static {
-  background: linear-gradient(120deg, hsl(var(--primary)) 0%, hsl(var(--plasma)) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: hsl(var(--primary));
 }
 
-/* ── Tactile matte-glass surface system ─────────────────────── */
+/* ── Clean subtle glass card ────────────────────────────────── */
 .cc-glass-card {
-  background: hsl(var(--card) / 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: hsl(var(--card) / 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid hsl(var(--border));
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.05),
-    0 18px 44px -22px rgb(0 0 0 / 0.6);
+  box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.5);
 }
 
 .light .cc-glass-card {
-  background: hsl(var(--card) / 0.88);
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.95),
-    0 14px 36px -20px hsl(30 15% 20% / 0.12);
+  background: hsl(var(--card) / 0.92);
+  box-shadow: 0 10px 28px -18px hsl(220 20% 20% / 0.1);
 }
 
-/* ── Refined warm CTA button (matte sheen, zero loud neon) ──── */
+/* ── Simple clean primary button ────────────────────────────── */
 .cc-btn-primary {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, hsl(23 76% 61%) 0%, hsl(var(--primary)) 100%);
-  color: #111214;
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.28),
-    0 8px 22px -10px hsl(var(--primary) / 0.48);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease, box-shadow 0.2s ease;
-}
-
-.light .cc-btn-primary {
-  background: linear-gradient(180deg, hsl(21 76% 48%) 0%, hsl(var(--primary)) 100%);
+  background: hsl(var(--primary));
   color: #ffffff;
-}
-
-.cc-btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.28) 50%, transparent 78%);
-  transform: translateX(-120%);
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.24);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease, background-color 0.18s ease;
 }
 
 .cc-btn-primary:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100% / 0.36),
-    0 12px 28px -10px hsl(var(--primary) / 0.56);
-}
-
-.cc-btn-primary:hover::after {
-  transform: translateX(120%);
 }
 
 .cc-btn-primary:active {
   transform: translateY(0) scale(0.985);
 }
 
-/* ── Subtle architectural grid/dot texture (100% offline CSS) ─ */
+/* ── Subtle grid/dot texture (100% offline CSS) ─────────────── */
 .cc-grid-surface {
   background-image:
-    linear-gradient(to right, hsl(var(--foreground) / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--foreground) / 0.045) 1px, transparent 1px);
+    linear-gradient(to right, hsl(var(--foreground) / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / 0.04) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
 .cc-dot-surface {
-  background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -276,9 +211,4 @@ a {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cc-gradient-text { animation: none !important; }
-  .cc-btn-primary::after { display: none; }
 }

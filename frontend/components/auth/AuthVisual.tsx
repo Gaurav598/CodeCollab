@@ -9,7 +9,7 @@ const CODE_SNIPPETS = [
   {
     lang: "TypeScript",
     accent: "text-accent",
-    dot: "#7c94c0",
+    dot: "#94a3b8",
     code: `const doc = new Y.Doc();
 const provider = new WebsocketProvider(
   syncUrl,
@@ -20,7 +20,7 @@ const provider = new WebsocketProvider(
   {
     lang: "Python",
     accent: "text-primary",
-    dot: "#e07b42",
+    dot: "#3b82f6",
     code: `def fibonacci(n: int) -> int:
     a, b = 0, 1
     for _ in range(n):

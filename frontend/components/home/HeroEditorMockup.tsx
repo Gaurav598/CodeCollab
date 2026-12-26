@@ -11,26 +11,26 @@ type Token = { text: string; color: string; typing?: true };
 
 const CODE: Token[][] = [
   [
-    { text: "def ", color: "#e08b5a" },
-    { text: "fibonacci", color: "#e2e4e9" },
-    { text: "(", color: "#9ba1ae" },
-    { text: "n", color: "#deb05e" },
-    { text: ": ", color: "#9ba1ae" },
-    { text: "int", color: "#8faad4" },
-    { text: ") -> ", color: "#9ba1ae" },
-    { text: "int", color: "#8faad4" },
-    { text: ":", color: "#9ba1ae" },
+    { text: "def ", color: "#79b8ff" },
+    { text: "fibonacci", color: "#e6edf3" },
+    { text: "(", color: "#9ca3af" },
+    { text: "n", color: "#f0c674" },
+    { text: ": ", color: "#9ca3af" },
+    { text: "int", color: "#9ecbff" },
+    { text: ") -> ", color: "#9ca3af" },
+    { text: "int", color: "#9ecbff" },
+    { text: ":", color: "#9ca3af" },
   ],
   [
     { text: "    ", color: "#d8dbe2" },
-    { text: "if ", color: "#e08b5a" },
+    { text: "if ", color: "#79b8ff" },
     { text: "n <= ", color: "#d8dbe2" },
     { text: "1", color: "#deb05e" },
     { text: ":", color: "#9ba1ae" },
   ],
   [
     { text: "        ", color: "#d8dbe2" },
-    { text: "return ", color: "#e08b5a" },
+    { text: "return ", color: "#79b8ff" },
     { text: "n", color: "#e2e4e9" },
   ],
   [
@@ -45,10 +45,10 @@ const CODE: Token[][] = [
   ],
   [
     { text: "    ", color: "#d8dbe2" },
-    { text: "for ", color: "#e08b5a" },
-    { text: "_ ", color: "#9ba1ae" },
-    { text: "in ", color: "#e08b5a" },
-    { text: "range", color: "#8faad4" },
+    { text: "for ", color: "#79b8ff" },
+    { text: "_ ", color: "#9ca3af" },
+    { text: "in ", color: "#79b8ff" },
+    { text: "range", color: "#9ecbff" },
     { text: "(", color: "#9ba1ae" },
     { text: "2", color: "#deb05e" },
     { text: ", n + ", color: "#d8dbe2" },
@@ -69,14 +69,14 @@ const CODE: Token[][] = [
   ],
   [
     { text: "    ", color: "#d8dbe2" },
-    { text: "return ", color: "#e08b5a" },
+    { text: "return ", color: "#79b8ff" },
     { text: "b", color: "#e2e4e9" },
   ],
   [{ text: "", color: "" }],
   [
-    { text: "print", color: "#8faad4" },
-    { text: "(", color: "#9ba1ae" },
-    { text: "", color: "#9bc4a0", typing: true },
+    { text: "print", color: "#9ecbff" },
+    { text: "(", color: "#9ca3af" },
+    { text: "", color: "#85e89d", typing: true },
   ],
 ];
 
@@ -89,9 +89,9 @@ const CURSOR_SEQ = [
 ];
 
 const PRESENCE = [
-  { initials: "YO", color: "#d8733d", label: "You" },
-  { initials: "AL", color: "#6882b3", label: "Alex" },
-  { initials: "SR", color: "#4e9d74", label: "Sara" },
+  { initials: "YO", color: "#3b82f6", label: "You" },
+  { initials: "AL", color: "#64748b", label: "Alex" },
+  { initials: "SR", color: "#37ae62", label: "Sara" },
 ];
 
 const TYPING_TEXT = 'f"fib(10) = {fibonacci(10)}")';
@@ -199,7 +199,7 @@ export function HeroEditorMockup() {
             </div>
 
             <div className="flex items-center gap-2 rounded border border-white/[0.07] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#d8dbe2]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#e07b42]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3b82f6]" />
               solution.py
             </div>
 
@@ -230,15 +230,15 @@ export function HeroEditorMockup() {
           >
             <CursorBar
               line={youLine}
-              color="#e07b42"
-              bg="rgba(224, 123, 66, 0.09)"
+              color="#3b82f6"
+              bg="rgba(59, 130, 246, 0.1)"
               label="You"
               blinkDelay="0s"
             />
             <CursorBar
               line={alexLine}
-              color="#7c94c0"
-              bg="rgba(124, 148, 192, 0.1)"
+              color="#94a3b8"
+              bg="rgba(148, 163, 184, 0.1)"
               label="Alex"
               blinkDelay="0.5s"
             />
@@ -274,12 +274,12 @@ export function HeroEditorMockup() {
                 Exit 0
               </span>
             </div>
-            <div className="mt-1 text-[#9bc4a0]">fib(10) = 55</div>
+            <div className="mt-1 text-[#85e89d]">fib(10) = 55</div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#16181d] px-4 py-1.5 text-[10.5px] font-medium text-[#9ba1ae]">
+          <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#141518] px-4 py-1.5 text-[10.5px] font-medium text-[#9ca3af]">
             <span className="flex items-center gap-1.5">
-              <Radio size={11} className="text-[#e07b42]" />
+              <Radio size={11} className="text-[#3b82f6]" />
               CRDT · Synced
             </span>
             <span>Python 3 · UTF-8</span>

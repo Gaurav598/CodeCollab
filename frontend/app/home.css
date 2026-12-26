@@ -140,28 +140,12 @@
 .cc-float-pill-alt { animation: float-pill-alt 6.4s ease-in-out infinite; }
 
 /* ── Rotating conic beam border wrapper ─────────────────────── */
+/* ── Clean static framed card (removed gimmicky spinning border beam) ── */
 .cc-beam-frame {
   position: relative;
   border-radius: 1.25rem;
-  padding: 1px;
-  overflow: hidden;
-  background: hsl(var(--border));
-}
-
-.cc-beam-frame::before {
-  content: "";
-  position: absolute;
-  inset: -65%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 245deg,
-    hsl(var(--primary) / 0.85) 295deg,
-    hsl(var(--plasma) / 0.55) 325deg,
-    transparent 360deg
-  );
-  animation: beam-spin 8.5s linear infinite;
-  pointer-events: none;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
 }
 
 .cc-beam-inner {
