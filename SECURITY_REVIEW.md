@@ -9,13 +9,13 @@ This review covers the current browser, Spring Boot, sync-service, STOMP, AI and
 ### Browser sessions
 
 - Short-lived access JWTs are returned in response bodies and stored only in JavaScript memory.
-- Opaque refresh tokens are stored in an HttpOnly cookie and as SHA-256 hashes in MongoDB session records. Refresh rotates the token; logout revokes it.
+- Opaque refresh tokens are stored in an `HttpOnly` cookie scoped to `Path=/api/v1/auth` (`SameSite=None; Secure` when `REFRESH_COOKIE_SECURE=true`, `SameSite=Lax` for local HTTP) and as SHA-256 hashes in MongoDB session records. Refresh rotates the token; logout revokes the DB record and clears both `/api/v1/auth` and legacy `/` cookies.
 - The frontend refreshes shortly before JWT expiry and retries one failed authenticated REST request after a single-flight refresh.
 - STOMP reconnects and Yjs providers are recreated when the access token rotates. Logout clears the in-memory token and realtime connections.
 
 ### JWT validation
 
-Spring Boot verifies access JWT signatures and expiry through JJWT. The sync service now uses `jsonwebtoken.verify` with the shared HMAC secret and only accepts HMAC algorithms used by the backend (`HS256`, `HS384`, `HS512`), requires `sub` and `exp`, and checks expiration before authorization.
+Spring Boot verifies access JWT signatures and expiry through JJWT. Access JWTs emit only `sub`, `username`, `iat`, and `exp` — `email` is intentionally omitted to avoid leaking PII inside JWT payloads or WebSocket query strings. The sync service uses `jsonwebtoken.verify` with the shared HMAC secret and only accepts HMAC algorithms used by the backend (`HS256`, `HS384`, `HS512`), requires `sub` and `exp`, and checks expiration before authorization.
 
 Issuer and audience are not emitted by the current backend, so neither service validates them. Introducing them must be an atomic issuer-and-consumer migration.
 
@@ -38,7 +38,7 @@ Despite the historical class name `ServiceJwtFilter`, this credential is not a J
 - Pending members cannot read room data. Viewers can read and synchronize but cannot mutate Yjs content.
 - Public file PATCH cannot write `content`; the sync service is the sole CRDT/content writer.
 - AI requests require membership, require editor for write-intent features, and reject active/context files outside the requested room.
-- Execution derives the room from the requested file and requires editor before dispatch.
+- Execution derives the room from the requested file and requires editor before dispatch (both batch `/execution/run` and interactive PTY `/execution/sessions*` routes; session events/input/kill additionally enforce session ownership).
 - File/room deletion and member removal invalidate active Yjs access on periodic recheck. Private membership messages immediately clean up cooperative clients.
 
 ## Yjs WebSocket security
@@ -87,7 +87,7 @@ Model prompt injection and provider data-retention policies remain external risk
 
 ### Bundled local runner vs. production sandbox
 
-Docker Compose includes a local `execution-service` container on the internal network (`http://execution-service:4000`) so all 7 languages work out of the box for local development and demos. It runs as non-root `runner` with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp dir cleanup, process-group `SIGKILL` timeouts, 64 KiB output cap, stdin `EPIPE` handling, concurrency limit, and optional Bearer API key auth.
+Docker Compose includes a local `execution-service` container on the internal network (`http://execution-service:4000`) so all 7 languages work out of the box for local development and demos, both for batch (`POST /execute`) and interactive PTY streaming (`POST /sessions`, `GET /sessions/{id}/events`, `POST /sessions/{id}/input`, `DELETE /sessions/{id}`). Spring Security permits `DispatcherType.ASYNC` solely so `StreamingResponseBody` SSE responses complete after initial Bearer authentication. The runner executes as non-root `runner` with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp dir cleanup, process-group `SIGKILL` timeouts, 64 KiB output cap, stdin `EPIPE` handling, concurrency limit, and optional Bearer API key auth. Interactive C/C++ builds link `/app/unbuffer.o` to flush musl libc prompts before `scanf()` without changing batch execution.
 
 **Production note:** Container cgroups/capabilities are not equivalent to kernel-level VM isolation (Firecracker, gVisor, Kata, or managed sandboxes like E2B). For untrusted public multi-tenant traffic, override `EXECUTION_ENGINE_URL` to point at an isolated remote sandbox and independently audit its network egress, filesystem, and resource limits.
 

@@ -6,7 +6,7 @@ This guide is the final verification plan for the production-collaboration upgra
 
 ### Prerequisites
 
-- Docker Desktop/Engine with Compose, or Java 21 plus Node.js 20+.
+- Docker Desktop/Engine with Compose, or Java 21 plus Node.js 22+.
 - A reachable MongoDB database.
 - Two different user accounts and two isolated browser profiles (for example normal and incognito).
 - Camera/microphone/display permission for media scenarios.
@@ -39,7 +39,7 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Actions:** Register or log in. Refresh the page to exercise cookie bootstrap. Create a named room and enter it. Open devtools storage and confirm no access token is in local/session storage.
 
-**Expected:** Login returns an access token to memory and sets an HttpOnly refresh cookie. Refresh restores the user. The new room opens with the creator as owner and an empty/file workspace state.
+**Expected:** Login returns an access token to memory and sets an `HttpOnly` refresh cookie scoped to `Path=/api/v1/auth`. Decoded JWT payload contains only `sub`, `username`, `iat`, and `exp` (no `email`). Refresh restores the user. The new room opens with the creator as owner and an empty/file workspace state.
 
 **Defect symptoms:** Refresh logs out immediately; refresh cookie is readable by JavaScript; room creation returns 401/403; STOMP continuously reconnects.
 
@@ -147,7 +147,7 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Actions:** Join the same room; enable microphones in each browser; speak alternately; mute/unmute several times.
 
-**Expected:** Permission prompts are understandable, each remote audio track is audible, mute state propagates, and repeated toggles do not create multiple active microphone tracks.
+**Expected:** Permission prompts are understandable, each remote audio track is audible (or displays the **"Enable audio"** pill on strict autoplay browsers like Brave/Chrome and plays immediately after click), mute state propagates, and repeated toggles do not create multiple active microphone tracks.
 
 **Defect symptoms:** Viewer can signal; stale/duplicate audio; microphone indicator remains after mute/exit; hardcoded-track misrouting.
 
@@ -159,7 +159,7 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 **Actions:** Enable video in both browsers; toggle camera several times; temporarily deny permission in one profile; re-enable permission and retry.
 
-**Expected:** Camera video reaches the correct tile, audio remains unaffected by camera toggles, and denial produces a clear error without breaking the peer connection.
+**Expected:** Camera video reaches the correct tile (remote `<video>` stays muted with `"Connecting camera…"` until decoded frames arrive; no black `1×1` placeholder stream), audio remains unaffected by camera toggles, and denial produces a clear error without breaking the peer connection.
 
 **Defect symptoms:** Screen track appears as camera; camera remains lit after disabling; denial causes an unhandled rejection or duplicate peer.
 
@@ -227,11 +227,11 @@ The commands are separate terminals. The sync service defaults to port 1234.
 
 ## 17. Theme parity, dashboard search & command palette
 
-**Actions:** Toggle dark/light theme across `/`, `/login`, `/register`, `/dashboard`, and `/room/[roomCode]`. Navigate between homepage links and verify in-memory session is preserved (no full reload). Use dashboard search/filter and copy room code. Inside the IDE, press `Ctrl+K` / `⌘K` to open Command Palette and test Run, Saved Codes, Chat, Video, Toggle Sidebar, and Toggle Theme.
+**Actions:** Toggle dark/light theme across `/`, `/login`, `/register`, `/dashboard`, and `/room/[roomCode]`. Navigate between homepage links and verify in-memory session is preserved (no full reload). Use dashboard search/filter and copy room code. Inside the IDE, press `Ctrl+K` / `⌘K` to open Command Palette and test Run, Saved Codes, Chat, Video, Toggle Sidebar, and Toggle Theme. Open the role dropdown in `RoomSettings` and language dropdown in `PresencePanel` to verify rounded portal menus never clip inside narrow sidebars.
 
-**Expected:** Every page has crisp contrast in both themes with zero missing token styles or external CDN requests; Command Palette runs every action cleanly.
+**Expected:** Neutral charcoal (`#0D0E10`) + crisp blue (`#3B82F6`) dark mode and white + `#2563EB` light mode render with crisp contrast, matching `collabcode-dark`/`collabcode-light` Monaco themes, and zero external CDN requests; Command Palette runs every action cleanly.
 
-## 17. File deletion and workspace cleanup
+## 18. File deletion and workspace cleanup
 
 **Setup:** Both users have the same file open; keep another file available.
 
@@ -242,6 +242,22 @@ The commands are separate terminals. The sync service defaults to port 1234.
 **Defect symptoms:** Deleted tab remains writable; file reappears after flush/restart; old socket continues past recheck; deleted room still accepts STOMP/Yjs access.
 
 **Debug:** workspace `file.changed`, Sidebar refresh, backend delete methods, sync 403/404 permanent-persistence handling.
+
+## 19. Interactive PTY execution console
+
+**Setup:** Default Compose stack running `execution-service` with `pty_wrapper.py` and `unbuffer.o`.
+
+**Actions:** On the **Interactive** console tab, run a C++ program reading two numbers (`cout << "Enter the first number: "; cin >> a;`), type `5` + Enter then `6` + Enter. Repeat with Python `input()` and C `printf`/`scanf` (without `fflush()`). Trigger a compile error, run an infinite loop and click Stop (`DELETE`), then switch to **Batch Stdin** and run once more.
+
+**Expected:** Prompts flush immediately before input (no hanging C `scanf` buffer), typed stdin echoes cleanly with final exit code `0`, Stop terminates the process cleanly, and **Batch Stdin** continues working independently.
+
+## 20. Auth cookie scope, CSRF, JWT claims & rounded Viewer tooltip
+
+**Setup:** DevTools Network tab open on a fresh login, plus a second user with `Viewer` role.
+
+**Actions:** Inspect `POST /api/v1/auth/login` and `/refresh` `Set-Cookie` headers; decode the access JWT payload; send `POST /api/v1/auth/refresh` with `Origin: https://evil.example.com`; log out and inspect `Set-Cookie` clearing; as the `Viewer`, click into Monaco and try typing.
+
+**Expected:** Cookie has `HttpOnly; Path=/api/v1/auth` (`SameSite=None; Secure` when `REFRESH_COOKIE_SECURE=true`, `SameSite=Lax` locally); JWT keys are strictly `sub`, `username`, `iat`, `exp` (no `email`); spoofed `Origin` returns `403`; logout expires both `Path=/api/v1/auth` and legacy `Path=/` (`Max-Age=0`); Viewer sees the rounded (`10px`), theme-matched overlay saying *"View-only access — ask the room owner to make you an Editor."*
 
 ## Completion record
 

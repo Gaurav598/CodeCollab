@@ -1,6 +1,6 @@
 # CollabCode Engineering Audit Report
 
-> Historical baseline: this audit predates the production-collaboration upgrade on `codex/production-collaboration-upgrade`. In particular, the orphaned-persistence, decoded-only JWT, transceiver-index, missing Redis fan-out and missing TURN-configuration findings were addressed by the current working-tree implementation. Use `ARCHITECTURE.md`, `COLLABORATION_PERSISTENCE.md` and `SECURITY_REVIEW.md` for current behavior.
+> Historical baseline: this audit predates the upgrades on `upgrade/production-improvements`. In particular, the orphaned-persistence, decoded-only JWT, transceiver-index, missing Redis fan-out, missing TURN-configuration, outdated dependencies, local compiler/PTY, WebRTC autoplay, and JWT/cookie hardening findings were addressed on that branch. Use `ARCHITECTURE.md`, `COLLABORATION_PERSISTENCE.md`, `SECURITY_REVIEW.md`, and `CHANGELOG.md` for current behavior.
 
 # 1. Executive Summary
 - **What is CollabCode**: A real-time collaborative development environment.

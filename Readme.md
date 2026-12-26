@@ -12,10 +12,10 @@ This branch includes the production-collaboration upgrade: durable versioned Yjs
 - Owner/editor/viewer room roles, approval flow and active revocation.
 - STOMP chat, participant presence and authenticated WebRTC signaling.
 - Peer-to-peer microphone, camera and screen sharing with optional TURN.
-- Redesigned obsidian-graphite & crisp-studio theme system with full dark/light parity, Command Palette (`⌘K`), collapsible console (`Ctrl+Enter`), and unified workspace chrome.
+- Neutral charcoal (`#0D0E10`) & crisp blue (`#3B82F6`) theme with full light parity (white + `#2563EB`), custom `BrandLogo` & vector favicon (`icon.svg`), matching `collabcode-dark` / `collabcode-light` Monaco themes with rounded overlays, portal `SelectMenu` dropdown, Command Palette (`⌘K`), and collapsible console (`Ctrl+Enter`).
 - Context-aware AI autocomplete/provider gateway when credentials are configured.
-- Bundled local Docker execution service (`execution-service`) with **real-time interactive PTY terminal** + batch stdin toggle across **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
-- Email/password and optional Google/GitHub OAuth authentication.
+- Bundled local Docker execution service (`execution-service`) with **real-time interactive PTY terminal** (`pty_wrapper.py`, musl `unbuffer.o` for immediate C/C++ prompts, Go stdlib cache warmup) + batch stdin toggle across **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
+- Email/password and optional Google/GitHub OAuth authentication with email-free access JWTs (`sub`, `username`, `iat`, `exp`) and `HttpOnly` refresh cookies scoped to `Path=/api/v1/auth`.
 
 The browser’s Live sync indicator reports realtime Yjs synchronization, not a per-edit MongoDB acknowledgement. WebRTC remains a small-room mesh and real-device verification is required before deployment.
 
@@ -49,7 +49,7 @@ MongoDB is the durable collaborative-document authority. Redis supports multi-pr
 backend/            Spring Boot API, persistence, STOMP, AI and execution gateways
 frontend/           Next.js application, Monaco/Yjs, Zustand and WebRTC UI
 sync-service/       Authenticated y-websocket server and snapshot lifecycle
-execution-service/  Bundled local Docker runner (C, C++20, Java 21, Python 3, JS, TS, Go)
+execution-service/  Bundled local Docker runner + PTY wrapper (`pty_wrapper.py`, `unbuffer.o`) for 7 runtimes
 docker-compose.yml
 ```
 
@@ -158,14 +158,23 @@ Additional repository scripts exist for Gradle, Vitest and Playwright, but the p
 - REST auth: `/api/v1/auth/*`
 - Rooms/files: `/api/v1/rooms/*`, `/api/v1/files/*`
 - AI: `/api/v1/ai/*`
-- Execution: `/api/v1/execution/*`
+- Execution (batch): `POST /api/v1/execution/run`
+- Execution (interactive PTY SSE): `POST /api/v1/execution/sessions`, `GET /api/v1/execution/sessions/{id}/events`, `POST /api/v1/execution/sessions/{id}/input`, `DELETE /api/v1/execution/sessions/{id}`
 - STOMP endpoint: `/api/v1/ws`
 - Yjs endpoint: sync-service `/sync?roomId=<uuid>&fileId=<uuid>&token=<access-jwt>`
 
 Shared file content is written only through the sync-service snapshot path. Public file PATCH remains available for path/language metadata, but rejects `content` with `COLLABORATIVE_CONTENT_MANAGED_BY_SYNC`.
 
+## Production deployment (Vercel + Render + Compiler)
+
+- **Render (`backend` & `sync-service`):** Use the exact same strong `JWT_SECRET` (≥32 chars) and a separate high-entropy `SERVICE_JWT_SECRET` on both services.
+- **Render (`backend`):** Set `FRONTEND_URL` and `ALLOWED_ORIGINS` to your exact Vercel URL (no `*`), `REFRESH_COOKIE_SECURE=true` (enables `SameSite=None; Secure` for cross-origin cookie refresh), `EXECUTION_ENGINE_URL` (no trailing slash) plus optional `EXECUTION_ENGINE_API_KEY`, and at least one real AI provider API key.
+- **Vercel (`frontend`):** Root dir remains `frontend` (package name `@collabcode/frontend`). Set `NEXT_PUBLIC_API_BASE_URL=https://<backend>/api/v1`, `NEXT_PUBLIC_SYNC_WS_URL=wss://<sync>`, and `NEXT_PUBLIC_STOMP_WS_URL=wss://<backend>/api/v1/ws` (must include `/api/v1/ws`). Optional `NEXT_PUBLIC_TURN_*` vars are public in the client bundle.
+- **AWS / remote compiler:** Deploy the updated `execution-service/` (including `pty_wrapper.py` and the `Dockerfile` building `unbuffer.o` + Go cache warmup) for interactive PTY and `c` support. Use VM/Firecracker/gVisor isolation for untrusted public multi-tenant traffic.
+
 ## Operational limits
 
+- WebRTC remote audio on strict autoplay browsers (e.g., Brave/Chrome) uses a dedicated `<audio>` element with gesture auto-retry and an **"Enable audio"** fallback pill; remote `<video>` stays muted to prevent black-frame blocking.
 - WebRTC mesh bandwidth/CPU grows with every peer; use small rooms.
 - The built-in STOMP broker is process-local. Multi-instance backend deployment needs a broker relay or an explicitly single/sticky topology.
 - Yjs access revocation is periodically rechecked (30 seconds by default).

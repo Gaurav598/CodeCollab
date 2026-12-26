@@ -6,14 +6,14 @@ This document describes the implementation on `upgrade/production-improvements`.
 
 | Component | Responsibilities | State it owns |
 | --- | --- | --- |
-| Next.js frontend | Authentication bootstrap, Monaco/Yjs binding, workspace UI, chat, presence, WebRTC media, AI and execution clients | In-memory access token, Zustand UI state, browser media tracks, one Y.Doc/provider per open file |
+| Next.js frontend | Authentication bootstrap, Monaco/Yjs binding, neutral charcoal + blue UI (`BrandLogo`, portal `SelectMenu`, rounded Monaco overlays & `collabcode-dark`/`collabcode-light` themes), chat, presence, WebRTC media, AI and execution clients | In-memory access token, Zustand UI state, browser media tracks, one Y.Doc/provider per open file |
 | Spring Boot backend | Users, refresh sessions, rooms, membership/RBAC, file metadata, durable collaboration snapshots, STOMP, AI gateway, execution gateway | MongoDB records and Redis-backed quotas |
 | Sync service | Authenticated Yjs WebSockets, read-only enforcement, Redis document fan-out, snapshot load/flush/recovery | Active Y.Docs, pending flush metadata, temporary recovery cache |
 | MongoDB | Durable source of truth | Users, refresh sessions, rooms, memberships, files, Yjs snapshots and versions |
 | Redis | Realtime fan-out and recoverability during transient failures | Yjs Pub/Sub, awareness Pub/Sub, expiring recovery snapshots, rate counters |
 | Browser peers | Audio, camera and screen media | WebRTC mesh peer connections |
 | External AI providers | Model inference | Provider-controlled |
-| Execution service (`execution-service/`) | Local Docker code runner for C, C++20, Java 21, Python 3, JS, TS, and Go (swappable via `EXECUTION_ENGINE_URL`) | Ephemeral per-job temp dir removed after run |
+| Execution service (`execution-service/`) | Local Docker runner (batch + interactive PTY via `pty_wrapper.py`, musl `unbuffer.o`, warmed Go stdlib cache) for C, C++20, Java 21, Python 3, JS, TS, and Go (swappable via `EXECUTION_ENGINE_URL`) | Ephemeral per-job temp dir removed after run |
 
 ## Request and realtime topology
 
@@ -51,8 +51,8 @@ See [COLLABORATION_PERSISTENCE.md](COLLABORATION_PERSISTENCE.md) for failure and
 
 ## Authentication and authorization
 
-- Access tokens are HMAC-signed JWTs. The backend and sync service use the same `JWT_SECRET`; the sync service cryptographically verifies the signature and expiration before using `sub`.
-- Refresh tokens are opaque, rotated, hashed in MongoDB and carried in an HttpOnly cookie. Cookie-mutating auth POSTs validate browser `Origin` against configured origins.
+- Access tokens are HMAC-signed JWTs carrying only `sub`, `username`, `iat`, and `exp` (`email` is intentionally omitted to avoid PII in tokens/WebSocket query strings). The backend and sync service use the same `JWT_SECRET`; the sync service cryptographically verifies the signature and expiration before using `sub`.
+- Refresh tokens are opaque, rotated, hashed in MongoDB and carried in an `HttpOnly` cookie scoped to `Path=/api/v1/auth` (`SameSite=None; Secure` when `REFRESH_COOKIE_SECURE=true`, `SameSite=Lax` locally). Logout clears both `/api/v1/auth` and legacy `/` cookies. Cookie-mutating auth POSTs validate browser `Origin` against configured origins.
 - General APIs use Bearer access tokens. Room services derive authorization from persisted membership, never from client-supplied roles.
 - Internal collaboration APIs are protected with a separate static Bearer service credential (`SERVICE_JWT_SECRET`) and are not public user APIs.
 - A viewer may receive Yjs state and publish awareness but cannot submit document updates. Editor/owner is required for writes, WebRTC signaling, media presence and code execution.
@@ -83,6 +83,7 @@ The implementation remains a peer-to-peer mesh. STOMP transports authenticated s
 - Audio, camera and screen senders are stored semantically. SDP MIDs are exchanged with offers/answers; no transceiver-array indexes are assumed.
 - ICE candidates wait until a remote description exists. Dedupe state is scoped by remote ICE username fragment and cleared on a new generation.
 - Initiators request ICE restart after a sustained disconnect or failure. STOMP reconnection clears stale peers and reannounces presence.
+- Remote `<video>` stays muted with explicit `.play()` to avoid browser autoplay blocks (e.g., Brave/Chrome); remote microphone audio renders through a dedicated `<audio autoPlay playsInline>` element with gesture auto-retry and an **"Enable audio"** fallback pill. No dummy `1×1` canvas/`AudioContext` stream is injected; `ontrack` guards ended tracks and `signalingState === 'stable'`.
 - Camera, microphone and screen tracks are independently replaced/stopped. Leaving the room closes peers, stops local media and removes listeners/state.
 - Google STUN is the default. Optional TURN URLs and credentials are build-time public frontend configuration; use restricted or short-lived credentials.
 
@@ -98,10 +99,18 @@ Frontend autocomplete is debounced and aborts superseded requests. Redis rate li
 
 Spring Boot does not execute source code inside the backend JVM. It validates language (`c`, `cpp`, `java`, `python`, `javascript`, `typescript`, `go`), source/stdin sizes, exact file-derived room access and editor role, then applies per-user and per-room quotas before calling `EXECUTION_ENGINE_URL` with bounded run/compile timeouts.
 
-By default, Docker Compose includes the bundled `execution-service` container on the internal Docker network (`http://execution-service:4000`). It runs jobs as a non-root `runner` user with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp directory cleanup, process-group `SIGKILL` timeouts, 64 KiB output truncation, concurrency caps, and optional Bearer API key auth. It is designed for local development and single-team demos; for untrusted public multi-tenant execution, override `EXECUTION_ENGINE_URL` to point at a VM/microVM-isolated sandbox (e.g. Firecracker, gVisor, or E2B).
+By default, Docker Compose includes the bundled `execution-service` container on the internal Docker network (`http://execution-service:4000`). It exposes both batch execution (`POST /api/v1/execution/run`) and real-time interactive PTY sessions (`POST /api/v1/execution/sessions`, `GET /events` SSE, `POST /input`, `DELETE`) backed by `pty_wrapper.py`, a Go stdlib build-cache warmup, and a musl `unbuffer.o` constructor linked only for interactive C/C++ sessions so prompts flush before `scanf()`. Spring Security permits `DispatcherType.ASYNC` so SSE `StreamingResponseBody` responses complete cleanly after initial Bearer authentication. The UI defaults to the **Interactive** console tab with a toggle to **Batch Stdin**.
+
+The runner operates as a non-root `runner` user with `cap_drop: [ALL]`, `no-new-privileges`, `pids_limit: 128`, `mem_limit: 512m`, `cpus: 1.0`, per-request temp directory cleanup, process-group `SIGKILL` timeouts, 64 KiB output truncation, concurrency caps, and optional Bearer API key auth. It is designed for local development and single-team demos; for untrusted public multi-tenant execution, override `EXECUTION_ENGINE_URL` to point at a VM/microVM-isolated sandbox (e.g. Firecracker, gVisor, or E2B).
 
 ## Deployment
 
-Docker Compose starts Redis 8 (AOF `everysec`), the bundled `execution-service`, backend, sync service, and frontend. Passing `--profile local-db` also starts MongoDB 8 as a single-node replica set (`127.0.0.1:27017`). Required secrets (`JWT_SECRET`, `SERVICE_JWT_SECRET`) fail Compose interpolation when absent. For HTTPS deployments set secure cookies, WSS/HTTPS public URLs, and exact allowed origins.
+Docker Compose starts Redis 8 (AOF `everysec`), the bundled `execution-service`, backend, sync service, and frontend. Passing `--profile local-db` also starts MongoDB 8 as a single-node replica set (`127.0.0.1:27017`). Required secrets (`JWT_SECRET`, `SERVICE_JWT_SECRET`) fail Compose interpolation when absent.
+
+For split cloud deployment (Vercel frontend + Render `backend`/`sync-service` + external/AWS compiler):
+- Use identical strong `JWT_SECRET` (≥32 chars) and separate `SERVICE_JWT_SECRET` across `backend` and `sync-service`.
+- Set exact Vercel origin in `FRONTEND_URL`/`ALLOWED_ORIGINS` (no `*`), `REFRESH_COOKIE_SECURE=true`, `EXECUTION_ENGINE_URL` (no trailing slash), and at least one real AI provider key.
+- On Vercel (root dir `frontend`, `@collabcode/frontend`), set `NEXT_PUBLIC_API_BASE_URL` (`https://<backend>/api/v1`), `NEXT_PUBLIC_SYNC_WS_URL` (`wss://<sync>`), and `NEXT_PUBLIC_STOMP_WS_URL` (`wss://<backend>/api/v1/ws` — include `/api/v1/ws`).
+- Deploy the updated `execution-service/` image on the compiler host if interactive PTY and `c` support are required.
 
 The current simple STOMP broker is process-local. Redis distributes Yjs/awareness, but production multi-instance STOMP requires a broker relay or sticky/single backend deployment. See the security and persistence documents for other limits.

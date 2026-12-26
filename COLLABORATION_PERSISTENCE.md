@@ -15,7 +15,7 @@ The full Yjs update preserves CRDT client identifiers and causal history. The te
 
 ## Open and initialize
 
-1. The client requests `/sync` with `roomId`, `fileId` and a short-lived access JWT.
+1. The client requests `/sync` with `roomId`, `fileId` and a short-lived access JWT (`sub`, `username`, `iat`, `exp` — no `email` claim).
 2. The sync service verifies the JWT and calls the internal collaboration authorization endpoint for the exact tuple.
 3. It registers the immutable file/room context before obtaining the shared Y.Doc.
 4. `bindState` loads the MongoDB snapshot. Connection setup explicitly waits for this asynchronous load; clients cannot race an empty document.

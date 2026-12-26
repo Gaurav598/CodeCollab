@@ -55,6 +55,12 @@ This entry covers the production-collaboration upgrade, dependency modernization
 - Added execution per-user and per-room quotas with outage fallback, bounded timeouts and native/Piston response handling.
 - Kept all code execution remote and return an explicit error when the engine is unconfigured.
 
+### Security hardening & editor overlay polish (`0a2b268`)
+
+- Removed the `email` claim from access JWTs in `JwtTokenProvider.java` so tokens only contain `sub`, `username`, `iat`, and `exp` (avoiding PII exposure inside JWT payloads and WebSocket query strings).
+- Narrowed the `refreshToken` `HttpOnly` cookie path from `/` to `/api/v1/auth` in `AuthService.java` (`SameSite=None` when `REFRESH_COOKIE_SECURE=true`, `Lax` otherwise); logout now clears both `/api/v1/auth` and legacy `/` cookies.
+- Rounded and theme-matched Monaco overlays (`.monaco-editor-overlaymessage`, hover, suggest, parameter hints, context menu) in `globals.css` (`10px` radius), and added a clear read-only message in `CollabEditor.tsx`: *"View-only access — ask the room owner to make you an Editor."*
+
 ### Interactive PTY console, final visual polish & WebRTC fix
 
 - Added real-time interactive PTY execution console (`pty_wrapper.py`, SSE session endpoints `/execution/sessions`, `/events`, `/input`, `DELETE`) with **Interactive** (default) and **Batch Stdin** toggle tabs, live Stop button, and musl libc `unbuffer.o` constructor so C `printf`/`scanf` prompts flush immediately before input.
@@ -69,7 +75,7 @@ This entry covers the production-collaboration upgrade, dependency modernization
 
 ### UI/UX redesign & cleanup
 
-- Rebuilt the design token system (`--surface`, `--card`, `--popover`, `--secondary`, `--accent`, `--success`, `--warning`, `--destructive`, `--ring`) in Tailwind & CSS with full obsidian-graphite dark and studio light parity (fixing previously undefined utility tokens).
+- Rebuilt the design token system (`--surface`, `--card`, `--popover`, `--secondary`, `--accent`, `--success`, `--warning`, `--destructive`, `--ring`) in Tailwind & CSS with full dark/light parity (later simplified to neutral charcoal `#0D0E10` + `#3B82F6` dark and white + `#2563EB` light, fixing previously undefined utility tokens).
 - Added `JetBrains Mono` variable font and replaced external CDN textures (`grainy-gradients.vercel.app`) with pure offline CSS surfaces.
 - Converted homepage navigation links to `next/link` `<Link>` to avoid full-page reloads wiping the in-memory access token.
 - Redesigned homepage, auth pages, dashboard (with room search/filter, `NotificationBell`, `ThemeToggle`, copyable room codes), and IDE workspace (unified top bar, `⌘K` Command Palette actions, collapsible Execution Console with `Ctrl+Enter`, timestamps & `@mention` highlights in Chat, clean viewer/pending states).
@@ -89,8 +95,8 @@ This entry covers the production-collaboration upgrade, dependency modernization
 - Added optional `local-db` MongoDB 8 single-node replica set profile and `.dockerignore` files for all 4 services.
 - Enabled Redis 8 AOF `everysec` in Compose.
 - Corrected container-internal backend and public STOMP URLs; required JWT and internal-service secrets at Compose startup.
-- Updated `Readme.md`, `ARCHITECTURE.md`, `infra/docker/README.md`, `SECURITY_REVIEW.md`, `MANUAL_TESTING_GUIDE.md`, and `Futurefeature.md`.
+- Updated `Readme.md`, `ARCHITECTURE.md`, `infra/docker/README.md`, `SECURITY_REVIEW.md`, `COLLABORATION_PERSISTENCE.md`, `MANUAL_TESTING_GUIDE.md`, `Analysis.md`, `Futurefeature.md`, and `.env.example` to reflect the final theme, security fixes, interactive PTY routes, WebRTC autoplay fix, and Vercel/Render/AWS deployment settings before merging to `main`.
 
 ### Verification status
 
-Minimal compilation/type validation is recorded in the final handoff and repository history. Real-device media, multi-browser, outage and full end-to-end tests are intentionally left to the manual guide; they must not be inferred from this changelog.
+Live Docker stack checks (all 6 containers healthy, auth cookie path & CSRF 403, email-free JWT payload, 2-client Yjs WebSocket sync + 401 reject, STOMP `/api/v1/ws` upgrade, 7-language batch execution, and 5/5 interactive PTY tests) passed on `upgrade/production-improvements`. Visual two-browser WebRTC call and Viewer read-only tooltip inspection remain recommended as a quick manual browser sanity check before/after merge — see [MANUAL_TESTING_GUIDE.md](MANUAL_TESTING_GUIDE.md).
