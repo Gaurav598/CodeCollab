@@ -76,4 +76,17 @@ public class NotificationService {
         notification.setRead(true);
         notificationRepository.save(notification);
     }
+
+    @Transactional
+    public long markAllAsRead(UUID userId) {
+        List<Notification> unread = notificationRepository.findByUserIdAndIsReadFalse(userId);
+        if (unread.isEmpty()) {
+            return 0L;
+        }
+        for (Notification notification : unread) {
+            notification.setRead(true);
+        }
+        notificationRepository.saveAll(unread);
+        return unread.size();
+    }
 }

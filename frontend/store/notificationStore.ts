@@ -27,6 +27,7 @@ interface NotificationState {
     setNotifications: (notifications: Notification[]) => void;
     addNotification: (notification: Notification) => void;
     markAsRead: (id: string) => Promise<void>;
+    markAllAsRead: () => Promise<void>;
     setUnreadCount: (count: number) => void;
     fetchNotifications: () => Promise<void>;
 }
@@ -66,6 +67,19 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
             });
         } catch (e) {
             console.error("Failed to mark notification read", e);
+        }
+    },
+    markAllAsRead: async () => {
+        const { unreadCount, notifications } = get();
+        if (unreadCount === 0 && notifications.every((n) => n.isRead)) return;
+        try {
+            await apiFetch<{ updated: number }>('/notifications/read-all', { method: 'PATCH' });
+            set((state) => ({
+                notifications: state.notifications.map((n) => (n.isRead ? n : { ...n, isRead: true })),
+                unreadCount: 0,
+            }));
+        } catch (e) {
+            console.error("Failed to mark all notifications read", e);
         }
     },
     setUnreadCount: (count) => set({ unreadCount: count }),

@@ -38,4 +38,10 @@ public class NotificationRestController {
         notificationService.markAsRead(notificationId, userDetails.getId());
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<Map<String, Long>> markAllAsRead(@AuthenticationPrincipal CollabUserDetails userDetails) {
+        long updated = notificationService.markAllAsRead(userDetails.getId());
+        return ResponseEntity.ok(Map.of("updated", updated));
+    }
 }
