@@ -62,9 +62,9 @@ public class RoomService {
     @Transactional
     public Map<String, Object> getRoom(String roomCode, UUID requestingUserId) {
         Room room = findByCode(roomCode);
+        roomAccessService.requireMember(room.getId(), requestingUserId);
         room.updateLastActive();
         roomRepository.save(room);
-        roomAccessService.requireMember(room.getId(), requestingUserId);
         
         RoomMember member = roomMemberRepository.findByRoomIdAndUserId(room.getId(), requestingUserId)
                 .orElseThrow(() -> ApiException.forbidden("NOT_A_MEMBER", "User is not a member of this room"));
@@ -158,10 +158,21 @@ public class RoomService {
     public Map<String, Object> approveMember(String roomCode, UUID targetUserId, String roleStr, UUID ownerId) {
         Room room = findByCode(roomCode);
         roomAccessService.requireOwner(room.getId(), ownerId);
+        if (room.getOwnerId().equals(targetUserId)) {
+            throw ApiException.badRequest("OWNER_ROLE_LOCKED", "Room owner role cannot be changed");
+        }
         RoomMember member = roomMemberRepository.findByRoomIdAndUserId(room.getId(), targetUserId)
                 .orElseThrow(() -> ApiException.notFound("MEMBER_NOT_FOUND", "User is not a member of this room"));
+        if (member.getRole() != MemberRole.pending) {
+            throw ApiException.badRequest("NOT_PENDING", "User is not awaiting approval");
+        }
         
-        MemberRole newRole = MemberRole.valueOf(roleStr);
+        MemberRole newRole;
+        try {
+            newRole = MemberRole.valueOf(roleStr.toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw ApiException.badRequest("INVALID_ROLE", "Invalid role for approval: " + roleStr);
+        }
         if (newRole.isOwner() || newRole == MemberRole.pending) {
             throw ApiException.badRequest("INVALID_ROLE", "Invalid role for approval");
         }
@@ -185,11 +196,14 @@ public class RoomService {
     @Transactional
     public void leaveRoom(String roomCode, UUID userId) {
         Room room = findByCode(roomCode);
-        roomAccessService.requireMember(room.getId(), userId);
         if (room.getOwnerId().equals(userId)) {
             throw ApiException.badRequest("OWNER_CANNOT_LEAVE", "Owner cannot leave a room; delete or transfer ownership first.");
         }
+        if (!roomMemberRepository.existsByRoomIdAndUserId(room.getId(), userId)) {
+            throw ApiException.forbidden("NOT_A_MEMBER", "User is not a member of this room");
+        }
         roomMemberRepository.deleteByRoomIdAndUserId(room.getId(), userId);
+        broadcastMembershipUpdated(room.getId(), userId, null, "REMOVED");
     }
 
     

@@ -116,8 +116,13 @@ public class FileService {
 
     private String normalizePath(String path) {
         String normalized = path.trim().replace('\\', '/');
-        if (normalized.startsWith("/") || normalized.contains("..") || normalized.contains("\u0000")) {
+        if (normalized.isBlank() || normalized.startsWith("/") || normalized.contains("\u0000")) {
             throw ApiException.badRequest("INVALID_FILE_PATH", "File path must be relative and cannot contain traversal segments");
+        }
+        for (String segment : normalized.split("/")) {
+            if ("..".equals(segment) || ".".equals(segment)) {
+                throw ApiException.badRequest("INVALID_FILE_PATH", "File path must be relative and cannot contain traversal segments");
+            }
         }
         return normalized;
     }

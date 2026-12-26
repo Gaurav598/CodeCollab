@@ -14,9 +14,12 @@ const Y = require("yjs");
 
 type SharedDoc = {
   getText(name: string): { length: number; insert(index: number, text: string): void; toString(): string };
+  transact(fn: () => void, origin?: unknown): void;
   on(event: "update", handler: (update: Uint8Array, origin: unknown) => void): void;
   off(event: "update", handler: (update: Uint8Array, origin: unknown) => void): void;
+  destroy?: () => void;
   awareness: any;
+  conns?: Map<unknown, unknown>;
 };
 
 interface Snapshot {
@@ -77,13 +80,25 @@ async function loadSnapshot(fileId: string): Promise<Snapshot> {
   return await response.json() as Snapshot;
 }
 
+const MAX_IN_MEMORY_RECOVERY_DOCS = 50;
+
+function storeInMemoryRecovery(docName: string, state: string): void {
+  if (inMemoryRecovery.has(docName)) {
+    inMemoryRecovery.delete(docName);
+  } else if (inMemoryRecovery.size >= MAX_IN_MEMORY_RECOVERY_DOCS) {
+    const oldestKey = inMemoryRecovery.keys().next().value;
+    if (oldestKey) inMemoryRecovery.delete(oldestKey);
+  }
+  inMemoryRecovery.set(docName, state);
+}
+
 async function writeSnapshot(docName: string, binding: BoundDocument): Promise<void> {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const encodedRevision = binding.revision;
     const state = Buffer.from(Y.encodeStateAsUpdate(binding.doc)).toString("base64");
     const content = binding.doc.getText("monaco").toString();
     const recoveryCached = await cacheRecoverySnapshot(`file:${binding.fileId}`, state);
-    if (!recoveryCached) inMemoryRecovery.set(`file:${binding.fileId}`, state);
+    if (!recoveryCached) storeInMemoryRecovery(`file:${binding.fileId}`, state);
 
     const response = await fetch(`${config.BACKEND_INTERNAL_URL}/files/${binding.fileId}/collaboration`, {
       method: "PUT",
@@ -167,10 +182,7 @@ async function flush(docName: string, final = false): Promise<void> {
     if (final && binding.dirty) await flush(docName, true);
     return;
   }
-  if (binding.flushTimer) clearTimeout(binding.flushTimer);
-  if (binding.maxWaitTimer) clearTimeout(binding.maxWaitTimer);
-  binding.flushTimer = null;
-  binding.maxWaitTimer = null;
+  clearTimers(binding);
 
   const pending = performFlush(docName, binding, final).finally(() => {
     if (binding.flushPromise === pending) binding.flushPromise = null;
@@ -215,11 +227,15 @@ async function initializeDocument(docName: string, doc: SharedDoc): Promise<void
 
   if (snapshot.state) {
     Y.applyUpdate(doc, Buffer.from(snapshot.state, "base64"), "persistence-load");
-  } else if (snapshot.content && doc.getText("monaco").length === 0) {
-    doc.getText("monaco").insert(0, snapshot.content);
   }
   for (const state of [redisRecovery, memoryRecovery]) {
     if (state) Y.applyUpdate(doc, Buffer.from(state, "base64"), "persistence-recovery");
+  }
+  // Only seed plain-text content if neither MongoDB Yjs state nor recovery state populated the doc.
+  if (!snapshot.state && !redisRecovery && !memoryRecovery && snapshot.content && doc.getText("monaco").length === 0) {
+    doc.transact(() => {
+      doc.getText("monaco").insert(0, snapshot.content);
+    }, "persistence-load");
   }
 
   const initiallyDirty = Boolean(redisRecovery || memoryRecovery || (!snapshot.state && snapshot.content));
@@ -237,7 +253,7 @@ async function initializeDocument(docName: string, doc: SharedDoc): Promise<void
     updateHandler: () => {},
   };
   binding.updateHandler = (_update, origin) => {
-    if (origin !== "persistence-load") {
+    if (origin !== "persistence-load" && origin !== "persistence-merge" && origin !== "redis") {
       binding.revision += 1;
       scheduleFlush(docName, binding);
     }
@@ -266,19 +282,23 @@ export const yjsPersistence = {
     const binding = bindings.get(docName);
     if (!binding) return;
     clearTimers(binding);
-    binding.dirty = true;
-    const finalFlush = flush(docName, true)
+    const finalFlush = (binding.dirty ? flush(docName, true) : Promise.resolve())
       .catch(async (error) => {
         const state = Buffer.from(Y.encodeStateAsUpdate(doc)).toString("base64");
-        inMemoryRecovery.set(docName, state);
+        const cachedInRedis = await cacheRecoverySnapshot(docName, state);
+        if (!cachedInRedis) {
+          storeInMemoryRecovery(docName, state);
+        }
         console.error(`[Persistence] Final MongoDB flush deferred for ${docName}:`, error);
       })
       .finally(() => {
+        clearTimers(binding);
         doc.off("update", binding.updateHandler);
         unbindDocState(docName);
         unbindAwareness(docName);
         bindings.delete(docName);
         pendingFinalFlushes.delete(docName);
+        contexts.delete(docName);
       });
     pendingFinalFlushes.set(docName, finalFlush);
     await finalFlush;

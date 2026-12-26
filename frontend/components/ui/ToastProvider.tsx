@@ -12,20 +12,20 @@ export function ToastProvider() {
     <div className="fixed top-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
       <AnimatePresence mode="popLayout">
         {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} onRemove={() => removeToast(toast.id)} />
+          <ToastItem key={toast.id} toast={toast} removeToast={removeToast} />
         ))}
       </AnimatePresence>
     </div>
   );
 }
 
-function ToastItem({ toast, onRemove }: { toast: any, onRemove: () => void }) {
+function ToastItem({ toast, removeToast }: { toast: any; removeToast: (id: string) => void }) {
   useEffect(() => {
     const timer = setTimeout(() => {
-      onRemove();
-    }, 2000);
+      removeToast(toast.id);
+    }, 2500);
     return () => clearTimeout(timer);
-  }, [onRemove]);
+  }, [toast.id, removeToast]);
 
   return (
     <motion.div

@@ -61,6 +61,9 @@ function iceConfiguration(): RTCConfiguration {
     return { iceServers };
 }
 
+let audioToggleInFlight = false;
+let videoToggleInFlight = false;
+
 export const useWebRTCStore = create<WebRTCState>((set, get) => ({
     localStream: null,
     remoteStreams: {},
@@ -108,16 +111,20 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
         const mids = { ...state.remoteMediaMids };
         const videoStates = { ...state.remoteVideoStates };
         const audioStates = { ...state.remoteAudioStates };
+        const screenIntents = { ...state.remoteScreenShareIntents };
         delete senders[userId];
         delete mids[userId];
         delete videoStates[userId];
         delete audioStates[userId];
+        delete screenIntents[userId];
         return {
             peerConnections: newPCs,
             peerMediaSenders: senders,
             remoteMediaMids: mids,
             remoteVideoStates: videoStates,
             remoteAudioStates: audioStates,
+            remoteScreenShareIntents: screenIntents,
+            isRemoteScreenSharing: Object.values(screenIntents).some(Boolean),
         };
     }),
 
@@ -285,86 +292,100 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
     },
 
     toggleAudio: async () => {
-        const { localStream, isAudioMuted, peerConnections } = get();
-        if (isAudioMuted) {
-            try {
-                const newStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                const newAudioTrack = newStream.getAudioTracks()[0];
-                let updatedStream = newStream;
+        if (audioToggleInFlight) return;
+        audioToggleInFlight = true;
+        try {
+            const { localStream, isAudioMuted } = get();
+            if (isAudioMuted) {
+                try {
+                    const newStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const newAudioTrack = newStream.getAudioTracks()[0];
+                    const latestLocal = get().localStream;
+                    let updatedStream = newStream;
+                    if (latestLocal) {
+                        latestLocal.getAudioTracks().forEach(track => track.stop());
+                        updatedStream = new MediaStream([
+                            ...latestLocal.getVideoTracks(),
+                            newAudioTrack
+                        ]);
+                    }
+                    Object.entries(get().peerConnections).forEach(([userId, pc]) => {
+                        if (pc.signalingState === 'closed') return;
+                        get().peerMediaSenders[userId]?.audio?.replaceTrack(newAudioTrack).catch(e => console.warn(e));
+                    });
+                    set({ isAudioMuted: false, localStream: updatedStream });
+                } catch (err) {
+                    console.warn("Failed to enable audio", err);
+                    setTimeout(() => {
+                        useModalStore.getState().showAlert("Microphone Error", "Failed to access microphone. Please check your browser permissions.");
+                    }, 0);
+                }
+            } else {
+                let updatedStream = localStream;
                 if (localStream) {
-                    localStream.getAudioTracks().forEach(track => track.stop());
-                    updatedStream = new MediaStream([
-                        ...localStream.getVideoTracks(),
-                        newAudioTrack
-                    ]);
+                    localStream.getAudioTracks().forEach(track => {
+                        track.enabled = false;
+                        track.stop();
+                    });
+                    updatedStream = new MediaStream(localStream.getVideoTracks());
                 }
                 Object.entries(get().peerConnections).forEach(([userId, pc]) => {
                     if (pc.signalingState === 'closed') return;
-                    get().peerMediaSenders[userId]?.audio?.replaceTrack(newAudioTrack).catch(e => console.warn(e));
+                    get().peerMediaSenders[userId]?.audio?.replaceTrack(null).catch(e => console.warn(e));
                 });
-                set({ isAudioMuted: false, localStream: updatedStream });
-            } catch (err) {
-                console.warn("Failed to enable audio", err);
-                setTimeout(() => {
-                    useModalStore.getState().showAlert("Microphone Error", "Failed to access microphone. Please check your browser permissions.");
-                }, 0);
+                set({ isAudioMuted: true, localStream: updatedStream });
             }
-        } else {
-            let updatedStream = localStream;
-            if (localStream) {
-                localStream.getAudioTracks().forEach(track => {
-                    track.enabled = false;
-                    track.stop();
-                });
-                updatedStream = new MediaStream(localStream.getVideoTracks());
-            }
-            Object.entries(get().peerConnections).forEach(([userId, pc]) => {
-                if (pc.signalingState === 'closed') return;
-                get().peerMediaSenders[userId]?.audio?.replaceTrack(null).catch(e => console.warn(e));
-            });
-            set({ isAudioMuted: true, localStream: updatedStream });
+        } finally {
+            audioToggleInFlight = false;
         }
     },
 
     toggleVideo: async () => {
-        const { localStream, isVideoMuted, peerConnections } = get();
-        if (isVideoMuted) {
-            try {
-                const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
-                const newVideoTrack = newStream.getVideoTracks()[0];
-                let updatedStream = newStream;
+        if (videoToggleInFlight) return;
+        videoToggleInFlight = true;
+        try {
+            const { localStream, isVideoMuted } = get();
+            if (isVideoMuted) {
+                try {
+                    const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    const newVideoTrack = newStream.getVideoTracks()[0];
+                    const latestLocal = get().localStream;
+                    let updatedStream = newStream;
+                    if (latestLocal) {
+                        latestLocal.getVideoTracks().forEach(track => track.stop());
+                        updatedStream = new MediaStream([
+                            ...latestLocal.getAudioTracks(),
+                            newVideoTrack
+                        ]);
+                    }
+                    Object.entries(get().peerConnections).forEach(([userId, pc]) => {
+                        if (pc.signalingState === 'closed') return;
+                        get().peerMediaSenders[userId]?.camera?.replaceTrack(newVideoTrack).catch(e => console.warn(e));
+                    });
+                    set({ isVideoMuted: false, localStream: updatedStream });
+                } catch (err) {
+                    console.warn("Failed to enable video", err);
+                    setTimeout(() => {
+                        useModalStore.getState().showAlert("Camera Error", "Failed to access camera. Please check your browser permissions.");
+                    }, 0);
+                }
+            } else {
+                let updatedStream = localStream;
                 if (localStream) {
-                    localStream.getVideoTracks().forEach(track => track.stop());
-                    updatedStream = new MediaStream([
-                        ...localStream.getAudioTracks(),
-                        newVideoTrack
-                    ]);
+                    localStream.getVideoTracks().forEach(track => {
+                        track.enabled = false;
+                        track.stop();
+                    });
+                    updatedStream = new MediaStream(localStream.getAudioTracks());
                 }
                 Object.entries(get().peerConnections).forEach(([userId, pc]) => {
                     if (pc.signalingState === 'closed') return;
-                    get().peerMediaSenders[userId]?.camera?.replaceTrack(newVideoTrack).catch(e => console.warn(e));
+                    get().peerMediaSenders[userId]?.camera?.replaceTrack(null).catch(e => console.warn(e));
                 });
-                set({ isVideoMuted: false, localStream: updatedStream });
-            } catch (err) {
-                console.warn("Failed to enable video", err);
-                setTimeout(() => {
-                    useModalStore.getState().showAlert("Camera Error", "Failed to access camera. Please check your browser permissions.");
-                }, 0);
+                set({ isVideoMuted: true, localStream: updatedStream });
             }
-        } else {
-            let updatedStream = localStream;
-            if (localStream) {
-                localStream.getVideoTracks().forEach(track => {
-                    track.enabled = false;
-                    track.stop();
-                });
-                updatedStream = new MediaStream(localStream.getAudioTracks());
-            }
-            Object.entries(get().peerConnections).forEach(([userId, pc]) => {
-                if (pc.signalingState === 'closed') return;
-                get().peerMediaSenders[userId]?.camera?.replaceTrack(null).catch(e => console.warn(e));
-            });
-            set({ isVideoMuted: true, localStream: updatedStream });
+        } finally {
+            videoToggleInFlight = false;
         }
     },
 
@@ -384,7 +405,11 @@ export const useWebRTCStore = create<WebRTCState>((set, get) => ({
             };
 
             set({ isScreenSharing: true, localScreenStream: screenStream });
-        } catch (err) {
+        } catch (err: any) {
+            // User canceling the browser's screen picker is not an error
+            if (err?.name === 'AbortError' || err?.name === 'NotAllowedError') {
+                return;
+            }
             console.warn('Failed to start screen share', err);
             setTimeout(() => {
                 useModalStore.getState().showAlert(

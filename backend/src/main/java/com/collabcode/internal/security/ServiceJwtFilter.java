@@ -10,10 +10,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Collections;
+import java.util.List;
 
 public class ServiceJwtFilter extends OncePerRequestFilter {
 
@@ -28,9 +29,15 @@ public class ServiceJwtFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        String path = request.getRequestURI();
-        if (!path.contains("/internal/")) {
+        String path = stripContextPath(request);
+        if (!path.equals("/internal") && !path.startsWith("/internal/")) {
             filterChain.doFilter(request, response);
+            return;
+        }
+
+        String configuredSecret = properties.getServiceJwtSecret();
+        if (configuredSecret == null || configuredSecret.isBlank()) {
+            response.sendError(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Service authentication is not configured");
             return;
         }
 
@@ -41,17 +48,30 @@ public class ServiceJwtFilter extends OncePerRequestFilter {
         }
 
         String token = header.substring(7);
-        String configuredSecret = properties.getServiceJwtSecret();
-        byte[] expected = configuredSecret != null ? configuredSecret.getBytes(StandardCharsets.UTF_8) : new byte[0];
+        if (token.isBlank()) {
+            response.sendError(HttpStatus.UNAUTHORIZED.value(), "Missing service token");
+            return;
+        }
+        byte[] expected = configuredSecret.getBytes(StandardCharsets.UTF_8);
         byte[] provided = token.getBytes(StandardCharsets.UTF_8);
         if (MessageDigest.isEqual(expected, provided)) {
-            // Valid service token. Grant full access but not tied to a specific user.
             UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken("sync-service", null, Collections.emptyList());
+                new UsernamePasswordAuthenticationToken(
+                        "sync-service",
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_SERVICE")));
             SecurityContextHolder.getContext().setAuthentication(auth);
             filterChain.doFilter(request, response);
         } else {
             response.sendError(HttpStatus.UNAUTHORIZED.value(), "Invalid service token");
         }
+    }
+
+    private String stripContextPath(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String context = request.getContextPath();
+        return context != null && !context.isBlank() && uri.startsWith(context)
+                ? uri.substring(context.length())
+                : uri;
     }
 }

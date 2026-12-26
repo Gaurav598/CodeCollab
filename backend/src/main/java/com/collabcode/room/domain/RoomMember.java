@@ -4,6 +4,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.Indexed;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +19,7 @@ public class RoomMember {
     @Field("room_id")
     private UUID roomId;
 
+    @Indexed
     @Field("user_id")
     private UUID userId;
 

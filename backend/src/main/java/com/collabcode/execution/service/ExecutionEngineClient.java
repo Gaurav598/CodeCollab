@@ -2,6 +2,8 @@ package com.collabcode.execution.service;
 
 import com.collabcode.config.ExecutionEngineProperties;
 import com.collabcode.execution.dto.SandboxExecuteResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -13,19 +15,12 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
 /**
- * HTTP client for the remote AWS Execution Engine.
- *
- * Communicates via REST API: POST /execute
- * Auth: Bearer token via EXECUTION_ENGINE_API_KEY (optional — omitted if blank).
- *
- * Expected request body:
- *   { "language": "...", "sourceCode": "...", "stdin": "...", "timeoutMs": 5000 }
- *
- * Expected response body:
- *   { "stdout": "...", "stderr": "...", "exitCode": 0, "executionTimeMs": 123, "timedOut": false, "error": null }
+ * HTTP client for the remote Execution Engine.
  */
 @Service
 public class ExecutionEngineClient {
+
+    private static final Logger logger = LoggerFactory.getLogger(ExecutionEngineClient.class);
 
     private final RestTemplate restTemplate;
     private final ExecutionEngineProperties executionEngineProperties;
@@ -40,7 +35,8 @@ public class ExecutionEngineClient {
         if (executionEngineProperties.getEngineUrl() == null || executionEngineProperties.getEngineUrl().isBlank()) {
             return errorResult("Execution engine is not configured");
         }
-        String url = executionEngineProperties.getEngineUrl() + "/execute";
+        String baseUrl = executionEngineProperties.getEngineUrl().replaceAll("/+$", "");
+        String url = baseUrl + "/execute";
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -90,8 +86,7 @@ public class ExecutionEngineClient {
             String stderr = "";
             int exitCode = 0;
 
-            if (respBody.containsKey("compile")) {
-                Map<String, Object> compile = (Map<String, Object>) respBody.get("compile");
+            if (respBody.get("compile") instanceof Map<?, ?> compile) {
                 if (compile.get("code") instanceof Number n && n.intValue() != 0) {
                     Object out = compile.get("output");
                     return new SandboxExecuteResult("", out != null ? out.toString() : "", n.intValue(), 0, false, null);
@@ -99,8 +94,7 @@ public class ExecutionEngineClient {
             }
 
             boolean timedOut = false;
-            if (respBody.containsKey("run")) {
-                Map<String, Object> run = (Map<String, Object>) respBody.get("run");
+            if (respBody.get("run") instanceof Map<?, ?> run) {
                 Object outObj = run.get("stdout");
                 stdout = outObj != null ? outObj.toString() : "";
                 
@@ -119,7 +113,8 @@ public class ExecutionEngineClient {
             return new SandboxExecuteResult(stdout, stderr, exitCode, 0, timedOut,
                     timedOut ? "EXECUTION_TIMEOUT" : null);
         } catch (RestClientException ex) {
-            return errorResult("Execution engine unavailable: " + ex.getMessage());
+            logger.warn("Remote execution engine call failed: {}", ex.getMessage());
+            return errorResult("Execution engine is currently unavailable. Please try again later.");
         }
     }
 

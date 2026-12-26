@@ -15,15 +15,22 @@ public class CollabUserDetails implements UserDetails {
 
     private final UUID id;
     private final String username;
+    private final String displayUsername;
     private final String password;
 
     public CollabUserDetails(UUID id, String username, String password) {
+        this(id, username, username, password);
+    }
+
+    public CollabUserDetails(UUID id, String username, String displayUsername, String password) {
         this.id = id;
         this.username = username;
+        this.displayUsername = displayUsername;
         this.password = password;
     }
 
     public UUID getId() { return id; }
+    public String getDisplayUsername() { return displayUsername; }
 
     @Override public String getUsername() { return username; }
     @Override public String getPassword() { return password; }

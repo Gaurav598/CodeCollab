@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Lock, KeyRound, ShieldCheck } from "lucide-react";
 import { PasswordInput } from "./PasswordInput";
 import { AuthButton } from "./AuthButton";
-import { serviceConfig } from "@/services/config";
+import { changePassword } from "@/services/authService";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -51,24 +51,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
 
     setLoading(true);
     try {
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("accessToken="))
-        ?.split("=")[1];
-
-      const response = await fetch(`${serviceConfig.apiBaseUrl}/auth/change-password`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(errorData || "Failed to change password");
-      }
+      await changePassword(currentPassword, newPassword);
 
       setSuccess(true);
       setTimeout(() => {
@@ -79,7 +62,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
         setSuccess(false);
       }, 2000);
     } catch (err: any) {
-      setError(err.message || "An error occurred");
+      setError(err.message || "Failed to change password");
     } finally {
       setLoading(false);
     }

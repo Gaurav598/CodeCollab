@@ -1,27 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuthStore } from "@/store/authStore";
 
 /**
  * OAuth success landing page.
  * Backend redirected here after setting the httpOnly refreshToken cookie.
- * We call /auth/me to restore session, then redirect to the app.
- * Per 04_AUTHENTICATION.md OAuth callback handoff.
+ * SessionBootstrap restores /auth/me globally; once resolved we redirect.
  */
 export default function AuthSuccessPage() {
-  const { bootstrap } = useAuth();
+  const { user, isLoading } = useAuthStore();
   const router = useRouter();
-  const called = useRef(false);
 
   useEffect(() => {
-    if (called.current) return;
-    called.current = true;
-    bootstrap().then(() => {
-      router.replace("/");
-    });
-  }, [bootstrap, router]);
+    if (!isLoading) {
+      router.replace(user ? "/dashboard" : "/login");
+    }
+  }, [user, isLoading, router]);
 
   return (
     <main className="auth-page">

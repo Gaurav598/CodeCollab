@@ -85,13 +85,13 @@ public class AiGatewayService {
 
     private List<String> orderedProviderNames() {
         List<String> configured = properties.getFallbackOrder();
-        if (configured == null || configured.isEmpty()) {
-            return adapters.keySet().stream().sorted(Comparator.naturalOrder()).toList();
-        }
-        // Defensive copy — do not mutate the list stored inside AiProperties
-        List<String> ordered = new java.util.ArrayList<>(configured);
-        if (!ordered.contains(properties.getDefaultProvider())) {
-            ordered.add(0, properties.getDefaultProvider());
+        List<String> ordered = (configured == null || configured.isEmpty())
+                ? new java.util.ArrayList<>(adapters.keySet().stream().sorted(Comparator.naturalOrder()).toList())
+                : new java.util.ArrayList<>(configured);
+        String defaultProvider = properties.getDefaultProvider();
+        if (defaultProvider != null && !defaultProvider.isBlank()) {
+            ordered.remove(defaultProvider);
+            ordered.add(0, defaultProvider);
         }
         return ordered;
     }

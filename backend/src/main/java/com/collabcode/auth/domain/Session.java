@@ -14,6 +14,7 @@ public class Session {
     @Id
     private UUID id = UUID.randomUUID();
 
+    @Indexed
     @Field("user_id")
     private UUID userId;
 
@@ -22,6 +23,7 @@ public class Session {
     @Field("refresh_token")
     private String refreshToken;
 
+    @Indexed(expireAfter = "0s")
     @Field("expires_at")
     private Instant expiresAt;
 

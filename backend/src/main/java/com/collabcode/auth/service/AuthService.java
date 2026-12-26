@@ -116,6 +116,7 @@ public class AuthService {
         String newRaw = generateRawToken();
         session.rotate(hash(newRaw), Instant.now().plus(
                 securityProperties.getRefreshTokenExpirationDays(), ChronoUnit.DAYS));
+        sessionRepository.save(session);
         setRefreshCookie(response, newRaw);
         User sessionUser = userRepository.findById(session.getUserId())
             .orElseThrow(() -> ApiException.unauthorized("TOKEN_EXPIRED", "Session user not found"));
@@ -186,6 +187,8 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        // Revoke existing refresh sessions after password change
+        sessionRepository.deleteAllByUserId(user.getId());
     }
 
     // ──────────────────────────────────────────────

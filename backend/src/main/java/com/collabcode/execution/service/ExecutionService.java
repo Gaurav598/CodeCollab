@@ -63,7 +63,7 @@ public class ExecutionService {
     }
 
     private RunCodeResponse toResponse(SandboxExecuteResult result) {
-        String stderr = result.stderr();
+        String stderr = nullToEmpty(result.stderr());
         if (result.timedOut()) {
             stderr = stderr.isBlank()
                     ? "Execution timed out"
@@ -74,7 +74,7 @@ public class ExecutionService {
         }
         return new RunCodeResponse(
                 nullToEmpty(result.stdout()),
-                nullToEmpty(stderr),
+                stderr,
                 result.exitCode(),
                 result.executionTimeMs()
         );

@@ -11,24 +11,43 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
   const [connected, setConnected] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'connecting' | 'syncing' | 'live' | 'offline'>('offline');
   
-  const connectionsRef = useRef<Map<string, { doc: Y.Doc, provider: WebsocketProvider, token: string }>>(new Map());
+  const [connectionVersion, setConnectionVersion] = useState(0);
+  const connectionsRef = useRef<Map<string, { doc: Y.Doc, provider: WebsocketProvider, token: string, roomId: string }>>(new Map());
   const user = useAuthStore(state => state.user);
   const [token, setToken] = useState<string | null>(() => getAccessToken());
 
   useEffect(() => subscribeAccessToken(setToken), []);
 
   useEffect(() => {
-    if (!roomId || !token || !user) return;
-
     const currentConnections = connectionsRef.current;
 
-    // Access-token rotation must also rotate WebSocket credentials. Existing
-    // Y.Docs are safely recreated from the server's authoritative CRDT state.
-    for (const [fileId, connection] of currentConnections.entries()) {
-      if (connection.token !== token) {
+    const destroyConnection = (fileId: string, connection: { doc: Y.Doc; provider: WebsocketProvider }) => {
+      connection.provider.disconnect();
+      setTimeout(() => {
         connection.provider.destroy();
         connection.doc.destroy();
-        currentConnections.delete(fileId);
+      }, 50);
+      currentConnections.delete(fileId);
+    };
+
+    if (!roomId || !token || !user) {
+      if (currentConnections.size > 0) {
+        for (const [fileId, connection] of Array.from(currentConnections.entries())) {
+          destroyConnection(fileId, connection);
+        }
+        setConnectionVersion((v) => v + 1);
+      }
+      return;
+    }
+
+    let mutated = false;
+
+    // Access-token rotation or room change must rotate WebSocket credentials.
+    // Existing Y.Docs are safely recreated from the server's authoritative CRDT state.
+    for (const [fileId, connection] of Array.from(currentConnections.entries())) {
+      if (connection.token !== token || connection.roomId !== roomId) {
+        destroyConnection(fileId, connection);
+        mutated = true;
       }
     }
     
@@ -55,30 +74,29 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
           color: userColor
         });
         
-        currentConnections.set(fileId, { doc: ydoc, provider: wsProvider, token });
+        currentConnections.set(fileId, { doc: ydoc, provider: wsProvider, token, roomId });
+        mutated = true;
       }
     });
 
     // Cleanup closed tabs
-    for (const [fileId, connection] of currentConnections.entries()) {
+    for (const [fileId, connection] of Array.from(currentConnections.entries())) {
       if (!openFileIds.includes(fileId)) {
-        connection.provider.disconnect();
-        // Delay destruction to allow MonacoBinding to cleanly unobserve first
-        setTimeout(() => {
-          connection.provider.destroy();
-          connection.doc.destroy();
-        }, 50);
-        currentConnections.delete(fileId);
+        destroyConnection(fileId, connection);
+        mutated = true;
       }
     }
 
+    if (mutated) {
+      setConnectionVersion((v) => v + 1);
+    }
   }, [roomId, openFileIds, token, user]);
 
   // Global cleanup on hook unmount
   useEffect(() => {
     const currentConnections = connectionsRef.current;
     return () => {
-      for (const [fileId, connection] of currentConnections.entries()) {
+      for (const [, connection] of currentConnections.entries()) {
         connection.provider.disconnect();
         setTimeout(() => {
           connection.provider.destroy();
@@ -130,7 +148,7 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
       doc.off('update', handleUpdate);
       if (settleTimer) clearTimeout(settleTimer);
     };
-  }, [activeFileId, openFileIds]); // openFileIds included so it reruns if a new active connection was just created
+  }, [activeFileId, openFileIds, connectionVersion]);
 
   return { doc: activeDoc, provider: activeProvider, connected, syncStatus };
 }

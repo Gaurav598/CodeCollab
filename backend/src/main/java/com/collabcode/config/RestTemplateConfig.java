@@ -11,7 +11,10 @@ public class RestTemplateConfig {
 
     @Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder, AiProperties ai, ExecutionEngineProperties execution) {
-        int readTimeoutMs = Math.max(ai.getTimeoutMs(), execution.getMaxTimeoutMs() + 2000);
+        // Keep per-request read timeout below the total AI gateway budget so fallback
+        // providers still get attempted if the primary provider stalls.
+        int aiPerRequestTimeoutMs = Math.max(3000, Math.min(8000, ai.getTimeoutMs() / 2));
+        int readTimeoutMs = Math.max(aiPerRequestTimeoutMs, execution.getMaxTimeoutMs() + 2000);
         return builder
                 .connectTimeout(Duration.ofSeconds(3))
                 .readTimeout(Duration.ofMillis(readTimeoutMs))

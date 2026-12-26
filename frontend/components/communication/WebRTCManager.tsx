@@ -106,7 +106,7 @@ function VideoTile({
     const [isRemoteVideoOff, setIsRemoteVideoOff] = React.useState(false);
 
     useEffect(() => {
-        if (videoRef.current && stream) {
+        if (videoRef.current) {
             videoRef.current.srcObject = stream;
         }
 
@@ -160,7 +160,7 @@ function VideoTile({
                 autoPlay
                 playsInline
                 muted={muted}
-                className={`w-full h-full object-cover bg-background scale-x-[-1] ${showDummy ? 'opacity-0' : 'opacity-100'}`}
+                className={`w-full h-full object-cover bg-background ${isLocal ? 'scale-x-[-1]' : ''} ${showDummy ? 'opacity-0' : 'opacity-100'}`}
             />
             {onPin && (
                 <div className="absolute top-2 right-2 z-20">
@@ -218,6 +218,7 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
         stopScreenShare,
     } = useWebRTCStore();
 
+    const peerConnections = useWebRTCStore(state => state.peerConnections);
     const currentUser = useAuthStore(state => state.user);
     const roomMembers = useWorkspaceStore(state => state.roomMembers);
     const [warningMessage, setWarningMessage] = React.useState<string | null>(null);
@@ -253,9 +254,9 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
         };
     }, [setLocalStream]);
 
-    // Broadcast local media state whenever it changes
+    // Broadcast local media state whenever it changes (editors/owners only)
     useEffect(() => {
-        if (!currentUser?.id) return;
+        if (!currentUser?.id || !canUseMedia(userRole || 'editor')) return;
         stompService.publish('/app/video.presence', {
             roomId,
             type: 'MEDIA_STATE',
@@ -263,28 +264,49 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
             isVideoMuted,
             isAudioMuted
         });
-    }, [isVideoMuted, isAudioMuted, roomId, currentUser?.id]);
+    }, [isVideoMuted, isAudioMuted, roomId, currentUser?.id, userRole]);
 
     // Handle instant role downgrade to viewer
     useEffect(() => {
         if (!canUseMedia(userRole || 'editor')) {
-            if (!isAudioMuted) toggleAudio();
-            if (!isVideoMuted) toggleVideo();
-            if (isScreenSharing) {
-                stopScreenShare();
-                stompService.publish('/app/video.presence', { roomId, type: 'SCREEN_SHARE_STOP' });
+            const state = useWebRTCStore.getState();
+            if (!state.isAudioMuted) void state.toggleAudio();
+            if (!state.isVideoMuted) void state.toggleVideo();
+            if (state.isScreenSharing) {
+                void state.stopScreenShare();
             }
         }
     }, [userRole]);
 
-    // Render video tiles for ALL online users (from Yjs awareness) who have editor/owner permissions
-    // This ensures users who join with camera/mic off still get a tile!
-    const onlineRemoteMediaUsers = (users || []).filter(u => {
-        if (u.id === currentUser?.id) return false;
-        const member = roomMembers.find(m => m.userId === u.id);
-        if (!member) return false;
-        return canUseMedia(member.role);
-    });
+    // Build remote media participants from room-wide WebRTC connections, remote streams,
+    // AND active-file Yjs awareness so tiles never disappear when users view different files.
+    const onlineRemoteMediaUsers = React.useMemo(() => {
+        const byId = new Map<string, { id: string; name: string }>();
+        const memberById = new Map(roomMembers.map(m => [m.userId, m]));
+
+        const considerUser = (userId: string, fallbackName?: string) => {
+            if (!userId || userId === currentUser?.id) return;
+            const member = memberById.get(userId);
+            if (member && !canUseMedia(member.role)) return;
+            if (!byId.has(userId)) {
+                byId.set(userId, {
+                    id: userId,
+                    name: member?.username || fallbackName || `User ${userId.substring(0, 6)}`,
+                });
+            }
+        };
+
+        Object.keys(peerConnections).forEach((id) => considerUser(id));
+        Object.keys(remoteStreams).forEach((id) => considerUser(id));
+        (users || []).forEach((u) => {
+            const member = memberById.get(u.id);
+            if (member && canUseMedia(member.role)) {
+                considerUser(u.id, u.name);
+            }
+        });
+
+        return Array.from(byId.values());
+    }, [peerConnections, remoteStreams, users, roomMembers, currentUser?.id]);
 
     const handleStartScreenShare = async () => {
         if (userRole === 'viewer') {
@@ -337,7 +359,7 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
                             const isAudioOff = !stream || remoteAudioStates[user.id] !== false;
                             return {
                                 id: user.id,
-                                stream: stream || new MediaStream(),
+                                stream: stream ?? null,
                                 muted: remoteAudioStates[user.id] ?? false,
                                 label: displayName,
                                 forceVideoOff: isVideoOff,

@@ -26,9 +26,10 @@ import java.util.Optional;
 public class RoomRoleAspect {
 
     private static final Map<RoomRole, Integer> ROLE_RANK = Map.of(
-            RoomRole.viewer, 2, // Treated as editor
-            RoomRole.editor, 2,
-            RoomRole.owner,  3
+            RoomRole.pending, 0,
+            RoomRole.viewer,  1,
+            RoomRole.editor,  2,
+            RoomRole.owner,   3
     );
 
     private final Optional<RoomMembershipPort> membershipPort;
@@ -40,8 +41,7 @@ public class RoomRoleAspect {
     @Before("@annotation(requireRoomRole)")
     public void checkRole(JoinPoint jp, RequireRoomRole requireRoomRole) {
         if (membershipPort.isEmpty()) {
-            // Room management not yet implemented (Phase 3) — skip check
-            return;
+            throw ApiException.forbidden("RBAC_UNAVAILABLE", "Room membership authorization is not configured");
         }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -58,7 +58,9 @@ public class RoomRoleAspect {
         }
 
         RoomRole required = requireRoomRole.value();
-        if (ROLE_RANK.get(userRole) < ROLE_RANK.get(required)) {
+        int userRank = ROLE_RANK.getOrDefault(userRole, -1);
+        int requiredRank = ROLE_RANK.getOrDefault(required, Integer.MAX_VALUE);
+        if (userRank < requiredRank) {
             throw ApiException.forbidden("INSUFFICIENT_ROLE",
                     "Requires " + required.name() + " role; you are " + userRole.name());
         }

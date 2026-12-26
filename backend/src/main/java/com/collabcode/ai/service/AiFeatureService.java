@@ -38,13 +38,15 @@ public class AiFeatureService {
     }
 
     public AutocompleteResponse autocomplete(AiRequest request, UUID userId) {
-        AiGatewayResult result = run(AiFeature.AUTOCOMPLETE, request, userId);
+        RunResult runResult = run(AiFeature.AUTOCOMPLETE, request, userId);
+        AiGatewayResult result = runResult.result();
         return new AutocompleteResponse(List.of(result.text()), result.provider(), result.fallback(), result.latencyMs());
     }
 
     public AiResponse runFeature(AiFeature feature, AiRequest request, UUID userId) {
-        AiGatewayResult result = run(feature, request, userId);
-        var context = contextService.load(request, userId, feature);
+        RunResult runResult = run(feature, request, userId);
+        AiGatewayResult result = runResult.result();
+        AiContextService.ContextEnvelope context = runResult.context();
         String text = result.text();
         return switch (feature) {
             case BUG_DETECTION -> base(feature, result, context).findings(parseFindings(text)).content(text).build();
@@ -61,7 +63,7 @@ public class AiFeatureService {
         };
     }
 
-    private AiGatewayResult run(AiFeature feature, AiRequest request, UUID userId) {
+    private RunResult run(AiFeature feature, AiRequest request, UUID userId) {
         rateLimiter.checkLimit(userId, feature);
         var context = contextService.load(request, userId, feature);
         AiGatewayRequest gatewayRequest = new AiGatewayRequest(
@@ -74,8 +76,10 @@ public class AiFeatureService {
                 context.contextFiles(),
                 sanitizeConversation(request.conversation(), context)
         );
-        return gatewayService.generate(gatewayRequest);
+        return new RunResult(gatewayService.generate(gatewayRequest), context);
     }
+
+    private record RunResult(AiGatewayResult result, AiContextService.ContextEnvelope context) {}
 
     private List<AiMessage> sanitizeConversation(List<AiMessage> conversation,
                                                  AiContextService.ContextEnvelope context) {

@@ -45,21 +45,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtAuthFilter jwtAuthFilter() {
-        return new JwtAuthFilter(jwtTokenProvider, userDetailsService);
-    }
-
-    @Bean
-    public com.collabcode.internal.security.ServiceJwtFilter serviceJwtFilter(SecurityProperties properties) {
-        return new com.collabcode.internal.security.ServiceJwtFilter(properties);
-    }
-
-    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties properties) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // IF_REQUIRED allows OAuth2 authorization request state across redirects while
+            // keeping JWT API endpoints stateless (they never create HTTP sessions).
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
@@ -77,16 +69,16 @@ public class SecurityConfig {
                     "/actuator/**",
                     "/ws/**"
                 ).permitAll()
-                .requestMatchers("/internal/**").authenticated()
+                .requestMatchers("/internal/**").hasRole("SERVICE")
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
                 .redirectionEndpoint(ep -> ep.baseUri("/auth/{registrationId}/callback"))
                 .successHandler(oAuth2SuccessHandler)
             )
-            .addFilterBefore(serviceJwtFilter(properties), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new com.collabcode.internal.security.ServiceJwtFilter(properties), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new CookieCsrfFilter(allowedOrigins, frontendUrl), UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(jwtAuthFilter(), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userDetailsService), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

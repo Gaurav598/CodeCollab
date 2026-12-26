@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { IMessage } from '@stomp/stompjs';
 import { stompService } from '@/services/stompClient';
 import { apiFetch } from '@/services/authService';
 import { useAuthStore } from './authStore';
@@ -11,6 +12,19 @@ export interface ChatMessage {
     createdAt: string;
     deleted?: boolean;
 }
+
+function generateMessageId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+    });
+}
+
+const roomHandlers = new Map<string, { onChat: (msg: IMessage) => void; onDelete: (msg: IMessage) => void }>();
 
 interface ChatState {
     messagesByRoom: Record<string, ChatMessage[]>;
@@ -34,7 +48,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     addMessage: (roomId, message) => {
         set((state) => {
             const roomMessages = state.messagesByRoom[roomId] || [];
-            if (roomMessages.some((m) => m.id === message.id)) return state; // Deduplicate
+            if (roomMessages.some((m) => m.id === message.id)) return state;
             return {
                 messagesByRoom: {
                     ...state.messagesByRoom,
@@ -45,18 +59,28 @@ export const useChatStore = create<ChatState>((set, get) => ({
     },
 
     setMessages: (roomId, messages) => {
-        set((state) => ({
-            messagesByRoom: {
-                ...state.messagesByRoom,
-                [roomId]: [...messages], // in-memory messages are already in order (oldest first)
-            },
-        }));
+        set((state) => {
+            const existing = state.messagesByRoom[roomId] || [];
+            const merged = new Map<string, ChatMessage>();
+            messages.forEach((m) => merged.set(m.id, m));
+            existing.forEach((m) => {
+                if (!merged.has(m.id)) merged.set(m.id, m);
+            });
+            const sorted = Array.from(merged.values()).sort(
+                (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+            );
+            return {
+                messagesByRoom: {
+                    ...state.messagesByRoom,
+                    [roomId]: sorted,
+                },
+            };
+        });
     },
 
     fetchHistory: async (roomId) => {
         try {
             const data = await apiFetch<ChatMessage[] | { content: ChatMessage[] }>(`/chat/${roomId}/history`);
-            // Handle both List (new ephemeral) and Page (legacy) responses
             const messages = Array.isArray(data) ? data : (data as any)?.content ?? [];
             get().setMessages(roomId, messages);
         } catch (error) {
@@ -65,10 +89,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     },
 
     sendMessage: (roomId, messageText) => {
-        const id = crypto.randomUUID();
+        const id = generateMessageId();
         const currentUser = useAuthStore.getState().user;
         
-        // Optimistic UI Update
         if (currentUser) {
             get().addMessage(roomId, {
                 id,
@@ -91,33 +114,50 @@ export const useChatStore = create<ChatState>((set, get) => ({
     },
 
     subscribeToRoom: (roomId) => {
+        if (roomHandlers.has(roomId)) {
+            return;
+        }
         stompService.joinRoom(roomId);
-        
-        stompService.subscribe(`/topic/room.${roomId}.chat`, (stompMessage) => {
-            const chatMsg = JSON.parse(stompMessage.body) as ChatMessage;
-            get().addMessage(roomId, chatMsg);
-        });
 
-        stompService.subscribe(`/topic/room.${roomId}.chat.delete`, (stompMessage) => {
-            const deletedMsg = JSON.parse(stompMessage.body) as ChatMessage;
-            set((state) => {
-                const roomMessages = state.messagesByRoom[roomId] || [];
-                return {
-                    messagesByRoom: {
-                        ...state.messagesByRoom,
-                        [roomId]: roomMessages.map(m => m.id === deletedMsg.id ? deletedMsg : m)
-                    }
-                };
-            });
-        });
+        const onChat = (stompMessage: IMessage) => {
+            try {
+                const chatMsg = JSON.parse(stompMessage.body) as ChatMessage;
+                get().addMessage(roomId, chatMsg);
+            } catch {
+                // Ignore malformed chat frame
+            }
+        };
+
+        const onDelete = (stompMessage: IMessage) => {
+            try {
+                const deletedMsg = JSON.parse(stompMessage.body) as ChatMessage;
+                set((state) => {
+                    const roomMessages = state.messagesByRoom[roomId] || [];
+                    return {
+                        messagesByRoom: {
+                            ...state.messagesByRoom,
+                            [roomId]: roomMessages.map(m => m.id === deletedMsg.id ? deletedMsg : m)
+                        }
+                    };
+                });
+            } catch {
+                // Ignore malformed delete frame
+            }
+        };
+
+        roomHandlers.set(roomId, { onChat, onDelete });
+        stompService.subscribe(`/topic/room.${roomId}.chat`, onChat);
+        stompService.subscribe(`/topic/room.${roomId}.chat.delete`, onDelete);
     },
 
     unsubscribeFromRoom: (roomId) => {
         stompService.leaveRoom(roomId);
-        stompService.unsubscribe(`/topic/room.${roomId}.chat`);
-        stompService.unsubscribe(`/topic/room.${roomId}.chat.delete`);
-        stompService.unsubscribe(`/topic/room.${roomId}.presence`);
-        // Clear ephemeral messages locally on leave
+        const handlers = roomHandlers.get(roomId);
+        if (handlers) {
+            stompService.unsubscribe(`/topic/room.${roomId}.chat`, handlers.onChat);
+            stompService.unsubscribe(`/topic/room.${roomId}.chat.delete`, handlers.onDelete);
+            roomHandlers.delete(roomId);
+        }
         set((state) => {
             const next = { ...state.messagesByRoom };
             delete next[roomId];

@@ -60,11 +60,17 @@ export function Sidebar({
     try {
       const data = await getRoomFiles(roomCode);
       setFiles(data);
-      const validIds = new Set(data.map(file => file.id));
+      const filesById = new Map(data.map(file => [file.id, file]));
       const workspace = useWorkspaceStore.getState();
-      workspace.openTabs
-        .filter(tab => !validIds.has(tab.id))
-        .forEach(tab => workspace.closeTab(tab.id));
+      workspace.openTabs.forEach(tab => {
+        const latest = filesById.get(tab.id);
+        if (!latest) {
+          workspace.closeTab(tab.id);
+        } else {
+          if (latest.path !== tab.path) workspace.updateTabPath(tab.id, latest.path);
+          if (latest.language !== tab.language) workspace.updateTabLanguage(tab.id, latest.language);
+        }
+      });
       onFilesLoaded?.(data);
     } catch (err) {
       console.error("[Sidebar] fetchFiles error:", err);

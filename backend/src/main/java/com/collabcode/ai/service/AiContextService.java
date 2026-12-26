@@ -56,18 +56,20 @@ public class AiContextService {
 
         Map<UUID, AiContextFile> files = new LinkedHashMap<>();
         if (activeFile != null) {
-            files.put(activeFile.getId(), toContextFile(activeFile, request.safeCode()));
+            String activeOverride = request.safeCode().isBlank() ? null : request.safeCode();
+            files.put(activeFile.getId(), toContextFile(activeFile, activeOverride));
         }
 
         if (request.contextFileIds() != null) {
             for (UUID fileId : request.contextFileIds()) {
+                if (fileId == null) continue;
                 if (files.size() >= properties.getMaxContextFiles()) break;
                 FileEntry file = fileRepository.findById(fileId)
                         .orElseThrow(() -> ApiException.notFound("FILE_NOT_FOUND", "Context file not found"));
                 if (roomId != null && !roomId.equals(file.getRoomId())) {
                     throw ApiException.forbidden("FILE_ROOM_MISMATCH", "Context file does not belong to the requested room");
                 }
-                requireAccess(file.getRoomId(), userId, AiFeature.CHAT);
+                requireAccess(file.getRoomId(), userId, feature);
                 files.putIfAbsent(file.getId(), toContextFile(file, null));
             }
         }

@@ -28,14 +28,19 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
         };
 
         const handleSignal = async (msg: import('@stomp/stompjs').IMessage) => {
-            const data = JSON.parse(msg.body);
+            let data: any;
+            try {
+                data = JSON.parse(msg.body);
+            } catch {
+                return;
+            }
             const { type, payload, roomId: msgRoomId } = data;
             const senderId = data.senderId || data.userId; 
 
             if (msgRoomId !== roomId) return;
 
             try {
-                let pc = useWebRTCStore.getState().peerConnections[senderId];
+                let pc: RTCPeerConnection | undefined = useWebRTCStore.getState().peerConnections[senderId];
                 
                 if (!pendingCandidates.current[senderId]) {
                     pendingCandidates.current[senderId] = [];
@@ -45,6 +50,11 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
                 }
 
                 if (type === 'OFFER') {
+                    if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.signalingState === 'closed')) {
+                        useWebRTCStore.getState().removePeerConnection(senderId);
+                        useWebRTCStore.getState().removeRemoteStream(senderId);
+                        pc = undefined;
+                    }
                     if (!pc) {
                         pc = useWebRTCStore.getState().createPeerConnection(senderId, false, roomId);
                     }
@@ -116,7 +126,12 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
         stompService.subscribe(`/user/queue/webrtc.signal`, handleSignal);
 
         const handleVideoPresence = (msg: import('@stomp/stompjs').IMessage) => {
-            const data = JSON.parse(msg.body);
+            let data: any;
+            try {
+                data = JSON.parse(msg.body);
+            } catch {
+                return;
+            }
             const { userId, type } = data;
 
             if (userId === currentUser?.id) return;
@@ -129,7 +144,7 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
             } else if (type === 'SCREEN_SHARE_STOP') {
                 useWebRTCStore.getState().setRemoteScreenShare(userId, false);
             } else if (type === 'JOINED') {
-                // Tell the new user our current mute state immediately
+                // Tell the new/reloaded user our current mute state immediately
                 stompService.publish('/app/video.presence', {
                     roomId,
                     type: 'MEDIA_STATE', 
@@ -137,21 +152,33 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
                     isVideoMuted: useWebRTCStore.getState().isVideoMuted,
                     isAudioMuted: useWebRTCStore.getState().isAudioMuted
                 });
-                // Also tell them if we are screen sharing
                 if (useWebRTCStore.getState().isScreenSharing) {
                     stompService.publish('/app/video.presence', { roomId, type: 'SCREEN_SHARE_START' });
                 }
+
+                // Peer started a fresh session — replace any stale peer connection
+                const existingPc = useWebRTCStore.getState().peerConnections[userId];
+                if (existingPc) {
+                    useWebRTCStore.getState().removePeerConnection(userId);
+                    useWebRTCStore.getState().removeRemoteStream(userId);
+                    delete pendingCandidates.current[userId];
+                    delete seenCandidates.current[userId];
+                    delete remoteIceUfrags.current[userId];
+                }
                 
                 if (currentUser!.id > userId) {
-                    if (!useWebRTCStore.getState().peerConnections[userId]) {
-                        useWebRTCStore.getState().createPeerConnection(userId, true, roomId);
-                    }
+                    useWebRTCStore.getState().createPeerConnection(userId, true, roomId);
                 } else {
                     stompService.publish('/app/video.presence', { roomId, type: 'PRESENT' });
                 }
             } else if (type === 'PRESENT') {
                 if (currentUser!.id > userId) {
-                    if (!useWebRTCStore.getState().peerConnections[userId]) {
+                    const existingPc = useWebRTCStore.getState().peerConnections[userId];
+                    if (!existingPc || existingPc.connectionState === 'failed' || existingPc.connectionState === 'closed') {
+                        if (existingPc) {
+                            useWebRTCStore.getState().removePeerConnection(userId);
+                            useWebRTCStore.getState().removeRemoteStream(userId);
+                        }
                         useWebRTCStore.getState().createPeerConnection(userId, true, roomId);
                     }
                 }
@@ -168,15 +195,24 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
 
         const announcePresence = () => {
             const state = useWebRTCStore.getState();
-            Object.keys(state.peerConnections).forEach(userId => {
-                state.removePeerConnection(userId);
-                state.removeRemoteStream(userId);
-                state.setRemoteScreenShare(userId, false);
+            let hasHealthyConnections = false;
+            Object.entries(state.peerConnections).forEach(([userId, pc]) => {
+                if (pc.connectionState === 'connected' || pc.connectionState === 'connecting') {
+                    hasHealthyConnections = true;
+                } else {
+                    state.removePeerConnection(userId);
+                    state.removeRemoteStream(userId);
+                    state.setRemoteScreenShare(userId, false);
+                    delete pendingCandidates.current[userId];
+                    delete seenCandidates.current[userId];
+                    delete remoteIceUfrags.current[userId];
+                }
             });
-            pendingCandidates.current = {};
-            seenCandidates.current = {};
-            remoteIceUfrags.current = {};
-            stompService.publish('/app/video.presence', { roomId, type: 'JOINED' });
+            // On routine STOMP token refresh, announce PRESENT rather than tearing down active WebRTC calls
+            stompService.publish('/app/video.presence', {
+                roomId,
+                type: hasHealthyConnections ? 'PRESENT' : 'JOINED',
+            });
         };
         const unsubscribeConnected = stompService.onConnected(announcePresence);
 
@@ -186,10 +222,11 @@ export function WebRTCConnectionHandler({ roomId, userRole = 'editor' }: { roomI
             stompService.unsubscribe(`/user/queue/webrtc.signal`, handleSignal);
             stompService.unsubscribe(`/topic/room.${roomId}.video.presence`, handleVideoPresence);
 
-            const { peerConnections, removePeerConnection, removeRemoteStream } = useWebRTCStore.getState();
+            const { peerConnections, removePeerConnection, removeRemoteStream, setRemoteScreenShare } = useWebRTCStore.getState();
             Object.keys(peerConnections).forEach(userId => {
                 removePeerConnection(userId);
                 removeRemoteStream(userId);
+                setRemoteScreenShare(userId, false);
             });
             pendingCandidates.current = {};
             seenCandidates.current = {};

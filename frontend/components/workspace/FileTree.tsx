@@ -171,7 +171,7 @@ export function FileTree({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const canEdit = userRole === "owner" || userRole === "editor" || !userRole;
+  const canEdit = userRole === "owner" || userRole === "editor";
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, file: FileEntry | null) => {

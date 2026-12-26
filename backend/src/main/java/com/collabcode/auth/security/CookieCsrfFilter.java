@@ -10,8 +10,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 
 /**
  * Origin validation for endpoints that create, rotate, or revoke the HttpOnly
@@ -22,14 +23,16 @@ public class CookieCsrfFilter extends OncePerRequestFilter {
 
     private static final Set<String> PROTECTED_PATHS = Set.of(
             "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout");
-    private final Set<String> trustedOrigins;
+    private final List<Pattern> trustedOriginPatterns;
 
     public CookieCsrfFilter(String allowedOrigins, String frontendUrl) {
-        this.trustedOrigins = Arrays.stream((allowedOrigins + "," + frontendUrl).split(","))
+        this.trustedOriginPatterns = Arrays.stream((allowedOrigins + "," + frontendUrl).split(","))
                 .map(String::trim)
                 .filter(value -> !value.isBlank())
                 .map(CookieCsrfFilter::normalizeOrigin)
-                .collect(Collectors.toUnmodifiableSet());
+                .distinct()
+                .map(CookieCsrfFilter::compileOriginPattern)
+                .toList();
     }
 
     @Override
@@ -49,7 +52,10 @@ public class CookieCsrfFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        if (!trustedOrigins.contains(normalizeOrigin(origin))) {
+        String normalizedOrigin = normalizeOrigin(origin);
+        boolean trusted = trustedOriginPatterns.stream()
+                .anyMatch(pattern -> pattern.matcher(normalizedOrigin).matches());
+        if (!trusted) {
             response.sendError(HttpStatus.FORBIDDEN.value(), "Untrusted request origin");
             return;
         }
@@ -64,9 +70,23 @@ public class CookieCsrfFilter extends OncePerRequestFilter {
                 : uri;
     }
 
+    private static Pattern compileOriginPattern(String normalizedPattern) {
+        StringBuilder regex = new StringBuilder("^");
+        for (String part : normalizedPattern.split("\\*", -1)) {
+            regex.append(Pattern.quote(part));
+            regex.append("[^/]*");
+        }
+        regex.setLength(regex.length() - "[^/]*".length());
+        regex.append("$");
+        return Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
+    }
+
     private static String normalizeOrigin(String raw) {
         try {
             URI uri = URI.create(raw);
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                return raw.replaceAll("/+$", "").toLowerCase();
+            }
             int port = uri.getPort();
             return uri.getScheme().toLowerCase() + "://" + uri.getHost().toLowerCase()
                     + (port == -1 ? "" : ":" + port);

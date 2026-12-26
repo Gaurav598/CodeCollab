@@ -25,8 +25,8 @@ public class InternalService {
     private final FileRepository fileRepository;
     private final MongoTemplate mongoTemplate;
 
-    private static final int MAX_YJS_STATE_BYTES = 16 * 1024 * 1024;
-    private static final int MAX_TEXT_CONTENT_CHARS = 5 * 1024 * 1024;
+    private static final int MAX_YJS_STATE_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_TEXT_CONTENT_CHARS = 4 * 1024 * 1024;
 
     public InternalService(RoomMemberRepository roomMemberRepository,
                            FileRepository fileRepository,
@@ -106,7 +106,11 @@ public class InternalService {
                 FindAndModifyOptions.options().returnNew(true),
                 FileEntry.class);
         if (saved != null) {
-            return getCollaborationSnapshot(saved.getId());
+            mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(roomId)),
+                    new Update().set("last_active_at", Instant.now()),
+                    "rooms");
+            return toCollaborationSnapshot(saved);
         }
 
         FileEntry current = findFile(fileId);
@@ -116,6 +120,16 @@ public class InternalService {
         throw ApiException.conflict("STALE_DOCUMENT_VERSION", "Document state changed; reload and merge before retrying");
     }
 
+    private Map<String, Object> toCollaborationSnapshot(FileEntry file) {
+        return Map.of(
+                "fileId", file.getId().toString(),
+                "roomId", file.getRoomId().toString(),
+                "state", file.getYjsState() == null ? "" : file.getYjsState(),
+                "version", file.getCollaborationVersion(),
+                "content", file.getContent() == null ? "" : file.getContent()
+        );
+    }
+
     private void validateSnapshot(String state, String content) {
         if (state == null || state.isBlank()) {
             throw ApiException.badRequest("INVALID_YJS_STATE", "Yjs state is required");
@@ -123,13 +137,13 @@ public class InternalService {
         try {
             byte[] decoded = Base64.getDecoder().decode(state);
             if (decoded.length > MAX_YJS_STATE_BYTES) {
-                throw ApiException.badRequest("DOCUMENT_TOO_LARGE", "Yjs state exceeds the 16 MiB limit");
+                throw ApiException.badRequest("DOCUMENT_TOO_LARGE", "Yjs state exceeds the 8 MiB limit");
             }
         } catch (IllegalArgumentException ex) {
             throw ApiException.badRequest("INVALID_YJS_STATE", "Yjs state must be valid Base64");
         }
         if (content != null && content.length() > MAX_TEXT_CONTENT_CHARS) {
-            throw ApiException.badRequest("DOCUMENT_TOO_LARGE", "Text content exceeds the 5 MiB limit");
+            throw ApiException.badRequest("DOCUMENT_TOO_LARGE", "Text content exceeds the 4 MiB limit");
         }
     }
 

@@ -1,6 +1,8 @@
 package com.collabcode.room.domain;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -8,11 +10,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Document(collection = "saved_codes")
+@CompoundIndex(name = "user_room_file_idx", def = "{'user_id': 1, 'room_code': 1, 'file_name': 1}")
 public class SavedCode {
 
     @Id
     private UUID id = UUID.randomUUID();
 
+    @Indexed
     @Field("user_id")
     private UUID userId;
 

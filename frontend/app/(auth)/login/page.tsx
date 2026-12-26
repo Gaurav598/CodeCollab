@@ -110,6 +110,14 @@ export default function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500"
+                >
+                  {error}
+                </div>
+              )}
               <AuthInput
                 id="identifier"
                 label="Email or username"
@@ -119,7 +127,6 @@ export default function LoginPage() {
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
                 placeholder="you@example.com"
-                error={error?.includes("Email") || error?.includes("user") ? error : null}
               />
 
               <PasswordInput
@@ -130,7 +137,6 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Enter your password"
-                error={error?.includes("Password") || error?.includes("failed") ? error : null}
                 showStrength={false} // Only show strength on Register
               />
 

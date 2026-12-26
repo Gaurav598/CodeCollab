@@ -42,8 +42,12 @@ class StompService {
                 // Re-subscribe to user notifications
                 this.client?.subscribe('/user/queue/notifications', (msg) => {
                     import('@/store/notificationStore').then(({ useNotificationStore }) => {
-                        const notif = JSON.parse(msg.body);
-                        useNotificationStore.getState().addNotification(notif);
+                        try {
+                            const notif = JSON.parse(msg.body);
+                            useNotificationStore.getState().addNotification(notif);
+                        } catch {
+                            // Ignore malformed notification frame
+                        }
                     });
                 });
 
@@ -172,12 +176,17 @@ class StompService {
 
     public joinRoom(roomId: string) {
         this.joinedRooms.add(roomId);
-        this.publish('/app/room.join', { roomId });
+        // Only publish immediately when connected; onConnect replays joinedRooms automatically.
+        if (this.client?.connected) {
+            this.publish('/app/room.join', { roomId });
+        }
     }
 
     public leaveRoom(roomId: string) {
         this.joinedRooms.delete(roomId);
-        this.publish('/app/room.leave', { roomId });
+        if (this.client?.connected) {
+            this.publish('/app/room.leave', { roomId });
+        }
     }
 
     public onConnected(listener: () => void): () => void {

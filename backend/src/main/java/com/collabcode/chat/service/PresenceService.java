@@ -40,33 +40,50 @@ public class PresenceService {
         sessionUsers.put(sessionId, user);
         sessionRooms.put(sessionId, roomId);
 
-        Set<String> sessions = roomUserSessions
-                .computeIfAbsent(roomId, ignored -> new ConcurrentHashMap<>())
-                .computeIfAbsent(user.getId(), ignored -> ConcurrentHashMap.newKeySet());
-        boolean firstSession = sessions.isEmpty();
-        sessions.add(sessionId);
-        if (firstSession) broadcastPresence(roomId, user, "JOINED");
+        final boolean[] firstSession = { false };
+        roomUserSessions.compute(roomId, (ignoredRoom, usersInRoom) -> {
+            Map<UUID, Set<String>> map = usersInRoom != null ? usersInRoom : new ConcurrentHashMap<>();
+            Set<String> sessions = map.computeIfAbsent(user.getId(), ignoredUser -> ConcurrentHashMap.newKeySet());
+            synchronized (sessions) {
+                firstSession[0] = sessions.isEmpty();
+                sessions.add(sessionId);
+            }
+            return map;
+        });
+        if (firstSession[0]) broadcastPresence(roomId, user, "JOINED");
     }
 
     public void userLeft(String sessionId) {
+        if (sessionId == null) return;
         CollabUserDetails user = sessionUsers.remove(sessionId);
         UUID roomId = sessionRooms.remove(sessionId);
 
         if (user != null && roomId != null) {
-            Map<UUID, Set<String>> usersInRoom = roomUserSessions.get(roomId);
-            if (usersInRoom != null) {
+            final boolean[] lastUserSession = { false };
+            final boolean[] roomNowEmpty = { false };
+            roomUserSessions.computeIfPresent(roomId, (ignoredRoom, usersInRoom) -> {
                 Set<String> sessions = usersInRoom.get(user.getId());
-                if (sessions != null) sessions.remove(sessionId);
-                boolean lastUserSession = sessions == null || sessions.isEmpty();
-                if (lastUserSession) {
-                    usersInRoom.remove(user.getId());
-                    broadcastPresence(roomId, user, "LEFT");
+                if (sessions != null) {
+                    synchronized (sessions) {
+                        sessions.remove(sessionId);
+                        if (sessions.isEmpty()) {
+                            usersInRoom.remove(user.getId());
+                            lastUserSession[0] = true;
+                        }
+                    }
                 }
                 if (usersInRoom.isEmpty()) {
-                    roomUserSessions.remove(roomId);
-                    // Clear ephemeral chat messages when the last user leaves
-                    chatService.clearRoomMessages(roomId);
+                    roomNowEmpty[0] = true;
+                    return null;
                 }
+                return usersInRoom;
+            });
+            if (lastUserSession[0]) {
+                broadcastPresence(roomId, user, "LEFT");
+            }
+            if (roomNowEmpty[0]) {
+                // Clear ephemeral chat messages when the last user leaves
+                chatService.clearRoomMessages(roomId);
             }
         }
     }
@@ -79,7 +96,7 @@ public class PresenceService {
     private void broadcastPresence(UUID roomId, CollabUserDetails user, String status) {
         Map<String, Object> presenceEvent = Map.of(
             "userId", user.getId().toString(),
-            "username", user.getUsername(),
+            "username", user.getDisplayUsername(),
             "status", status,
             "timestamp", Instant.now().toString()
         );

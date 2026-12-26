@@ -4,7 +4,9 @@ import com.collabcode.auth.security.JwtTokenProvider;
 import com.collabcode.auth.security.UserDetailsServiceImpl;
 import com.collabcode.auth.security.CollabUserDetails;
 import com.collabcode.room.service.RoomAccessService;
+import io.jsonwebtoken.JwtException;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -15,9 +17,11 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
@@ -78,8 +82,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         String bearerToken = authorization.get(0);
                         if (bearerToken.startsWith("Bearer ")) {
                             String jwt = bearerToken.substring(7);
-                            if (jwtTokenProvider.isValid(jwt)) {
-                                java.util.UUID userId = jwtTokenProvider.extractUserId(jwt);
+                            try {
+                                UUID userId = jwtTokenProvider.extractUserId(jwt);
                                 UserDetails userDetails = userDetailsService.loadUserByUsername(userId.toString());
                                 UsernamePasswordAuthenticationToken auth =
                                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -87,6 +91,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                 if (accessor.getSessionId() != null && userDetails instanceof CollabUserDetails user) {
                                     sessionUsers.put(accessor.getSessionId(), user);
                                 }
+                            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
+                                throw new org.springframework.messaging.MessagingException("Valid bearer token required", ex);
                             }
                         }
                     }
@@ -101,7 +107,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 } else if (accessor != null && StompCommand.SEND.equals(accessor.getCommand())) {
                     requireUser(accessor);
                     String destination = accessor.getDestination();
-                    if (destination != null && (destination.startsWith("/topic/") || destination.startsWith("/queue/"))) {
+                    if (destination == null || !destination.startsWith("/app/")) {
                         throw new org.springframework.messaging.MessagingException("Clients must send through /app destinations");
                     }
                 }
@@ -147,6 +153,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             return user;
         }
         return accessor.getSessionId() == null ? null : sessionUsers.get(accessor.getSessionId());
+    }
+
+    @EventListener
+    public void handleSessionDisconnect(SessionDisconnectEvent event) {
+        String sessionId = event.getSessionId();
+        if (sessionId != null) {
+            sessionUsers.remove(sessionId);
+        }
     }
 
     private void authorizeRoomDestination(String destination, CollabUserDetails user) {

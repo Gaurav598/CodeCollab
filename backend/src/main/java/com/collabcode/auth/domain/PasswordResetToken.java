@@ -22,6 +22,7 @@ public class PasswordResetToken {
     @Field("token_hash")
     private String tokenHash;
 
+    @Indexed(expireAfter = "0s")
     @Field("expires_at")
     private Instant expiresAt;
 

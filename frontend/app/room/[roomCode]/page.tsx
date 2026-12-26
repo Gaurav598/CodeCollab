@@ -139,21 +139,20 @@ export default function RoomPage() {
     state.setActiveRoomCode(roomCode);
   }, [roomCode, closeAllTabs]);
 
-  // STOMP Presence and Chat subscription bound to Room lifecycle
+  // STOMP Presence and Chat subscription bound to active membership lifecycle
   useEffect(() => {
-    if (room?.id && membership.status !== "REMOVED") {
+    if (room?.id && membership.status === "ACTIVE" && membership.role !== "pending") {
       const { subscribeToRoom, unsubscribeFromRoom } = useChatStore.getState();
       subscribeToRoom(room.id);
       return () => {
         unsubscribeFromRoom(room.id);
       };
     }
-  }, [room?.id, membership.status]);
+  }, [room?.id, membership.status, membership.role]);
 
-  // STOMP Membership updates subscription
+  // STOMP Membership updates subscription (private queue always; room topic only when ACTIVE)
   useEffect(() => {
     if (!room?.id || !user?.id) return;
-    const dest = `/topic/room.${room.id}.workspace`;
     const callback = (msg: any) => {
       try {
         const body = JSON.parse(msg.body);
@@ -170,7 +169,6 @@ export default function RoomPage() {
               };
             });
           } else if (body.membershipStatus === "REMOVED") {
-            // Another user was removed
             const { removePeerConnection, removeRemoteStream, setRemoteScreenShare } = useWebRTCStore.getState();
             removePeerConnection(body.userId);
             removeRemoteStream(body.userId);
@@ -183,13 +181,19 @@ export default function RoomPage() {
     };
     
     const privateDest = "/user/queue/membership";
-    stompService.subscribe(dest, callback);
+    const roomDest = `/topic/room.${room.id}.workspace`;
+    const isActiveMember = membership.status === "ACTIVE" && membership.role !== "pending";
     stompService.subscribe(privateDest, callback);
+    if (isActiveMember) {
+      stompService.subscribe(roomDest, callback);
+    }
     return () => {
-      stompService.unsubscribe(dest, callback);
       stompService.unsubscribe(privateDest, callback);
+      if (isActiveMember) {
+        stompService.unsubscribe(roomDest, callback);
+      }
     };
-  }, [room?.id, user?.id]);
+  }, [room?.id, user?.id, membership.status, membership.role]);
 
   useEffect(() => {
     if (membership.status === "REMOVED") {
@@ -244,7 +248,7 @@ export default function RoomPage() {
         const initialRole = isOwner ? "owner" : (data.role ?? "editor");
         setMembership(prev => ({ ...prev, role: initialRole }));
       } catch (err: any) {
-        if (err.message === "Waiting for room owner approval" && joinedRoomId) {
+        if ((err?.code === "PENDING_APPROVAL" || err?.message === "Waiting for room owner approval") && joinedRoomId) {
           setRoom({ id: joinedRoomId, roomCode, ownerId: "", name: "Pending Room", createdAt: "", role: "pending" });
           setMembership(prev => ({ ...prev, role: "pending", status: "PENDING" }));
         } else {
@@ -349,7 +353,7 @@ export default function RoomPage() {
   if (userRole === "pending") {
     return <PendingScreen roomId={room.id} userId={user!.id} onApproved={(newRole) => {
       setRoom({ ...room, role: newRole });
-      setMembership(prev => ({ ...prev, role: newRole, status: "ACTIVE", version: Date.now() }));
+      setMembership(prev => ({ ...prev, role: newRole, status: "ACTIVE" }));
     }} />;
   }
 
@@ -439,7 +443,7 @@ export default function RoomPage() {
             )}
           </div>
         </div>
-        <CollabEditor roomId={room.id} userRole={userRole} />
+        <CollabEditor roomId={room.id} roomCode={room.roomCode} userRole={userRole} />
       </div>
       <CommandPalette
         files={files}

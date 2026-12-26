@@ -89,6 +89,12 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     }),
     {
       name: 'workspace-storage',
+      partialize: (state) => ({
+        openTabs: state.openTabs,
+        activeTabId: state.activeTabId,
+        expandedFolders: state.expandedFolders,
+        activeRoomCode: state.activeRoomCode,
+      }),
     }
   )
 );

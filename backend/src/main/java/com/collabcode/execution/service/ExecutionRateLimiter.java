@@ -3,17 +3,23 @@ package com.collabcode.execution.service;
 import com.collabcode.common.exception.ApiException;
 import com.collabcode.config.ExecutionEngineProperties;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.time.Instant;
 
 @Service
 public class ExecutionRateLimiter {
 
     private static final String KEY_PREFIX = "execution:rate:";
+    private static final DefaultRedisScript<Long> FIXED_WINDOW_SCRIPT = new DefaultRedisScript<>(
+            "local c = redis.call('INCR', KEYS[1]); " +
+            "if c == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; " +
+            "return c;",
+            Long.class);
 
     private final StringRedisTemplate redis;
     private final ExecutionEngineProperties properties;
@@ -31,10 +37,7 @@ public class ExecutionRateLimiter {
 
     private void checkRedisLimit(String key, int limit) {
         try {
-            Long count = redis.opsForValue().increment(key);
-            if (count != null && count == 1L) {
-                redis.expire(key, Duration.ofMinutes(1));
-            }
+            Long count = redis.execute(FIXED_WINDOW_SCRIPT, List.of(key), "60");
             if (count != null && count > limit) {
                 throw new ApiException(
                         org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,

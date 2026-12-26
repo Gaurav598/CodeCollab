@@ -15,7 +15,7 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
   const [loading, setLoading] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
   const [roomUrl, setRoomUrl] = useState("");
-  const { success } = useToastStore();
+  const { success, error: showError } = useToastStore();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -37,16 +37,18 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
         if (body.event === "MEMBERSHIP_UPDATED" || body.event === "MEMBER_REMOVED") {
            // We can optimistically update the state or just fetch.
            if (body.event === "MEMBERSHIP_UPDATED" && body.membershipStatus !== "REMOVED") {
+               let shouldRefetch = false;
                setMembers(prev => {
                    const exists = prev.find(m => m.userId === body.userId);
                    if (exists) {
                        return prev.map(m => m.userId === body.userId ? { ...m, role: body.role } : m);
-                   } else {
-                       // New member or pending, fallback to fetch for simplicity (we don't have username in the STOMP payload right now)
-                       fetchMembers();
-                       return prev;
                    }
+                   shouldRefetch = true;
+                   return prev;
                });
+               if (shouldRefetch) {
+                   void fetchMembers();
+               }
            } else if (body.event === "MEMBER_REMOVED" || (body.event === "MEMBERSHIP_UPDATED" && body.membershipStatus === "REMOVED")) {
                setMembers(prev => prev.filter(m => m.userId !== body.userId));
            }
@@ -103,14 +105,22 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string,
     }
   }
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(roomCode);
-    success("Invite code copied");
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(roomCode);
+      success("Invite code copied");
+    } catch {
+      showError("Failed to copy invite code");
+    }
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(roomUrl);
-    success("Room link copied");
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(roomUrl);
+      success("Room link copied");
+    } catch {
+      showError("Failed to copy room link");
+    }
   };
 
   return (

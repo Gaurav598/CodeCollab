@@ -16,6 +16,7 @@ interface WorkspaceRightPanelProps {
   getCode: () => string;
   getSelection: () => string;
   applyPreview: (code: string) => void;
+  hidden?: boolean;
 }
 
 type PanelTab = "chat" | "video";
@@ -24,18 +25,21 @@ export function WorkspaceRightPanel(props: WorkspaceRightPanelProps) {
   const [tab, setTab] = useState<PanelTab>("chat");
 
   return (
-    <div className="hidden h-full w-[300px] min-w-[280px] max-w-[360px] border-l border-border bg-background xl:flex xl:flex-col">
+    <div
+      className={`${props.hidden ? "hidden" : "flex"} h-full w-[300px] min-w-[280px] max-w-[360px] shrink-0 flex-col border-l border-border bg-background`}
+    >
       <div className="grid h-11 grid-cols-2 border-b border-border bg-background">
         <PanelButton active={tab === "chat"} label="Chat" icon={<MessageSquare size={15} />} onClick={() => setTab("chat")} />
         <PanelButton active={tab === "video"} label="Video" icon={<Video size={15} />} onClick={() => setTab("video")} />
       </div>
-      <div className="min-h-0 flex-1">
-        {tab === "chat" && <ChatPanel roomId={props.roomId} userRole={props.userRole} />}
-        {tab === "video" && (
-          <div className="h-full overflow-y-auto p-3 flex flex-col">
-             <WebRTCManager roomId={props.roomId} users={props.users} userRole={props.userRole} />
-          </div>
-        )}
+      <div className="min-h-0 flex-1 relative">
+        <div className={tab === "chat" ? "h-full" : "hidden"}>
+          <ChatPanel roomId={props.roomId} userRole={props.userRole} />
+        </div>
+        {/* Keep WebRTCManager mounted across tab switches so active mic/camera/remote audio stay alive */}
+        <div className={tab === "video" ? "h-full overflow-y-auto p-3 flex flex-col" : "hidden"}>
+          <WebRTCManager roomId={props.roomId} users={props.users} userRole={props.userRole} />
+        </div>
       </div>
     </div>
   );
