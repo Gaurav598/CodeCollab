@@ -54,10 +54,10 @@ export function FeatureExecution() {
     <section
       id="execution"
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative z-10 py-24 sm:py-32"
+      className="relative z-10 py-16 sm:py-20"
       aria-labelledby="execution-heading"
     >
-      <div className="cc-divider mx-auto mb-20 max-w-6xl" />
+      <div className="cc-divider mx-auto mb-14 max-w-6xl" />
 
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="cc-section-hidden mx-auto mb-12 max-w-2xl text-center" data-reveal-delay="1">
@@ -138,17 +138,17 @@ export function FeatureExecution() {
               </span>
             </div>
 
-            <div className="min-h-[170px] p-6 font-mono text-[13px] leading-7">
-              <div className="flex items-center gap-2.5 text-[#d8dbe2]">
-                <span className="font-semibold text-[#3b82f6]">$</span>
+            <div className="h-[196px] overflow-hidden p-6 font-mono text-[13px] leading-7">
+              <div className="flex items-center gap-2.5 overflow-x-auto whitespace-nowrap text-[#d8dbe2]">
+                <span className="shrink-0 font-semibold text-[#3b82f6]">$</span>
                 <span>{lang.cmd}</span>
               </div>
-              <div className="mt-3 space-y-1">
+              <div className="mt-3 h-[108px] space-y-1 overflow-hidden">
                 {lines.slice(0, visibleLines).map((line, idx) => (
                   <div
                     key={`${lang.name}-${idx}`}
                     style={{ animation: "terminal-line-in 0.2s ease both" }}
-                    className={line.startsWith("Completed") ? "pt-1.5 text-[#6ec295]" : "text-[#e2e4e9]"}
+                    className={`truncate ${line.startsWith("Completed") ? "pt-1.5 text-[#6ec295]" : "text-[#e2e4e9]"}`}
                   >
                     {line}
                   </div>

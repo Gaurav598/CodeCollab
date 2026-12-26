@@ -67,13 +67,13 @@ export function FeatureWorkflow() {
     <section
       id="workflow"
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative z-10 py-24 sm:py-32"
+      className="relative z-10 py-16 sm:py-20"
       aria-labelledby="workflow-heading"
     >
-      <div className="cc-divider mx-auto mb-20 max-w-6xl" />
+      <div className="cc-divider mx-auto mb-14 max-w-6xl" />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="cc-section-hidden mb-20 grid items-center gap-12 lg:grid-cols-[0.95fr_1.15fr] lg:gap-12" data-reveal-delay="1">
+        <div className="cc-section-hidden mb-14 grid items-center gap-12 lg:grid-cols-[0.95fr_1.15fr] lg:gap-12" data-reveal-delay="1">
           <div className="max-w-xl">
             <div className="cc-eyebrow mb-5 w-fit">How it works</div>
             <h2
@@ -99,7 +99,7 @@ export function FeatureWorkflow() {
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_410px] xl:gap-14">
-          <div className="cc-section-hidden space-y-2.5" data-reveal-delay="2">
+          <div className="cc-section-hidden flex flex-col gap-2.5 h-[560px] sm:h-[520px] lg:h-[504px] overflow-hidden" data-reveal-delay="2">
             {STEPS.map((step, i) => {
               const isActive = activeStep === i;
               const StepIcon = step.Icon;
@@ -109,10 +109,10 @@ export function FeatureWorkflow() {
                   type="button"
                   onClick={() => setActiveStep(i)}
                   aria-current={isActive ? "step" : undefined}
-                  className={`group relative flex w-full items-start gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300 ${
+                  className={`group relative flex w-full shrink-0 items-start gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-[height,background-color,border-color,box-shadow] duration-300 ease-out ${
                     isActive
-                      ? "cc-glass-card border-primary/45 shadow-[0_14px_40px_-14px_hsl(var(--primary)/0.3)]"
-                      : "border-border/60 bg-card/35 hover:border-border hover:bg-card/65"
+                      ? "cc-glass-card h-[142px] sm:h-[126px] lg:h-[124px] border-primary/45 shadow-[0_14px_40px_-14px_hsl(var(--primary)/0.3)]"
+                      : "h-[84px] border-border/60 bg-card/35 hover:border-border hover:bg-card/65"
                   }`}
                 >
                   {isActive && (
@@ -135,23 +135,17 @@ export function FeatureWorkflow() {
                       <span className={`font-mono text-xs font-bold ${isActive ? "text-primary" : "text-muted-foreground/70"}`}>
                         {step.number}
                       </span>
-                      <span className={`text-base font-semibold ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>
+                      <span className={`truncate text-base font-semibold ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>
                         {step.title}
                       </span>
                     </div>
-                    <AnimatePresence initial={false}>
-                      {isActive && (
-                        <motion.p
-                          initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                          animate={{ opacity: 1, height: "auto", marginTop: 6 }}
-                          exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                          transition={{ duration: 0.25 }}
-                          className="overflow-hidden text-sm leading-relaxed text-muted-foreground"
-                        >
-                          {step.description}
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
+                    <p
+                      className={`mt-1.5 line-clamp-3 sm:line-clamp-2 text-sm leading-relaxed text-muted-foreground transition-opacity duration-200 ${
+                        isActive ? "opacity-100 delay-75" : "pointer-events-none opacity-0"
+                      }`}
+                    >
+                      {step.description}
+                    </p>
                   </div>
                 </button>
               );
@@ -175,21 +169,23 @@ export function FeatureWorkflow() {
                 </div>
 
                 <div className="p-6">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={current.number}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      <p className="text-[15px] leading-relaxed text-muted-foreground">{current.description}</p>
-                      <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 font-mono text-xs font-medium text-foreground">
-                        <span className="h-2 w-2 rounded-full bg-primary" />
-                        {current.detail}
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
+                  <div className="h-[148px] sm:h-[132px] overflow-hidden">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={current.number}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <p className="text-[15px] leading-relaxed text-muted-foreground">{current.description}</p>
+                        <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 font-mono text-xs font-medium text-foreground">
+                          <span className="h-2 w-2 rounded-full bg-primary" />
+                          {current.detail}
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
 
                   <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div

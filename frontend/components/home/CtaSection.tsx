@@ -11,7 +11,7 @@ export function CtaSection() {
     <section
       id="cta"
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative z-10 overflow-hidden py-24 sm:py-32"
+      className="relative z-10 overflow-hidden py-16 sm:py-24"
       aria-labelledby="cta-heading"
     >
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
