@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { RoomMember, getRoomMembers, approveMember, patchMember, removeMember } from "@/services/workspaceService";
-import { Trash2, ChevronRight, Users, Copy, Check, Code2, Link as LinkIcon, ChevronDown } from "lucide-react";
+import { Trash2, ChevronRight, Users, Copy, Check, Code2, Link as LinkIcon } from "lucide-react";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { useModalStore } from "@/store/modalStore";
 import { useToastStore } from "@/store/toastStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
@@ -272,27 +273,23 @@ export function RoomSettings({ roomCode, roomId, userRole }: { roomCode: string;
 
                             {canManage && !isPending ? (
                               <div className="flex shrink-0 items-center gap-1.5">
-                                <div className="relative">
-                                  <select
-                                    value={m.role}
-                                    onChange={(e) => handleUpdateRole(m.userId, e.target.value)}
-                                    aria-label={`Change role for ${m.username}`}
-                                    className="h-7 cursor-pointer appearance-none rounded-md border border-border bg-surface pl-2.5 pr-6 text-xs font-medium capitalize text-foreground outline-none transition hover:border-primary/50 focus:border-primary"
-                                  >
-                                    <option value="editor">Editor</option>
-                                    <option value="viewer">Viewer</option>
-                                  </select>
-                                  <ChevronDown
-                                    size={12}
-                                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
-                                  />
-                                </div>
+                                <SelectMenu
+                                  value={m.role}
+                                  onChange={(role) => void handleUpdateRole(m.userId, role)}
+                                  ariaLabel={`Change role for ${m.username}`}
+                                  align="right"
+                                  menuWidth={128}
+                                  options={[
+                                    { value: "editor", label: "Editor" },
+                                    { value: "viewer", label: "Viewer" },
+                                  ]}
+                                />
                                 <button
                                   type="button"
                                   onClick={() => handleRemove(m.userId, m.username)}
                                   title={`Remove ${m.username}`}
                                   aria-label={`Remove ${m.username}`}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive"
                                 >
                                   <Trash2 size={14} />
                                 </button>

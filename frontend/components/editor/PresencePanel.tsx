@@ -1,5 +1,6 @@
-import React, { useRef, useState, useEffect } from "react";
-import { Users, ChevronDown, Save, Loader2, Download, PanelRight } from "lucide-react";
+import React from "react";
+import { Users, Save, Loader2, Download, PanelRight } from "lucide-react";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { UserAwareness } from "../../hooks/useAwareness";
 import { TabData } from "@/store/workspaceStore";
 
@@ -34,19 +35,6 @@ export function PresencePanel({
   isRightPanelOpen,
   onToggleRightPanel,
 }: PresencePanelProps) {
-  const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowLanguageDropdown(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   const currentLanguage =
     LANGUAGES.find((l) => l.id === activeFile?.language?.toLowerCase()) || {
       id: activeFile?.language || "plaintext",
@@ -72,46 +60,14 @@ export function PresencePanel({
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
       {activeFile && (
-        <div className="relative" ref={dropdownRef}>
-          <button
-            type="button"
-            onClick={() => setShowLanguageDropdown((v) => !v)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition hover:bg-muted"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            <span>{currentLanguage.name}</span>
-            <ChevronDown
-              size={12}
-              className={`text-muted-foreground transition-transform ${showLanguageDropdown ? "rotate-180" : ""}`}
-            />
-          </button>
-
-          {showLanguageDropdown && (
-            <div className="absolute left-0 top-full z-50 mt-1.5 w-40 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-elevated">
-              {LANGUAGES.map((lang) => {
-                const active = activeFile.language?.toLowerCase() === lang.id;
-                return (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition ${
-                      active
-                        ? "bg-primary/10 font-semibold text-primary"
-                        : "text-popover-foreground/80 hover:bg-muted hover:text-foreground"
-                    }`}
-                    onClick={() => {
-                      onLanguageChange?.(lang.id);
-                      setShowLanguageDropdown(false);
-                    }}
-                  >
-                    {lang.name}
-                    {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <SelectMenu
+          value={currentLanguage.id}
+          onChange={(lang) => onLanguageChange?.(lang)}
+          ariaLabel="Select language"
+          menuWidth={156}
+          leadingDotColor="hsl(var(--primary))"
+          options={LANGUAGES.map((l) => ({ value: l.id, label: l.name }))}
+        />
       )}
 
       <div

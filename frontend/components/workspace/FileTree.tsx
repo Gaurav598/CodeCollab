@@ -47,7 +47,7 @@ function ContextMenuPortal({
         onContextMenu={(e) => { e.preventDefault(); onClose(); }}
       />
       <div
-        className="fixed z-[9999] bg-background/95 backdrop-blur-md border border-border/60 shadow-xl rounded-xl p-1 min-w-[180px] text-sm animate-in fade-in zoom-in-95 duration-200"
+        className="fixed z-[9999] bg-popover border border-border shadow-[0_16px_40px_-10px_rgba(0,0,0,0.65)] rounded-xl p-1 min-w-[168px] text-xs"
         style={{ top: adjusted.y, left: adjusted.x }}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
