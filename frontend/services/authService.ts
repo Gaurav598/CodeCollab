@@ -164,3 +164,13 @@ export async function changePassword(currentPassword: string, newPassword: strin
     body: JSON.stringify({ currentPassword, newPassword }),
   });
 }
+
+export async function requestWsTicket(
+  roomId: string,
+  fileId: string
+): Promise<{ ticket: string; expiresInSeconds: number }> {
+  return apiFetch<{ ticket: string; expiresInSeconds: number }>("/auth/ws-ticket", {
+    method: "POST",
+    body: JSON.stringify({ roomId, fileId }),
+  });
+}

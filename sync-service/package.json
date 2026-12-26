@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
-    "test": "npm run build"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "express": "^4.21.1",

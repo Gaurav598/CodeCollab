@@ -96,6 +96,7 @@ export function Sidebar({
           ) : (
             <FileTree
               roomId={roomId}
+              roomCode={roomCode}
               files={files}
               userRole={userRole}
               onFileChange={fetchFiles}

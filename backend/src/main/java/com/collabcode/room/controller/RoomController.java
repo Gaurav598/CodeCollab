@@ -2,6 +2,7 @@ package com.collabcode.room.controller;
 
 import com.collabcode.room.dto.CreateRoomRequest;
 import com.collabcode.room.dto.PatchMemberRequest;
+import com.collabcode.room.service.GitHubSyncService;
 import com.collabcode.room.service.RoomService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,9 +19,11 @@ import java.util.UUID;
 public class RoomController {
 
     private final RoomService roomService;
+    private final GitHubSyncService gitHubSyncService;
 
-    public RoomController(RoomService roomService) {
+    public RoomController(RoomService roomService, GitHubSyncService gitHubSyncService) {
         this.roomService = roomService;
+        this.gitHubSyncService = gitHubSyncService;
     }
 
     /** POST /rooms — body is optional, room code is the identifier */
@@ -118,6 +121,36 @@ public class RoomController {
             @Valid @RequestBody PatchMemberRequest request,
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(roomService.approveMember(roomCode, targetUserId, request.role(), userId(principal)));
+    }
+
+    /** POST /rooms/:roomCode/github/import — import files from a GitHub repo into the room */
+    @PostMapping("/{roomCode}/github/import")
+    public ResponseEntity<Map<String, Object>> importGitHubRepo(
+            @PathVariable String roomCode,
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(gitHubSyncService.importRepository(
+                roomCode,
+                userId(principal),
+                body.get("repoUrl"),
+                body.get("branch"),
+                body.get("subpath"),
+                body.get("token")));
+    }
+
+    /** POST /rooms/:roomCode/github/push — push room files to a GitHub repository */
+    @PostMapping("/{roomCode}/github/push")
+    public ResponseEntity<Map<String, Object>> pushGitHubRepo(
+            @PathVariable String roomCode,
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(gitHubSyncService.pushWorkspace(
+                roomCode,
+                userId(principal),
+                body.get("repoUrl"),
+                body.get("branch"),
+                body.get("commitMessage"),
+                body.get("token")));
     }
 
     private UUID userId(UserDetails principal) {

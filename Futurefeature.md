@@ -18,12 +18,14 @@ This file lists deferred work after the production-collaboration upgrade. Implem
 
 ## Workspace
 
-- ✅ Collapsible/resizable workspace sidebar (`react-resizable-panels`), Command Palette (`⌘K`), portal `SelectMenu`, rounded Monaco overlays, and neutral charcoal + blue theme with `BrandLogo` / `icon.svg` implemented.
+- ✅ Collapsible/resizable workspace sidebar (`react-resizable-panels`), Command Palette (`⌘K`), portal `SelectMenu`, global rounded custom tooltips (`GlobalTooltip`), rounded Monaco overlays, and neutral charcoal + blue theme with `BrandLogo` / `icon.svg` implemented.
 - ✅ WebRTC autoplay reliability fix (muted `<video>` + dedicated `<audio>` with `"Enable audio"` fallback pill) implemented.
+- ✅ **Follow-me / Spotlight mode** (`/app/room.spotlight` + non-intrusive Follow banner) implemented.
+- ✅ **Code History / Time-travel Snapshots** (`file_snapshots` + visual Monaco `DiffEditor` + 1-click CRDT restore) implemented.
+- ✅ **Live AI Inline Diff Preview** (AI panel + `@ai` chat trigger → Split/Inline Monaco diff Accept/Reject) implemented.
+- ✅ **Nested multi-file folder tree + GitHub Import/Push** (`fileTree.ts`, `GitHubSyncService`, `GitHubModal`) implemented.
 - Persist panel sizing and per-file editor view state.
-- Add **Follow-me mode** (sync viewport/cursor/active file to a presenter).
-- Add **Live AI diff preview** (inline apply/reject hunks before modifying code).
-- Add workspace-wide indexed search and interactive GitHub repo import/push/PR workflow.
+- Add workspace-wide indexed search and 1-click guest sandbox demo room.
 - Add explicit durable-save telemetry once the sync protocol exposes it.
 - Expand accessible error/empty/loading states and mobile layout testing.
 
@@ -44,7 +46,8 @@ This file lists deferred work after the production-collaboration upgrade. Implem
 ## Quality and security
 
 - ✅ Email-free access JWTs (`sub`, `username`, `iat`, `exp`) and `Path=/api/v1/auth` refresh-cookie scoping implemented.
-- Issue short-lived, single-use WebSocket tickets so access JWTs no longer appear in `/sync` query strings.
-- Add negative STOMP/Yjs authorization tests, backend JUnit repository integration tests, Vitest coverage, and Playwright two-browser collaboration CI.
+- ✅ 30-second single-use WebSocket upgrade tickets (`/auth/ws-ticket` → `/internal/redeem-ws-ticket`) implemented.
+- ✅ Automated JUnit 5 backend tests, Vitest frontend tests, sync-service unit tests, Playwright 2-browser spec, and CI test gate implemented.
+- Expand negative STOMP/Yjs authorization integration tests and run Playwright E2E against ephemeral Testcontainers in CI.
 - Add dependency/SBOM scanning, SAST, CSP hardening and an external penetration test.
 - Replace the static internal service credential with workload identity or mTLS in a zero-trust deployment.

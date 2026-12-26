@@ -1,5 +1,6 @@
 package com.collabcode.room.controller;
 
+import com.collabcode.auth.service.WsTicketService;
 import com.collabcode.room.service.InternalService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,9 +13,11 @@ import java.util.UUID;
 public class InternalController {
 
     private final InternalService internalService;
+    private final WsTicketService wsTicketService;
 
-    public InternalController(InternalService internalService) {
+    public InternalController(InternalService internalService, WsTicketService wsTicketService) {
         this.internalService = internalService;
+        this.wsTicketService = wsTicketService;
     }
 
     /** GET /internal/validate-membership?roomId=&userId= */
@@ -36,6 +39,22 @@ public class InternalController {
             @RequestParam UUID fileId,
             @RequestParam UUID userId) {
         return ResponseEntity.ok(internalService.validateCollaboration(roomId, fileId, userId));
+    }
+
+    /** POST /internal/redeem-ws-ticket — atomically consumes a single-use /sync upgrade ticket */
+    @PostMapping("/redeem-ws-ticket")
+    public ResponseEntity<Map<String, Object>> redeemWsTicket(@RequestBody Map<String, String> body) {
+        UUID roomId;
+        UUID fileId;
+        try {
+            roomId = UUID.fromString(String.valueOf(body.get("roomId")));
+            fileId = UUID.fromString(String.valueOf(body.get("fileId")));
+        } catch (RuntimeException ex) {
+            throw com.collabcode.common.exception.ApiException.badRequest(
+                    "INVALID_PAYLOAD", "Valid roomId and fileId UUIDs are required");
+        }
+        String ticket = body.get("ticket");
+        return ResponseEntity.ok(wsTicketService.redeemTicket(ticket, roomId, fileId));
     }
 
     /** GET /internal/files/:fileId/collaboration */

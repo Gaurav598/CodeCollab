@@ -6,14 +6,14 @@ This branch includes the production-collaboration upgrade: durable versioned Yjs
 
 ## Capabilities
 
-- Multi-file Monaco workspace with tabs, file tree and collapsible/resizable sidebar.
-- Conflict-free collaborative editing and awareness using Yjs.
+- Multi-file Monaco workspace with collapsible nested folder tree, tabs, **Code History** (visual Split/Inline diff & 1-click CRDT restore), **GitHub Repo Import/Push**, and resizable sidebar.
+- Conflict-free collaborative editing and awareness using Yjs over **30s single-use WebSocket tickets** (`/api/v1/auth/ws-ticket`), plus **Follow-me / Spotlight mode** (`/app/room.spotlight`).
 - MongoDB-backed Yjs snapshots with optimistic versioning and recovery buffering.
 - Owner/editor/viewer room roles, approval flow and active revocation.
-- STOMP chat, participant presence and authenticated WebRTC signaling.
+- STOMP chat (with `@username` mentions and `@ai` inline diff triggers), participant presence and authenticated WebRTC signaling.
 - Peer-to-peer microphone, camera and screen sharing with optional TURN.
-- Neutral charcoal (`#0D0E10`) & crisp blue (`#3B82F6`) theme with full light parity (white + `#2563EB`), custom `BrandLogo` & vector favicon (`icon.svg`), matching `collabcode-dark` / `collabcode-light` Monaco themes with rounded overlays, portal `SelectMenu` dropdown, Command Palette (`⌘K`), and collapsible console (`Ctrl+Enter`).
-- Context-aware AI autocomplete/provider gateway when credentials are configured.
+- Neutral charcoal (`#0D0E10`) & crisp blue (`#3B82F6`) theme with full light parity (white + `#2563EB`), custom `BrandLogo` & vector favicon (`icon.svg`), matching `collabcode-dark` / `collabcode-light` Monaco themes with rounded overlays, portal `SelectMenu` dropdown, global rounded custom tooltips (`GlobalTooltip`), Command Palette (`⌘K`), and collapsible console (`Ctrl+Enter`).
+- Context-aware AI autocomplete + **Live AI Inline Diff Preview** (Monaco `DiffEditor` Accept/Reject) when provider credentials are configured.
 - Bundled local Docker execution service (`execution-service`) with **real-time interactive PTY terminal** (`pty_wrapper.py`, musl `unbuffer.o` for immediate C/C++ prompts, Go stdlib cache warmup) + batch stdin toggle across **7 languages**: C, C++20, Java 21, Python 3, JavaScript (Node 22), TypeScript, and Go — works out of the box on any machine without external API keys.
 - Email/password and optional Google/GitHub OAuth authentication with email-free access JWTs (`sub`, `username`, `iat`, `exp`) and `HttpOnly` refresh cookies scoped to `Path=/api/v1/auth`.
 
@@ -155,13 +155,13 @@ Additional repository scripts exist for Gradle, Vitest and Playwright, but the p
 
 ## Key API and realtime routes
 
-- REST auth: `/api/v1/auth/*`
-- Rooms/files: `/api/v1/rooms/*`, `/api/v1/files/*`
+- REST auth: `/api/v1/auth/*` (including `POST /api/v1/auth/ws-ticket`)
+- Rooms/files: `/api/v1/rooms/*` (including `/github/import`, `/github/push`), `/api/v1/files/*` (including `/{fileId}/snapshots`)
 - AI: `/api/v1/ai/*`
 - Execution (batch): `POST /api/v1/execution/run`
 - Execution (interactive PTY SSE): `POST /api/v1/execution/sessions`, `GET /api/v1/execution/sessions/{id}/events`, `POST /api/v1/execution/sessions/{id}/input`, `DELETE /api/v1/execution/sessions/{id}`
-- STOMP endpoint: `/api/v1/ws`
-- Yjs endpoint: sync-service `/sync?roomId=<uuid>&fileId=<uuid>&token=<access-jwt>`
+- STOMP endpoint: `/api/v1/ws` (includes `/app/room.spotlight`)
+- Yjs endpoint: sync-service `/sync?roomId=<uuid>&fileId=<uuid>&ticket=<single-use-ticket>` (backward-compatible `?token=<access-jwt>` also accepted)
 
 Shared file content is written only through the sync-service snapshot path. Public file PATCH remains available for path/language metadata, but rejects `content` with `COLLABORATIVE_CONTENT_MANAGED_BY_SYNC`.
 

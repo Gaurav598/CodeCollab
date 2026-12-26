@@ -2,6 +2,16 @@
 
 ## Unreleased — `upgrade/production-improvements`
 
+### Flagship collaboration, UX & reliability upgrades
+
+- **Global rounded tooltips (`GlobalTooltip.tsx`):** Replaced all 29+ native OS square HTML `title` boxes across Dashboard, Room, Sidebar, Chat, Video, Console, and Modals with a single theme-matched, viewport-clamped, rounded custom tooltip (`MutationObserver` + `aria-label` preservation + `:focus-visible`).
+- **One-time WebSocket upgrade tickets (`WsTicketService`, `/auth/ws-ticket`, `/internal/redeem-ws-ticket`):** Browser Yjs upgrades now use 30-second single-use tickets (`?ticket=`) stored in Redis (with in-memory fallback), scoped to `(userId, roomId, fileId)` and atomically consumed on handshake (no access JWT in `/sync` query strings; backward-compatible `?token=` retained).
+- **Follow-me / Spotlight mode (`StompController /app/room.spotlight`, `spotlightStore.ts`):** Editors/Owners can toggle Spotlight to broadcast their active file and cursor line over STOMP; teammates see a slim non-intrusive banner and can 1-click Follow/Unfollow (switching tabs & revealing the presenter's line in Monaco).
+- **Code History & Time-Travel Diff Restore (`FileSnapshotService`, `CodeHistoryModal.tsx`):** Automatic periodic snapshots + manual labeled checkpoints stored in MongoDB (`file_snapshots`, capped to 30 per file), visual Split/Inline Monaco `DiffEditor`, and 1-click CRDT restore synced to all collaborators.
+- **Live AI Inline Diff Preview (`AiAssistantPanel.tsx`, `AiDiffModal.tsx`, `@ai` in Chat):** Added an **AI** tab in the workspace right panel + `@ai <prompt>` command in Room Chat that opens a Split/Inline Monaco `DiffEditor` with Accept (Yjs CRDT sync) & Reject controls.
+- **Nested multi-file folder tree & GitHub Import/Push (`fileTree.ts`, `FileTree.tsx`, `GitHubSyncService.java`, `GitHubModal.tsx`):** Collapsible nested folder hierarchy with folder context menus (`New File Here`, `New Subfolder`, `Delete Folder`) + SSRF-safe bounded GitHub repo import (up to 25 code files ≤100 KB) and one-time PAT workspace push.
+- **Automated tests & CI gate:** Added JUnit 5 + Mockito backend tests (`8` tests across JWT, WS tickets, snapshots, GitHub SSRF), Vitest frontend tests (`6` tests across `buildFileTree`, `spotlightStore`, `GlobalTooltip`), sync-service `node:test` auth tests (`3` tests), Playwright 2-browser collaboration spec (`frontend/e2e/collab.spec.ts`), and wired `npm test` into `.github/workflows/ci.yml`.
+
 This entry covers the production-collaboration upgrade, dependency modernization, full UI/UX redesign, bundled local compiler service, bug fixes, and cleanup on `upgrade/production-improvements` (branched from `main`).
 
 ### Recovered and completed from the interrupted implementation

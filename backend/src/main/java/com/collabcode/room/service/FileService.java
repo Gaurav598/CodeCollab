@@ -14,13 +14,16 @@ import java.util.*;
 public class FileService {
 
     private final FileRepository fileRepository;
+    private final FileSnapshotRepository fileSnapshotRepository;
     private final RoomAccessService roomAccessService;
     private final SimpMessagingTemplate messagingTemplate;
 
     public FileService(FileRepository fileRepository,
+                       FileSnapshotRepository fileSnapshotRepository,
                        RoomAccessService roomAccessService,
                        SimpMessagingTemplate messagingTemplate) {
         this.fileRepository = fileRepository;
+        this.fileSnapshotRepository = fileSnapshotRepository;
         this.roomAccessService = roomAccessService;
         this.messagingTemplate = messagingTemplate;
     }
@@ -95,6 +98,7 @@ public class FileService {
         FileEntry file = findFile(fileId);
         UUID roomId = file.getRoomId();
         roomAccessService.requireEditor(roomId, userId);
+        fileSnapshotRepository.deleteAllByFileId(fileId);
         fileRepository.delete(file);
         broadcastWorkspaceChange(roomId);
     }
