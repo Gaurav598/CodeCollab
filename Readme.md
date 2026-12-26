@@ -1,6 +1,6 @@
-# 🚀 CodeCollab – AI-Powered Developer Collaboration Platform
+# 🚀 CollabCode – AI-Powered Developer Collaboration Platform
 
-CodeCollab is a browser-based collaborative development workspace built with Next.js, Monaco, Yjs, Spring Boot, MongoDB, Redis, STOMP and WebRTC.
+CollabCode is a browser-based collaborative development workspace built with Next.js, Monaco, Yjs, Spring Boot, MongoDB, Redis, STOMP and WebRTC.
 
 This branch includes the production-collaboration upgrade: durable versioned Yjs snapshots, file-level authorization, authenticated realtime channels, reconnect-safe collaboration, semantic WebRTC media handling, a resizable workspace, bounded AI fallback and remote-execution controls.
 

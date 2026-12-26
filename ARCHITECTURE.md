@@ -1,4 +1,4 @@
-# CodeCollab Architecture
+# CollabCode Architecture
 
 This document describes the implementation on `upgrade/production-improvements`. It is an operational description, not a target-state diagram.
 

@@ -1,4 +1,4 @@
-name: CodeCollab CI Verification
+name: CollabCode CI Verification
 
 on:
   push:

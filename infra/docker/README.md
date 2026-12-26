@@ -1,6 +1,6 @@
 # Docker Infrastructure
 
-The root `docker-compose.yml` starts the full CodeCollab stack (6 services with `--profile local-db`):
+The root `docker-compose.yml` starts the full CollabCode stack (6 services with `--profile local-db`):
 
 - Next.js frontend (`http://localhost:3000`)
 - Spring Boot backend (`http://localhost:8080/api/v1`)

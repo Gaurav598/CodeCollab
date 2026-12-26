@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./home.css";
 import { SessionBootstrap } from "@/components/auth/SessionBootstrap";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { GlobalModals } from "@/components/ui/GlobalModals";
@@ -20,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CodeCollab — Real-time Collaborative IDE",
+  title: "CollabCode — Real-time Collaborative IDE",
   description:
-    "Write, execute, and review code together in real time with CRDT sync, sandboxed multi-language execution, AI assistance, and WebRTC video calls.",
+    "Write, execute, and review code together in real time with CRDT sync, local 7-language execution, AI assistance, and WebRTC video calls.",
 };
 
 export default function RootLayout({

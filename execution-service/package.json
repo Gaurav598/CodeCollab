@@ -1,5 +1,5 @@
 {
-  "name": "@codecollab/execution-service",
+  "name": "@collabcode/execution-service",
   "version": "0.1.0",
   "private": true,
   "type": "module",

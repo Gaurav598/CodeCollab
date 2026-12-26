@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Code2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { requestPasswordReset } from "@/services/authService";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { AuthButton } from "@/components/auth/AuthButton";
@@ -43,16 +44,13 @@ export default function ForgotPasswordPage() {
         <AuthVisual />
       </div>
 
-      <div className="flex w-full items-center justify-center p-6 sm:p-12 lg:w-1/2">
-        <div className="w-full max-w-sm">
-          <Link href="/" className="mb-8 inline-flex items-center gap-2 lg:hidden">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-              <Code2 size={14} />
-            </span>
-            <span className="text-sm font-semibold">CodeCollab</span>
+      <div className="relative flex w-full items-center justify-center overflow-hidden p-6 sm:p-12 lg:w-1/2">
+        <div className="cc-glass-card w-full max-w-md rounded-3xl p-7 sm:p-9">
+          <Link href="/" className="mb-6 inline-flex lg:hidden">
+            <BrandLogo size="sm" />
           </Link>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Forgot password</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Forgot password</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             Enter your email address and we will send a password reset link if an account exists.
           </p>

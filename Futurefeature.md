@@ -1,4 +1,4 @@
-# CodeCollab Remaining Work
+# CollabCode Remaining Work
 
 This file lists deferred work after the production-collaboration upgrade. Implemented behavior is documented in `ARCHITECTURE.md` and `CHANGELOG.md`.
 

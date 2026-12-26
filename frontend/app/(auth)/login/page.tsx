@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { serviceConfig } from "@/services/config";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { AuthVisual } from "@/components/auth/AuthVisual";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { PasswordInput } from "@/components/auth/PasswordInput";
@@ -65,8 +66,8 @@ export default function LoginPage() {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative overflow-hidden">
         {/* Mobile Background Glow */}
         <div className="absolute inset-0 lg:hidden pointer-events-none">
-          <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-primary/10 blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[100px]" />
+          <div className="cc-aurora-a absolute -top-16 left-[10%] h-[420px] w-[420px] rounded-full bg-primary/25 blur-[110px]" />
+          <div className="cc-aurora-b absolute bottom-0 right-[10%] h-[420px] w-[420px] rounded-full bg-accent/25 blur-[110px]" />
         </div>
 
         <motion.div 
@@ -75,15 +76,13 @@ export default function LoginPage() {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-md relative z-10"
         >
-          {/* Refined Card */}
-          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-elevated">
-            <div className="mb-6 text-center">
-              <Link href="/" className="inline-block transition hover:opacity-80">
-                <span className="text-lg font-semibold tracking-tight text-primary">
-                  CodeCollab
-                </span>
+          {/* Refined Glass Card */}
+          <div className="cc-glass-card rounded-3xl p-7 sm:p-9">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <Link href="/" className="mb-3 inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <BrandLogo size="md" />
               </Link>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Welcome back
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">

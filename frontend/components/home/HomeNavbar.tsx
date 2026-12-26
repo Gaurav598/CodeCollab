@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Code2, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuthStore } from "@/store/authStore";
 
@@ -11,36 +12,50 @@ export function HomeNavbar() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 28);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header
-      className={`cc-navbar fixed inset-x-0 top-0 z-50 transition-colors duration-200 ${
-        scrolled
-          ? "border-b border-border bg-background/85 backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
-      }`}
-    >
+    <header className="cc-navbar fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
       <nav
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
         aria-label="Main navigation"
+        className={`mx-auto flex max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-300 sm:px-6 ${
+          scrolled
+            ? "h-14 border border-border/80 bg-background/75 shadow-[0_12px_40px_-14px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
+            : "h-16 border border-transparent bg-transparent"
+        }`}
       >
         <Link
           href="/"
-          className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="CodeCollab — home"
+          aria-label="CollabCode — home"
+          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary transition group-hover:border-primary/60 group-hover:bg-primary/15">
-            <Code2 size={16} strokeWidth={2.4} />
-          </span>
-          <span className="text-[16px] font-semibold tracking-tight text-foreground">
-            CodeCollab
-          </span>
+          <BrandLogo size="sm" />
         </Link>
+
+        <div className="hidden items-center gap-1 rounded-full border border-border/60 bg-card/45 px-1.5 py-1 backdrop-blur-xl md:flex">
+          <a
+            href="#workflow"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            Workflow
+          </a>
+          <a
+            href="#execution"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            7 Runtimes
+          </a>
+          <a
+            href="#cta"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            Start Free
+          </a>
+        </div>
 
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
@@ -48,25 +63,25 @@ export function HomeNavbar() {
           {isAuthenticated ? (
             <Link
               href="/dashboard"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="cc-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold sm:text-[13px]"
             >
               Dashboard
-              <ArrowRight size={13} />
+              <ArrowRight size={14} />
             </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-surface px-3.5 text-xs font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card/70 px-4 text-xs font-semibold text-foreground backdrop-blur-md transition hover:border-primary/40 hover:bg-muted sm:text-[13px]"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="cc-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold sm:text-[13px]"
               >
                 Get Started
-                <ArrowRight size={13} />
+                <ArrowRight size={14} />
               </Link>
             </>
           )}

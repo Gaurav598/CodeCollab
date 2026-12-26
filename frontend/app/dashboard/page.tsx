@@ -6,8 +6,9 @@ import { getUserRooms, createRoom, joinRoom, Room } from "@/services/workspaceSe
 import { useAuthStore } from "@/store/authStore";
 import { useAuth } from "@/hooks/useAuth";
 import { AnimatePresence, motion } from "framer-motion";
-import { Code2, Loader2, AlertCircle, Search, FolderOpen } from "lucide-react";
+import { Loader2, AlertCircle, Search, FolderOpen, Cpu, Crown, Layers } from "lucide-react";
 
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { DashboardBackground } from "@/components/dashboard/DashboardBackground";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { RoomCard } from "@/components/dashboard/RoomCard";
@@ -72,6 +73,8 @@ export default function DashboardPage() {
     }
   }
 
+  const ownedCount = useMemo(() => rooms.filter((r) => r.role === "owner").length, [rooms]);
+
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return rooms;
@@ -91,7 +94,7 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="animate-spin text-primary" size={26} />
+        <Loader2 className="animate-spin text-primary" size={28} />
       </div>
     );
   }
@@ -100,18 +103,18 @@ export default function DashboardPage() {
     return (
       <div className="relative flex min-h-screen w-full items-center justify-center bg-background p-6 text-center">
         <DashboardBackground />
-        <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-elevated">
-          <div className="mx-auto mb-5 flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
-            <Code2 size={22} />
+        <div className="cc-glass-card relative z-10 w-full max-w-sm rounded-3xl p-8">
+          <div className="mb-5 flex justify-center">
+            <BrandLogo size="lg" showWordmark={false} />
           </div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">Workspace Access</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Workspace Access</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Sign in to view your collaborative rooms and start coding together.
           </p>
           <button
             type="button"
             onClick={() => router.push("/login")}
-            className="mt-6 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            className="cc-btn-primary mt-6 w-full rounded-xl px-4 py-3 text-sm font-bold"
           >
             Sign in to continue
           </button>
@@ -126,13 +129,45 @@ export default function DashboardPage() {
       <DashboardNav username={user.username} onLogout={handleLogout} />
 
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {/* Welcome banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+              CollabCode Dashboard
+            </p>
+            <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Welcome back, <span className="cc-gradient-text-static">{user.username}</span>
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Layers size={14} className="text-primary" />
+              {rooms.length} {rooms.length === 1 ? "Room" : "Rooms"}
+            </span>
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Crown size={14} className="text-accent" />
+              {ownedCount} Owned
+            </span>
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Cpu size={14} className="text-plasma" />
+              7 Runtimes
+            </span>
+          </div>
+        </motion.div>
+
         <AnimatePresence>
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="mb-6 flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="mb-6 flex items-center gap-2.5 rounded-xl border border-destructive/35 bg-destructive/15 px-4 py-3 text-sm font-medium text-destructive backdrop-blur-md"
               role="alert"
             >
               <AlertCircle size={16} className="shrink-0" />
@@ -141,28 +176,21 @@ export default function DashboardPage() {
           )}
         </AnimatePresence>
 
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_340px] lg:gap-10">
           <section>
-            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                  Workspaces
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {rooms.length === 0
-                    ? "Create a room or join with an invite code."
-                    : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} available`}
-                </p>
-              </div>
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Your Workspaces
+              </h2>
               {rooms.length > 0 && (
-                <div className="relative w-full sm:w-60">
-                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative w-full sm:w-64">
+                  <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filter rooms…"
-                    className="h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-3 text-xs text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/20"
+                    placeholder="Filter rooms or codes…"
+                    className="h-10 w-full rounded-xl border border-border bg-card/70 pl-9 pr-3 text-xs text-foreground backdrop-blur-md outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/25"
                   />
                 </div>
               )}
@@ -171,25 +199,25 @@ export default function DashboardPage() {
             {loadingRooms ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-card" />
+                  <div key={i} className="h-40 animate-pulse rounded-2xl border border-border bg-card/60" />
                 ))}
               </div>
             ) : filteredRooms.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 py-16 text-center">
-                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted-foreground">
-                  <FolderOpen size={20} />
+              <div className="cc-glass-card flex flex-col items-center justify-center rounded-2xl border-dashed py-20 text-center">
+                <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary">
+                  <FolderOpen size={24} />
                 </span>
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="text-base font-bold text-foreground">
                   {search ? "No matching rooms" : "No workspaces yet"}
                 </h3>
-                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
                   {search
                     ? "Try a different room name or invite code."
                     : "Create a new room on the right to start collaborating with your team."}
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {filteredRooms.map((room, idx) => (
                   <RoomCard
                     key={room.id}
@@ -202,7 +230,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <aside className="space-y-4 lg:sticky lg:top-20">
+          <aside className="space-y-5 lg:sticky lg:top-24">
             <CreateRoomCard onCreate={handleCreateRoom} isCreating={creating} />
             <JoinRoomCard
               joinCode={joinCode}

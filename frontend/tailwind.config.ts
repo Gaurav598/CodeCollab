@@ -43,6 +43,7 @@ const config: Config = {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
+        plasma: "hsl(var(--plasma))",
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
         destructive: {

@@ -1,4 +1,4 @@
-/* Scoped design helpers & subtle motion for CodeCollab homepage */
+/* Animated atmosphere, beams, particles & motion helpers for CollabCode */
 
 .cc-page-atmosphere {
   position: fixed;
@@ -8,29 +8,69 @@
   overflow: hidden;
 }
 
+/* ── Aurora drifting mesh orbs ──────────────────────────────── */
+@keyframes aurora-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33%      { transform: translate3d(7vw, 4vh, 0) scale(1.12); }
+  66%      { transform: translate3d(-4vw, 8vh, 0) scale(0.95); }
+}
+
+@keyframes aurora-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  33%      { transform: translate3d(-8vw, -4vh, 0) scale(0.92); }
+  66%      { transform: translate3d(5vw, -7vh, 0) scale(1.1); }
+}
+
+@keyframes aurora-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.96); }
+  50%      { transform: translate3d(4vw, -6vh, 0) scale(1.14); }
+}
+
+@keyframes beam-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes particle-float {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.25; }
+  50%      { transform: translate3d(0, -18px, 0); opacity: 0.85; }
+}
+
+@keyframes packet-travel {
+  0%   { left: -6%; opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+@keyframes scroll-bounce {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50%      { transform: translateY(7px); opacity: 1; }
+}
+
 @keyframes hero-fade-up {
-  from { opacity: 0; transform: translateY(18px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(24px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes hero-fade-right {
-  from { opacity: 0; transform: translateX(24px) scale(0.985); }
+  from { opacity: 0; transform: translateX(32px) scale(0.96); }
   to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 
 @keyframes section-reveal {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(28px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes navbar-enter {
-  from { opacity: 0; transform: translateY(-10px); }
+  from { opacity: 0; transform: translateY(-14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes live-dot {
-  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 hsl(var(--success) / 0.45); }
-  50%      { transform: scale(0.88); opacity: 0.8; box-shadow: 0 0 0 5px hsl(var(--success) / 0); }
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 hsl(var(--success) / 0.55); }
+  50%      { transform: scale(0.88); opacity: 0.85; box-shadow: 0 0 0 7px hsl(var(--success) / 0); }
 }
 
 @keyframes cursor-blink {
@@ -44,52 +84,106 @@
 }
 
 @keyframes terminal-line-in {
-  from { opacity: 0; transform: translateX(-4px); }
+  from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes float-pill {
   0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-4px); }
+  50%      { transform: translateY(-8px); }
 }
 
-.cc-navbar { animation: navbar-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both; }
-.cc-hero-enter { animation: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes float-pill-alt {
+  0%, 100% { transform: translateY(-4px); }
+  50%      { transform: translateY(5px); }
+}
+
+@keyframes subtle-grid-pan {
+  0%   { background-position: 0 0; }
+  100% { background-position: 56px 56px; }
+}
+
+.cc-aurora-a { animation: aurora-drift-a 18s ease-in-out infinite; will-change: transform; }
+.cc-aurora-b { animation: aurora-drift-b 22s ease-in-out infinite; will-change: transform; }
+.cc-aurora-c { animation: aurora-drift-c 15s ease-in-out infinite; will-change: transform; }
+.cc-grid-pan { animation: subtle-grid-pan 28s linear infinite; }
+
+.cc-particle { animation: particle-float 5.5s ease-in-out infinite; }
+.cc-packet { animation: packet-travel 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.cc-scroll-bounce { animation: scroll-bounce 2s ease-in-out infinite; }
+
+.cc-navbar { animation: navbar-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
+.cc-hero-enter { animation: hero-fade-up 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .cc-hero-enter-d1 { animation-delay: 0.05s; }
-.cc-hero-enter-d2 { animation-delay: 0.12s; }
-.cc-hero-enter-d3 { animation-delay: 0.2s; }
-.cc-hero-enter-d4 { animation-delay: 0.28s; }
-.cc-hero-enter-d5 { animation-delay: 0.36s; }
-.cc-mockup-enter { animation: hero-fade-right 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both; }
+.cc-hero-enter-d2 { animation-delay: 0.14s; }
+.cc-hero-enter-d3 { animation-delay: 0.24s; }
+.cc-hero-enter-d4 { animation-delay: 0.34s; }
+.cc-hero-enter-d5 { animation-delay: 0.44s; }
+.cc-mockup-enter { animation: hero-fade-right 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both; }
 
 .cc-section-hidden {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(28px) scale(0.985);
 }
 .cc-section-visible {
-  animation: section-reveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: section-reveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .cc-section-visible-d1 { animation-delay: 0.04s; }
-.cc-section-visible-d2 { animation-delay: 0.1s; }
-.cc-section-visible-d3 { animation-delay: 0.16s; }
-.cc-section-visible-d4 { animation-delay: 0.22s; }
-.cc-section-visible-d5 { animation-delay: 0.28s; }
+.cc-section-visible-d2 { animation-delay: 0.12s; }
+.cc-section-visible-d3 { animation-delay: 0.2s; }
+.cc-section-visible-d4 { animation-delay: 0.28s; }
+.cc-section-visible-d5 { animation-delay: 0.36s; }
 
-.cc-live-dot { animation: live-dot 2.4s ease-in-out infinite; }
-.cc-cursor-blink { animation: cursor-blink 1.1s step-end infinite; }
-.cc-float-pill { animation: float-pill 6s ease-in-out infinite; }
+.cc-live-dot { animation: live-dot 2.2s ease-in-out infinite; }
+.cc-cursor-blink { animation: cursor-blink 1.05s step-end infinite; }
+.cc-float-pill { animation: float-pill 5.5s ease-in-out infinite; }
+.cc-float-pill-alt { animation: float-pill-alt 6.4s ease-in-out infinite; }
 
+/* ── Rotating conic beam border wrapper ─────────────────────── */
+.cc-beam-frame {
+  position: relative;
+  border-radius: 1.5rem;
+  padding: 1.5px;
+  overflow: hidden;
+  background: hsl(var(--border) / 0.5);
+}
+
+.cc-beam-frame::before {
+  content: "";
+  position: absolute;
+  inset: -65%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 210deg,
+    hsl(var(--primary)) 260deg,
+    hsl(var(--plasma)) 295deg,
+    hsl(var(--accent)) 335deg,
+    transparent 360deg
+  );
+  animation: beam-spin 6.5s linear infinite;
+  pointer-events: none;
+}
+
+.cc-beam-inner {
+  position: relative;
+  border-radius: calc(1.5rem - 1.5px);
+  background: hsl(var(--card));
+}
+
+/* ── Glowing eyebrow pill ───────────────────────────────────── */
 .cc-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid hsl(var(--primary) / 0.25);
-  background: hsl(var(--primary) / 0.08);
+  border: 1px solid hsl(var(--primary) / 0.34);
+  background: linear-gradient(120deg, hsl(var(--primary) / 0.14), hsl(var(--accent) / 0.12));
+  box-shadow: 0 0 24px -6px hsl(var(--primary) / 0.35);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: hsl(var(--primary));
 }
@@ -99,20 +193,29 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    hsl(var(--border)) 25%,
-    hsl(var(--border)) 75%,
+    hsl(var(--primary) / 0.38) 32%,
+    hsl(var(--accent) / 0.42) 68%,
     transparent 100%
   );
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cc-aurora-a,
+  .cc-aurora-b,
+  .cc-aurora-c,
+  .cc-grid-pan,
+  .cc-particle,
+  .cc-packet,
+  .cc-scroll-bounce,
   .cc-navbar,
   .cc-hero-enter,
   .cc-mockup-enter,
   .cc-section-visible,
   .cc-live-dot,
   .cc-cursor-blink,
-  .cc-float-pill {
+  .cc-float-pill,
+  .cc-float-pill-alt,
+  .cc-beam-frame::before {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

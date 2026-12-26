@@ -55,6 +55,12 @@ This entry covers the production-collaboration upgrade, dependency modernization
 - Added execution per-user and per-room quotas with outage fallback, bounded timeouts and native/Piston response handling.
 - Kept all code execution remote and return an explicit error when the engine is unconfigured.
 
+### Rebrand, logo & elevated animated UI/UX
+
+- Rebranded **CodeCollab → CollabCode** across UI, metadata, package names, AI system prompt, CI workflow, and docs (matching the existing `com.collabcode` Java package and `collabcode:*` event names).
+- Designed a custom interlocking chevron + central sync diamond logo (`BrandLogo.tsx`) and matching vector favicon (`frontend/app/icon.svg`).
+- Upgraded dark mode (`#05070E` deep obsidian-midnight with Electric Cyan `#0AEBC9`, Vivid Violet `#8B5CFF`, and Sky Plasma `#38B2FF`) and studio light mode with animated drifting aurora orbs, panning architectural grid, floating energy particles, rotating conic beam borders, cursor-tracking spotlight cards, shimmering CTA buttons, Framer Motion `layoutId` transitions, and bolder display typography.
+
 ### UI/UX redesign & cleanup
 
 - Rebuilt the design token system (`--surface`, `--card`, `--popover`, `--secondary`, `--accent`, `--success`, `--warning`, `--destructive`, `--ring`) in Tailwind & CSS with full obsidian-graphite dark and studio light parity (fixing previously undefined utility tokens).

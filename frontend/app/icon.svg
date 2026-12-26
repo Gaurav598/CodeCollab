@@ -1,25 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="theme-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="hsl(172, 80%, 35%)" />
-      <stop offset="50%" stop-color="hsl(172, 80%, 50%)" />
-      <stop offset="100%" stop-color="hsl(172, 80%, 75%)" />
+    <linearGradient id="cc-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1428" />
+      <stop offset="55%" stop-color="#080c18" />
+      <stop offset="100%" stop-color="#110d24" />
     </linearGradient>
+    <linearGradient id="cc-rim" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18f2d0" stop-opacity="0.75" />
+      <stop offset="50%" stop-color="#38b2ff" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#8b5cff" stop-opacity="0.75" />
+    </linearGradient>
+    <linearGradient id="cc-left" x1="12" y1="18" x2="36" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22f5d4" />
+      <stop offset="100%" stop-color="#38b2ff" />
+    </linearGradient>
+    <linearGradient id="cc-right" x1="52" y1="18" x2="28" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#6d4aff" />
+    </linearGradient>
+    <linearGradient id="cc-node" x1="26" y1="26" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5efce8" />
+      <stop offset="100%" stop-color="#9d7bff" />
+    </linearGradient>
+    <radialGradient id="cc-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#18f2d0" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#8b5cff" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#080c18" stop-opacity="0" />
+    </radialGradient>
   </defs>
-  <style>
-    .square-bg {
-      fill: #0b111a; /* Dark cyberpunk/anime aesthetic background */
-      stroke: hsl(172, 72%, 45%); /* Theme primary color */
-      stroke-width: 5;
-    }
-    .icon { 
-      stroke: url(#theme-grad);
-      fill: none; 
-      stroke-width: 12; 
-      stroke-linecap: round; 
-      stroke-linejoin: round;
-    }
-  </style>
-  <rect x="5" y="5" width="90" height="90" rx="20" ry="20" class="square-bg" />
-  <path class="icon" d="M36 32 L16 50 L36 68 M64 32 L84 50 L64 68 M45 76 L55 24" />
+
+  <!-- Squircle container -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#cc-bg)" />
+  <circle cx="32" cy="32" r="24" fill="url(#cc-glow)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#cc-rim)" stroke-width="1.5" />
+
+  <!-- Left interlocking ribbon (<) -->
+  <path
+    d="M27.5 18.5L14.5 32L27.5 45.5"
+    stroke="url(#cc-left)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Right interlocking ribbon (>) -->
+  <path
+    d="M36.5 18.5L49.5 32L36.5 45.5"
+    stroke="url(#cc-right)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Central sync diamond node -->
+  <rect
+    x="26.3"
+    y="26.3"
+    width="11.4"
+    height="11.4"
+    rx="2.6"
+    transform="rotate(45 32 32)"
+    fill="url(#cc-node)"
+  />
+  <circle cx="32" cy="32" r="2.2" fill="#080c18" />
 </svg>

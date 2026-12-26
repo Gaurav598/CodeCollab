@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "@/store/workspaceStore";
 import { Settings } from "lucide-react";
 import { stompService } from "@/services/stompClient";
 import { RoomSettings } from "./RoomSettings";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function Sidebar({
   roomCode,
@@ -83,26 +84,8 @@ export function Sidebar({
   return (
     <>
       <div className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface">
-        <div className="flex h-11 w-full shrink-0 items-center gap-2.5 border-b border-border px-3.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M16 18l6-6-6-6" />
-              <path d="M8 6l-6 6 6 6" />
-              <path d="M14 4l-4 16" />
-            </svg>
-          </div>
-          <h2 className="truncate text-sm font-semibold tracking-tight text-foreground">
-            CodeCollab
-          </h2>
+        <div className="flex h-11 w-full shrink-0 items-center border-b border-border px-3">
+          <BrandLogo size="xs" />
         </div>
 
         <RoomSettings roomCode={roomCode} roomId={roomId} userRole={userRole} />
