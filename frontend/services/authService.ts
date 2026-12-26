@@ -11,10 +11,13 @@ let _refreshInFlight: Promise<string> | null = null;
 const tokenSubscribers = new Set<(token: string | null) => void>();
 
 export function setAccessToken(token: string | null) {
+  const changed = _accessToken !== token;
   _accessToken = token;
   if (_refreshTimer) clearTimeout(_refreshTimer);
   _refreshTimer = null;
-  tokenSubscribers.forEach(subscriber => subscriber(token));
+  if (changed) {
+    tokenSubscribers.forEach(subscriber => subscriber(token));
+  }
 
   if (token) {
     const expiresAt = tokenExpiryMs(token);
@@ -176,6 +179,23 @@ export async function changePassword(currentPassword: string, newPassword: strin
   return apiFetch<{ message: string }>("/auth/change-password", {
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export async function updateProfile(username: string): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/profile", {
+    method: "PATCH",
+    body: JSON.stringify({ username }),
+  });
+}
+
+export async function deleteAccount(payload: {
+  currentPassword?: string;
+  confirmation?: string;
+}): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>("/auth/account", {
+    method: "DELETE",
+    body: JSON.stringify(payload),
   });
 }
 

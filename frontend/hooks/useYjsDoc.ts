@@ -11,6 +11,7 @@ interface ConnectionEntry {
   token: string;
   roomId: string;
   destroyed: boolean;
+  revoked: boolean;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
   reconnectAttempts: number;
   connecting: boolean;
@@ -47,15 +48,21 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     };
 
     const connectWithFreshTicket = async (fileId: string, entry: ConnectionEntry) => {
-      if (entry.destroyed || entry.connecting) return;
+      if (entry.destroyed || entry.revoked || entry.connecting) return;
       entry.connecting = true;
       try {
         const { ticket } = await requestWsTicket(entry.roomId, fileId);
-        if (entry.destroyed) return;
+        if (entry.destroyed || entry.revoked) return;
         entry.provider.params = { roomId: entry.roomId, fileId, ticket };
         entry.provider.connect();
-      } catch (err) {
-        if (entry.destroyed) return;
+      } catch (err: any) {
+        if (entry.destroyed || entry.revoked) return;
+        if (err?.status === 403) {
+          console.warn(`[Yjs] Ticket denied for file ${fileId}`, err);
+          entry.revoked = true;
+          setConnectionVersion((v) => v + 1);
+          return;
+        }
         console.warn(`[Yjs] Failed to fetch WS ticket for file ${fileId}`, err);
         scheduleReconnect(fileId, entry);
       } finally {
@@ -64,7 +71,7 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     };
 
     const scheduleReconnect = (fileId: string, entry: ConnectionEntry) => {
-      if (entry.destroyed || entry.reconnectTimer) return;
+      if (entry.destroyed || entry.revoked || entry.reconnectTimer) return;
       const delay = Math.min(800 * Math.pow(2, entry.reconnectAttempts), 8000);
       entry.reconnectAttempts += 1;
       entry.reconnectTimer = setTimeout(() => {
@@ -110,6 +117,7 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
           token,
           roomId,
           destroyed: false,
+          revoked: false,
           reconnectTimer: null,
           reconnectAttempts: 0,
           connecting: false,
@@ -127,14 +135,18 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
 
         wsProvider.on('connection-close', (event: CloseEvent | null) => {
           if (entry.destroyed) return;
+          // IMPORTANT: Do NOT call wsProvider.disconnect() synchronously inside
+          // 'connection-close' — y-websocket emits it before clearing provider.ws,
+          // so disconnect() re-enters closeWebsocketConnection infinitely and throws
+          // "RangeError: Maximum call stack size exceeded".
+          wsProvider.shouldConnect = false;
           if (event?.code === 4403) {
             console.warn(`[Yjs] Access revoked for file ${fileId}`);
-            wsProvider.disconnect();
+            entry.revoked = true;
+            setConnectionVersion((v) => v + 1);
             return;
           }
-          // Single-use ticket was consumed on the prior handshake; pause blind
-          // y-websocket reconnect and acquire a fresh ticket cleanly.
-          wsProvider.disconnect();
+          // Single-use ticket was consumed on the prior handshake; acquire a fresh ticket cleanly.
           scheduleReconnect(fileId, entry);
         });
 
@@ -190,14 +202,21 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
       return;
     }
 
-    const { doc, provider } = connectionsRef.current.get(activeFileId)!;
+    const entry = connectionsRef.current.get(activeFileId)!;
+    const { doc, provider } = entry;
     setActiveDoc(doc);
     setActiveProvider(provider);
 
     const handleStatus = (event: { status: string }) => {
       const isConnected = event.status === 'connected';
       setConnected(isConnected);
-      setSyncStatus(isConnected ? (provider.synced ? 'live' : 'syncing') : 'connecting');
+      setSyncStatus(
+        isConnected
+          ? (provider.synced ? 'live' : 'syncing')
+          : entry.revoked
+          ? 'offline'
+          : 'connecting'
+      );
     };
     const handleSync = (isSynced: boolean) => setSyncStatus(isSynced ? 'live' : 'syncing');
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -211,7 +230,13 @@ export function useYjsDoc(roomId: string, activeFileId: string | null, openFileI
     };
 
     setConnected(provider.wsconnected);
-    setSyncStatus(provider.wsconnected ? (provider.synced ? 'live' : 'syncing') : 'connecting');
+    setSyncStatus(
+      provider.wsconnected
+        ? (provider.synced ? 'live' : 'syncing')
+        : entry.revoked
+        ? 'offline'
+        : 'connecting'
+    );
     provider.on('status', handleStatus);
     provider.on('sync', handleSync);
     doc.on('update', handleUpdate);

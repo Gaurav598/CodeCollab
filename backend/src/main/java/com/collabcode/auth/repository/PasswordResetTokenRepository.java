@@ -10,4 +10,5 @@ import java.util.UUID;
 @Repository
 public interface PasswordResetTokenRepository extends MongoRepository<PasswordResetToken, UUID> {
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
+    void deleteAllByUserId(UUID userId);
 }

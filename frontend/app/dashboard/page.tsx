@@ -91,6 +91,13 @@ export default function DashboardPage() {
     router.replace("/login");
   };
 
+  const handleAccountDeleted = () => {
+    useAuthStore.getState().clearAuth();
+    import("@/services/stompClient").then(({ stompService }) => stompService.disconnect());
+    import("@/store/workspaceStore").then(({ useWorkspaceStore }) => useWorkspaceStore.getState().closeAllTabs());
+    router.replace("/login");
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -126,7 +133,7 @@ export default function DashboardPage() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
       <DashboardBackground />
-      <DashboardNav username={user.username} onLogout={handleLogout} />
+      <DashboardNav user={user} onLogout={handleLogout} onAccountDeleted={handleAccountDeleted} />
 
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {/* Welcome banner */}

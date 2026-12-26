@@ -29,8 +29,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   clearAuth: () => {
-    setAccessToken(null);
     set({ user: null, isAuthenticated: false, isLoading: false });
+    setAccessToken(null);
   },
 
   setLoading: (loading) => set({ isLoading: loading }),

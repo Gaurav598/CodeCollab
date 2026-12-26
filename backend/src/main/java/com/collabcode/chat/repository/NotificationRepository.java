@@ -12,4 +12,5 @@ public interface NotificationRepository extends MongoRepository<Notification, UU
     Page<Notification> findByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
     List<Notification> findByUserIdAndIsReadFalse(UUID userId);
     long countByUserIdAndIsReadFalse(UUID userId);
+    void deleteAllByUserId(UUID userId);
 }

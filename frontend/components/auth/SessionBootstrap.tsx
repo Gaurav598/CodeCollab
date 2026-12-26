@@ -13,9 +13,15 @@ import { useAuthStore } from "@/store/authStore";
 export function SessionBootstrap() {
   const { bootstrap } = useAuth();
   useEffect(() => {
+    let clearing = false;
     const unsubscribe = subscribeAccessToken(token => {
-      if (token === null && useAuthStore.getState().isAuthenticated) {
-        useAuthStore.getState().clearAuth();
+      if (token === null && useAuthStore.getState().isAuthenticated && !clearing) {
+        clearing = true;
+        try {
+          useAuthStore.getState().clearAuth();
+        } finally {
+          clearing = false;
+        }
       }
     });
     bootstrap().then(() => {

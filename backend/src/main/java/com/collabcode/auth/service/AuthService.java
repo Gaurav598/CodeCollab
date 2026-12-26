@@ -8,8 +8,16 @@ import com.collabcode.auth.repository.PasswordResetTokenRepository;
 import com.collabcode.auth.repository.SessionRepository;
 import com.collabcode.auth.repository.UserRepository;
 import com.collabcode.auth.security.JwtTokenProvider;
+import com.collabcode.chat.repository.MessageRepository;
+import com.collabcode.chat.repository.NotificationRepository;
 import com.collabcode.common.exception.ApiException;
 import com.collabcode.config.SecurityProperties;
+import com.collabcode.room.domain.Room;
+import com.collabcode.room.repository.FileRepository;
+import com.collabcode.room.repository.FileSnapshotRepository;
+import com.collabcode.room.repository.RoomMemberRepository;
+import com.collabcode.room.repository.RoomRepository;
+import com.collabcode.room.repository.SavedCodeRepository;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,8 +38,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 @Service
 public class AuthService {
@@ -41,6 +49,13 @@ public class AuthService {
     private final UserRepository userRepository;
     private final SessionRepository sessionRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final RoomRepository roomRepository;
+    private final RoomMemberRepository roomMemberRepository;
+    private final FileRepository fileRepository;
+    private final FileSnapshotRepository fileSnapshotRepository;
+    private final SavedCodeRepository savedCodeRepository;
+    private final MessageRepository messageRepository;
+    private final NotificationRepository notificationRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final SecurityProperties securityProperties;
@@ -50,12 +65,26 @@ public class AuthService {
     public AuthService(UserRepository userRepository,
                        SessionRepository sessionRepository,
                        PasswordResetTokenRepository passwordResetTokenRepository,
+                       RoomRepository roomRepository,
+                       RoomMemberRepository roomMemberRepository,
+                       FileRepository fileRepository,
+                       FileSnapshotRepository fileSnapshotRepository,
+                       SavedCodeRepository savedCodeRepository,
+                       MessageRepository messageRepository,
+                       NotificationRepository notificationRepository,
                        PasswordEncoder passwordEncoder,
                        JwtTokenProvider jwtTokenProvider,
                        SecurityProperties securityProperties) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.roomRepository = roomRepository;
+        this.roomMemberRepository = roomMemberRepository;
+        this.fileRepository = fileRepository;
+        this.fileSnapshotRepository = fileSnapshotRepository;
+        this.savedCodeRepository = savedCodeRepository;
+        this.messageRepository = messageRepository;
+        this.notificationRepository = notificationRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.securityProperties = securityProperties;
@@ -189,6 +218,60 @@ public class AuthService {
         userRepository.save(user);
         // Revoke existing refresh sessions after password change
         sessionRepository.deleteAllByUserId(user.getId());
+    }
+
+    @Transactional
+    public Map<String, Object> updateProfile(UUID userId, String username) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User not found"));
+
+        String trimmed = username.trim();
+        if (!trimmed.equalsIgnoreCase(user.getUsername())
+                && userRepository.existsByUsernameIgnoreCase(trimmed)) {
+            throw ApiException.conflict("USERNAME_TAKEN", "Username already taken");
+        }
+        if (!trimmed.equals(user.getUsername())) {
+            user.setUsername(trimmed);
+            user = userRepository.save(user);
+        }
+        String accessToken = jwtTokenProvider.generateAccessToken(user);
+        return Map.of("user", userDto(user), "accessToken", accessToken);
+    }
+
+    @Transactional
+    public void deleteAccount(UUID userId, String currentPassword, String confirmation,
+                              HttpServletResponse response) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User not found"));
+
+        if (user.getPasswordHash() != null) {
+            if (currentPassword == null || currentPassword.isBlank()
+                    || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+                throw ApiException.badRequest("INVALID_PASSWORD", "Invalid current password");
+            }
+        } else {
+            String trimmedConfirm = confirmation == null ? "" : confirmation.trim();
+            if (!"DELETE".equals(trimmedConfirm)) {
+                throw ApiException.badRequest("CONFIRMATION_REQUIRED", "Type DELETE to confirm account deletion");
+            }
+        }
+
+        List<Room> ownedRooms = roomRepository.findAllByOwnerId(userId);
+        for (Room room : ownedRooms) {
+            fileSnapshotRepository.deleteAllByRoomId(room.getId());
+            roomMemberRepository.deleteAllByRoomId(room.getId());
+            messageRepository.deleteAllByRoomId(room.getId());
+            fileRepository.deleteAllByRoomId(room.getId());
+            roomRepository.delete(room);
+        }
+
+        roomMemberRepository.deleteAllByUserId(userId);
+        savedCodeRepository.deleteAllByUserId(userId);
+        notificationRepository.deleteAllByUserId(userId);
+        passwordResetTokenRepository.deleteAllByUserId(userId);
+        sessionRepository.deleteAllByUserId(userId);
+        userRepository.delete(user);
+        clearRefreshCookie(response);
     }
 
     // ──────────────────────────────────────────────

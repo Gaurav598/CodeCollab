@@ -13,4 +13,5 @@ public interface SavedCodeRepository extends MongoRepository<SavedCode, UUID> {
     List<SavedCode> findAllByUserIdOrderByUpdatedAtDesc(UUID userId);
     Optional<SavedCode> findFirstByUserIdAndRoomCodeAndFileNameOrderByUpdatedAtDesc(
             UUID userId, String roomCode, String fileName);
+    void deleteAllByUserId(UUID userId);
 }

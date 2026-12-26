@@ -16,4 +16,5 @@ public interface RoomMemberRepository extends MongoRepository<RoomMember, UUID> 
     boolean existsByRoomIdAndUserId(UUID roomId, UUID userId);
     void deleteByRoomIdAndUserId(UUID roomId, UUID userId);
     void deleteAllByRoomId(UUID roomId);
+    void deleteAllByUserId(UUID userId);
 }

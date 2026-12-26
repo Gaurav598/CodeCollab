@@ -1,10 +1,12 @@
 package com.collabcode.auth.controller;
 
 import com.collabcode.auth.dto.ChangePasswordRequest;
+import com.collabcode.auth.dto.DeleteAccountRequest;
 import com.collabcode.auth.dto.LoginRequest;
 import com.collabcode.auth.dto.PasswordResetConfirmRequest;
 import com.collabcode.auth.dto.PasswordResetRequest;
 import com.collabcode.auth.dto.RegisterRequest;
+import com.collabcode.auth.dto.UpdateProfileRequest;
 import com.collabcode.auth.security.CollabUserDetails;
 import com.collabcode.auth.service.AuthService;
 import com.collabcode.auth.service.WsTicketService;
@@ -95,6 +97,32 @@ public class AuthController {
         }
         authService.changePassword(userDetails.getId(), request.currentPassword(), request.newPassword());
         return ResponseEntity.ok(Map.of("message", "Password successfully updated."));
+    }
+
+    /** PATCH /auth/profile — update current user's display username */
+    @PatchMapping("/profile")
+    public ResponseEntity<Map<String, Object>> updateProfile(
+            @Valid @RequestBody UpdateProfileRequest request,
+            @AuthenticationPrincipal CollabUserDetails userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(authService.updateProfile(userDetails.getId(), request.username()));
+    }
+
+    /** DELETE /auth/account — permanently delete the authenticated account and its data */
+    @DeleteMapping("/account")
+    public ResponseEntity<Map<String, Object>> deleteAccount(
+            @RequestBody(required = false) DeleteAccountRequest request,
+            @AuthenticationPrincipal CollabUserDetails userDetails,
+            HttpServletResponse response) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String currentPassword = request != null ? request.currentPassword() : null;
+        String confirmation = request != null ? request.confirmation() : null;
+        authService.deleteAccount(userDetails.getId(), currentPassword, confirmation, response);
+        return ResponseEntity.ok(Map.of("message", "Account deleted successfully."));
     }
 
     /** GET /auth/me */
