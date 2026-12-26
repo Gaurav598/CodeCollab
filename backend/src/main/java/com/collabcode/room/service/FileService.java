@@ -119,16 +119,19 @@ public class FileService {
     }
 
     private String normalizePath(String path) {
-        String normalized = path.trim().replace('\\', '/');
-        if (normalized.isBlank() || normalized.startsWith("/") || normalized.contains("\u0000")) {
+        String normalized = path.trim().replace('\\', '/').replaceAll("/+", "/");
+        normalized = normalized.replaceAll("^/+|/+$", "");
+        if (normalized.isBlank() || normalized.contains("\u0000")) {
             throw ApiException.badRequest("INVALID_FILE_PATH", "File path must be relative and cannot contain traversal segments");
         }
-        for (String segment : normalized.split("/")) {
-            if ("..".equals(segment) || ".".equals(segment)) {
+        String[] segments = normalized.split("/");
+        for (int i = 0; i < segments.length; i++) {
+            segments[i] = segments[i].trim();
+            if (segments[i].isBlank() || "..".equals(segments[i]) || ".".equals(segments[i])) {
                 throw ApiException.badRequest("INVALID_FILE_PATH", "File path must be relative and cannot contain traversal segments");
             }
         }
-        return normalized;
+        return String.join("/", segments);
     }
 
     private String normalizeLanguage(String language) {

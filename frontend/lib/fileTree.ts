@@ -87,7 +87,10 @@ export function buildFileTree(files: FileEntry[]): FileTreeNode[] {
   };
 
   for (const file of files) {
-    const cleanPath = file.path.replace(/^\/+|\/+$/g, "");
+    const cleanPath = file.path
+      .replace(/\\/g, "/")
+      .replace(/\/+/g, "/")
+      .replace(/^\/+|\/+$/g, "");
     if (!cleanPath) continue;
     const parts = cleanPath.split("/").filter(Boolean);
     if (parts.length === 0) continue;

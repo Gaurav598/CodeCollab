@@ -15,6 +15,7 @@ const CollabEditor = dynamic(
 );
 import { CommandPalette } from "@/components/workspace/CommandPalette";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { getRoom, joinRoom, FileEntry, Room, deleteRoom } from "@/services/workspaceService";
 import { useAuthStore } from "@/store/authStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
@@ -262,31 +263,35 @@ export default function RoomPage() {
 
   if (isLoading || loading) {
     return (
-      <div className="flex h-screen w-full overflow-hidden bg-background">
-        <div className="flex w-[220px] flex-col border-r border-border bg-surface">
-          <div className="h-11 border-b border-border bg-muted/40 animate-pulse" />
-          <div className="flex-1 space-y-3 p-4">
+      <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
+          <div className="h-6 w-32 animate-pulse rounded-md bg-muted" />
+          <div className="hidden h-8 w-72 animate-pulse rounded-lg bg-muted lg:block" />
+          <div className="h-8 w-40 animate-pulse rounded-md bg-muted" />
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <div className="flex w-[260px] flex-col border-r border-border bg-surface p-4 space-y-3">
             <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
             <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
             <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
             <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
           </div>
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-11 items-center gap-2 border-b border-border bg-surface px-4">
-            <div className="h-6 w-28 animate-pulse rounded bg-muted" />
-            <div className="h-6 w-24 animate-pulse rounded bg-muted" />
-          </div>
-          <div className="flex flex-1">
-            <div className="flex-1 space-y-3 bg-background p-6">
-              <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted/70" />
-              <div className="ml-6 h-3.5 w-1/2 animate-pulse rounded bg-muted/70" />
-              <div className="ml-12 h-3.5 w-1/4 animate-pulse rounded bg-muted/70" />
-              <div className="ml-6 h-3.5 w-2/5 animate-pulse rounded bg-muted/70" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex h-10 items-center gap-2 border-b border-border bg-background px-4">
+              <div className="h-6 w-28 animate-pulse rounded bg-muted" />
+              <div className="h-6 w-24 animate-pulse rounded bg-muted" />
             </div>
-            <div className="hidden w-[300px] border-l border-border bg-surface p-4 lg:block space-y-3">
-              <div className="h-8 animate-pulse rounded-lg bg-muted" />
-              <div className="h-24 animate-pulse rounded-xl bg-muted/60" />
+            <div className="flex flex-1">
+              <div className="flex-1 space-y-3 bg-background p-6">
+                <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted/70" />
+                <div className="ml-6 h-3.5 w-1/2 animate-pulse rounded bg-muted/70" />
+                <div className="ml-12 h-3.5 w-1/4 animate-pulse rounded bg-muted/70" />
+                <div className="ml-6 h-3.5 w-2/5 animate-pulse rounded bg-muted/70" />
+              </div>
+              <div className="hidden w-[300px] border-l border-border bg-surface p-4 lg:block space-y-3">
+                <div className="h-8 animate-pulse rounded-lg bg-muted" />
+                <div className="h-24 animate-pulse rounded-xl bg-muted/60" />
+              </div>
             </div>
           </div>
         </div>
@@ -332,116 +337,163 @@ export default function RoomPage() {
   }
 
   return (
-    <Group orientation="horizontal" className="w-full h-full" id="workspace-layout">
-      <Panel
-        id="workspace-sidebar"
-        panelRef={sidebarPanelRef}
-        defaultSize="260px"
-        minSize="220px"
-        maxSize="420px"
-        collapsedSize="0px"
-        collapsible
-        groupResizeBehavior="preserve-pixel-size"
-        onResize={({ inPixels }) => setSidebarCollapsed(inPixels < 1)}
-      >
-        <Sidebar roomCode={room.roomCode} roomId={room.id} userRole={userRole} onFilesLoaded={setFiles} />
-      </Panel>
-      <Separator className="group relative w-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
-        <span className="absolute inset-y-0 -left-1.5 -right-1.5" />
-      </Separator>
-      <Panel id="workspace-main" minSize="400px">
-      <div className="h-full flex flex-col min-w-0">
-        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface">
-          <div className="flex h-full min-w-0 flex-1 items-center">
-            <button
-              type="button"
-              onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-              className="mx-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
-              aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
-            >
-              {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-            </button>
-            <div className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-            <Tabs />
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
+      {/* Unified full-width IDE header bar */}
+      <header className="grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-border bg-surface px-3 lg:grid-cols-[1fr_auto_1fr]">
+        {/* Left: Brand anchor + active room pill */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard")}
+            title="Back to Dashboard"
+            className="inline-flex shrink-0 items-center rounded-lg px-1 py-0.5 transition hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <BrandLogo size="sm" />
+          </button>
+
+          <span className="hidden h-4 w-px shrink-0 bg-border sm:inline-block" aria-hidden="true" />
+
+          <div className="hidden min-w-0 items-center gap-2 rounded-lg border border-border/80 bg-background/70 px-2.5 py-1 sm:inline-flex">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+            <span className="truncate font-mono text-[11.5px] font-medium text-foreground">
+              {room.roomCode}
+            </span>
+            <span className="rounded bg-primary/15 px-1.5 py-px font-mono text-[9.5px] font-semibold uppercase tracking-wide text-primary">
+              {userRole}
+            </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1 px-2">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
-              className="mr-1 hidden h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs text-muted-foreground transition hover:border-muted-foreground/40 hover:text-foreground lg:inline-flex"
-              title="Command palette (Ctrl+K)"
-            >
-              <Search size={13} />
-              <span>Search</span>
-              <kbd className="rounded bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground">⌘K</kbd>
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/dashboard")}
-              className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
-              title="Dashboard"
-            >
-              <LayoutDashboard size={14} />
-              <span className="hidden xl:inline">Dashboard</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("collabcode:open-saved-codes"))}
-              className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
-              title="Saved codes"
-            >
-              <Code2 size={14} />
-              <span className="hidden xl:inline">Saved</span>
-            </button>
-            <div className="mx-1 hidden h-4 w-px bg-border md:block" />
-            <NotificationBell subtle />
-            <ThemeToggle subtle />
+        </div>
+
+        {/* Center: Balanced Command Palette search bar */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
+          title="Search files or run a command (Ctrl+K)"
+          className="hidden h-8 w-[280px] items-center justify-between gap-3 rounded-lg border border-border bg-background/80 px-3 text-xs text-muted-foreground transition hover:border-primary/40 hover:bg-background hover:text-foreground lg:inline-flex xl:w-[360px]"
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Search size={13} className="shrink-0 text-muted-foreground" />
+            <span className="truncate">Search files or commands…</span>
+          </span>
+          <kbd className="shrink-0 rounded border border-border bg-card px-1.5 py-px font-mono text-[10px] text-muted-foreground">
+            ⌘K
+          </kbd>
+        </button>
+
+        {/* Right: Quick workspace actions */}
+        <div className="flex shrink-0 items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("collabcode:open-command-palette"))}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground lg:hidden"
+            title="Search files or commands (Ctrl+K)"
+            aria-label="Search files or commands"
+          >
+            <Search size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard")}
+            className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+            title="Dashboard"
+          >
+            <LayoutDashboard size={14} />
+            <span className="hidden xl:inline">Dashboard</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("collabcode:open-saved-codes"))}
+            className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground md:inline-flex"
+            title="Saved codes"
+          >
+            <Code2 size={14} />
+            <span className="hidden xl:inline">Saved</span>
+          </button>
+          <div className="mx-1 hidden h-4 w-px bg-border md:block" />
+          <NotificationBell subtle />
+          <ThemeToggle subtle />
+          <button
+            type="button"
+            onClick={async () => {
+              await logout().catch(() => undefined);
+              clearAuth();
+              router.push("/login");
+            }}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+            title="Log out"
+            aria-label="Log out"
+          >
+            <LogOut size={16} />
+          </button>
+          {isOwner && (
             <button
               type="button"
               onClick={async () => {
-                await logout().catch(() => undefined);
-                clearAuth();
-                router.push("/login");
+                const confirmed = await useModalStore.getState().showConfirm("Delete Room", "Permanently delete this room? This action cannot be undone.");
+                if (confirmed) {
+                  try {
+                    await deleteRoom(room.roomCode);
+                    router.push("/dashboard");
+                  } catch {
+                    useModalStore.getState().showAlert("Error", "Failed to delete room.");
+                  }
+                }
               }}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-              title="Log out"
-              aria-label="Log out"
+              title="Delete room"
+              aria-label="Delete room"
             >
-              <LogOut size={16} />
+              <Trash2 size={16} />
             </button>
-            {isOwner && (
-              <button
-                type="button"
-                onClick={async () => {
-                  const confirmed = await useModalStore.getState().showConfirm("Delete Room", "Permanently delete this room? This action cannot be undone.");
-                  if (confirmed) {
-                    try {
-                      await deleteRoom(room.roomCode);
-                      router.push("/dashboard");
-                    } catch {
-                      useModalStore.getState().showAlert("Error", "Failed to delete room.");
-                    }
-                  }
-                }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                title="Delete room"
-                aria-label="Delete room"
-              >
-                <Trash2 size={16} />
-              </button>
-            )}
-          </div>
+          )}
         </div>
-        <CollabEditor roomId={room.id} roomCode={room.roomCode} userRole={userRole} />
+      </header>
+
+      {/* Main split workspace below header */}
+      <div className="min-h-0 flex-1">
+        <Group orientation="horizontal" className="h-full w-full" id="workspace-layout">
+          <Panel
+            id="workspace-sidebar"
+            panelRef={sidebarPanelRef}
+            defaultSize="260px"
+            minSize="220px"
+            maxSize="420px"
+            collapsedSize="0px"
+            collapsible
+            groupResizeBehavior="preserve-pixel-size"
+            onResize={({ inPixels }) => setSidebarCollapsed(inPixels < 1)}
+          >
+            <Sidebar roomCode={room.roomCode} roomId={room.id} userRole={userRole} onFilesLoaded={setFiles} />
+          </Panel>
+          <Separator className="group relative w-px bg-border hover:bg-primary focus-visible:bg-primary focus-visible:outline-none transition-colors cursor-col-resize">
+            <span className="absolute inset-y-0 -left-1.5 -right-1.5" />
+          </Separator>
+          <Panel id="workspace-main" minSize="400px">
+            <div className="flex h-full min-w-0 flex-col">
+              <div className="flex h-10 shrink-0 items-center border-b border-border bg-surface">
+                <button
+                  type="button"
+                  onClick={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
+                  className="mx-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  title={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
+                  aria-label={sidebarCollapsed ? "Show explorer sidebar" : "Hide explorer sidebar"}
+                >
+                  {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+                </button>
+                <div className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+                <Tabs />
+              </div>
+              <CollabEditor roomId={room.id} roomCode={room.roomCode} userRole={userRole} />
+            </div>
+            <CommandPalette
+              files={files}
+              roomCode={room.roomCode}
+              onRunCode={() => window.dispatchEvent(new Event("collabcode:run-active-file"))}
+              onToggleSidebar={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
+            />
+          </Panel>
+        </Group>
       </div>
-      <CommandPalette
-        files={files}
-        roomCode={room.roomCode}
-        onRunCode={() => window.dispatchEvent(new Event("collabcode:run-active-file"))}
-        onToggleSidebar={() => sidebarCollapsed ? sidebarPanelRef.current?.expand() : sidebarPanelRef.current?.collapse()}
-      />
-      </Panel>
-    </Group>
+    </div>
   );
 }

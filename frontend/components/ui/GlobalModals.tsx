@@ -12,7 +12,13 @@ export function GlobalModals() {
   useEffect(() => {
     if (isOpen && type === "prompt") {
       setInputValue(defaultValue || "");
-      setTimeout(() => inputRef.current?.focus(), 40);
+      setTimeout(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }, 40);
     } else if (isOpen && type === "confirm") {
       setTimeout(() => cancelRef.current?.focus(), 40);
     }

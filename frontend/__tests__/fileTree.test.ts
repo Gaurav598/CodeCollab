@@ -54,6 +54,18 @@ describe("buildFileTree", () => {
       }
     }
   });
+  it("normalizes backslashes and duplicate slashes cleanly", () => {
+    const files = [
+      mkFile("1", "src\\\\utils//helper.ts", "typescript"),
+      mkFile("2", "/docs//notes.md/", "markdown"),
+    ];
+    const tree = buildFileTree(files);
+    expect(tree.map((n) => `${n.type}:${n.name}`)).toEqual(["folder:docs", "folder:src"]);
+    const src = tree[1];
+    if (src.type === "folder") {
+      expect(src.children.map((n) => n.name)).toEqual(["utils"]);
+    }
+  });
 });
 
 describe("detectLanguageFromPath", () => {

@@ -28,6 +28,24 @@ interface ContextMenuState {
   folderPath: string | null;
 }
 
+function normalizeRelativePath(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/\/+/g, "/")
+    .replace(/^\/+|\/+$/g, "");
+}
+
+function joinFolderPath(folderPath: string, input: string): string {
+  const cleanFolder = normalizeRelativePath(folderPath);
+  const cleanInput = normalizeRelativePath(input);
+  if (!cleanFolder) return cleanInput;
+  if (!cleanInput) return "";
+  // Avoid double-prefixing if user manually typed `folder/file.cpp` inside `folder`
+  if (cleanInput.startsWith(`${cleanFolder}/`)) return cleanInput;
+  return normalizeRelativePath(`${cleanFolder}/${cleanInput}`);
+}
+
 function ContextMenuPortal({
   menu,
   onClose,
@@ -39,8 +57,8 @@ function ContextMenuPortal({
 }: {
   menu: ContextMenuState;
   onClose: () => void;
-  onCreateFile: (prefix?: string) => void;
-  onCreateFolder: (prefix?: string) => void;
+  onCreateFile: (folderPath?: string) => void;
+  onCreateFolder: (folderPath?: string) => void;
   onRename: (file: FileEntry) => void;
   onDelete: (file: FileEntry) => void;
   onDeleteFolder: (folderPath: string) => void;
@@ -48,8 +66,8 @@ function ContextMenuPortal({
   const [adjusted, setAdjusted] = useState({ x: menu.x, y: menu.y });
 
   useEffect(() => {
-    const menuWidth = 176;
-    const menuHeight = menu.file ? 84 : menu.folderPath ? 120 : 84;
+    const menuWidth = 180;
+    const menuHeight = menu.file ? 84 : menu.folderPath ? 124 : 84;
     const x = Math.min(menu.x, window.innerWidth - menuWidth - 8);
     const y = Math.min(menu.y, window.innerHeight - menuHeight - 8);
     setAdjusted({ x, y });
@@ -66,7 +84,7 @@ function ContextMenuPortal({
         }}
       />
       <div
-        className="fixed z-[9999] min-w-[176px] rounded-xl border border-border bg-popover p-1 text-xs shadow-[0_16px_40px_-10px_rgba(0,0,0,0.65)]"
+        className="fixed z-[9999] min-w-[180px] rounded-xl border border-border bg-popover p-1 text-xs shadow-[0_16px_40px_-10px_rgba(0,0,0,0.65)]"
         style={{ top: adjusted.y, left: adjusted.x }}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
@@ -100,7 +118,7 @@ function ContextMenuPortal({
             <button
               className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-foreground transition-colors hover:bg-muted"
               onClick={() => {
-                onCreateFile(`${menu.folderPath}/`);
+                onCreateFile(menu.folderPath!);
                 onClose();
               }}
             >
@@ -110,7 +128,7 @@ function ContextMenuPortal({
             <button
               className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-foreground transition-colors hover:bg-muted"
               onClick={() => {
-                onCreateFolder(`${menu.folderPath}/`);
+                onCreateFolder(menu.folderPath!);
                 onClose();
               }}
             >
@@ -134,7 +152,7 @@ function ContextMenuPortal({
             <button
               className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-foreground transition-colors hover:bg-muted"
               onClick={() => {
-                onCreateFile();
+                onCreateFile("");
                 onClose();
               }}
             >
@@ -144,7 +162,7 @@ function ContextMenuPortal({
             <button
               className="group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-foreground transition-colors hover:bg-muted"
               onClick={() => {
-                onCreateFolder();
+                onCreateFolder("");
                 onClose();
               }}
             >
@@ -164,51 +182,100 @@ function TreeRow({
   depth,
   canEdit,
   expandedFolders,
+  selectedFolder,
+  onSelectFolder,
   toggleFolder,
   activeTabId,
   openTab,
+  onCreateFile,
+  onCreateFolder,
   onContextMenu,
 }: {
   node: FileTreeNode;
   depth: number;
   canEdit: boolean;
   expandedFolders: string[];
+  selectedFolder: string | null;
+  onSelectFolder: (path: string | null) => void;
   toggleFolder: (path: string) => void;
   activeTabId: string | null;
   openTab: (tab: { id: string; path: string; language: string }) => void;
+  onCreateFile: (folderPath?: string) => void;
+  onCreateFolder: (folderPath?: string) => void;
   onContextMenu: (e: React.MouseEvent, file: FileEntry | null, folderPath: string | null) => void;
 }) {
   const indentPx = 10 + depth * 14;
 
   if (node.type === "folder") {
     const isExpanded = expandedFolders.includes(node.path);
+    const isSelected = selectedFolder === node.path;
     return (
       <div>
         <div
-          className="group mx-2 flex cursor-pointer items-center rounded-lg py-1.5 pr-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/45 hover:text-foreground"
+          className={`group mx-2 flex cursor-pointer items-center rounded-lg py-1.5 pr-1.5 text-[13px] transition-colors ${
+            isSelected
+              ? "bg-primary/12 text-foreground ring-1 ring-inset ring-primary/30"
+              : "text-muted-foreground hover:bg-muted/45 hover:text-foreground"
+          }`}
           style={{ paddingLeft: indentPx }}
-          onClick={() => toggleFolder(node.path)}
-          onContextMenu={(e) => onContextMenu(e, null, node.path)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectFolder(node.path);
+            toggleFolder(node.path);
+          }}
+          onContextMenu={(e) => {
+            onSelectFolder(node.path);
+            onContextMenu(e, null, node.path);
+          }}
         >
           <span className="mr-1 shrink-0 text-muted-foreground/70">
             {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </span>
-          <span className="mr-2 shrink-0 text-primary/80">
+          <span className="mr-2 shrink-0 text-primary/85">
             {isExpanded ? <FolderOpen size={14} /> : <Folder size={14} />}
           </span>
-          <span className="flex-1 truncate font-mono text-[12.5px] font-medium">{node.name}</span>
+          <span className="flex-1 truncate font-mono text-[12.5px] font-medium" title={node.path}>
+            {node.name}
+          </span>
           {canEdit && (
-            <button
-              type="button"
-              title={`Folder options for ${node.name}`}
-              className="ml-1 rounded-sm p-0.5 opacity-0 transition hover:bg-muted-foreground/20 group-hover:opacity-100"
-              onClick={(e) => {
-                e.stopPropagation();
-                onContextMenu(e, null, node.path);
-              }}
-            >
-              <MoreVertical size={13} />
-            </button>
+            <div className="ml-1 flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+              <button
+                type="button"
+                title={`New file in ${node.name}/`}
+                className="rounded p-0.5 text-muted-foreground transition hover:bg-muted-foreground/20 hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectFolder(node.path);
+                  onCreateFile(node.path);
+                }}
+              >
+                <FilePlus size={12.5} />
+              </button>
+              <button
+                type="button"
+                title={`New subfolder in ${node.name}/`}
+                className="rounded p-0.5 text-muted-foreground transition hover:bg-muted-foreground/20 hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectFolder(node.path);
+                  onCreateFolder(node.path);
+                }}
+              >
+                <FolderPlus size={12.5} />
+              </button>
+              <button
+                type="button"
+                title={`Folder options for ${node.name}`}
+                className="rounded p-0.5 text-muted-foreground transition hover:bg-muted-foreground/20 hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectFolder(node.path);
+                  onContextMenu(e, null, node.path);
+                }}
+              >
+                <MoreVertical size={12.5} />
+              </button>
+            </div>
           )}
         </div>
         {isExpanded && (
@@ -228,9 +295,13 @@ function TreeRow({
                   depth={depth + 1}
                   canEdit={canEdit}
                   expandedFolders={expandedFolders}
+                  selectedFolder={selectedFolder}
+                  onSelectFolder={onSelectFolder}
                   toggleFolder={toggleFolder}
                   activeTabId={activeTabId}
                   openTab={openTab}
+                  onCreateFile={onCreateFile}
+                  onCreateFolder={onCreateFolder}
                   onContextMenu={onContextMenu}
                 />
               ))
@@ -250,13 +321,16 @@ function TreeRow({
           : "text-muted-foreground hover:bg-muted/45 hover:text-foreground"
       }`}
       style={{ paddingLeft: indentPx }}
-      onClick={() =>
+      onClick={(e) => {
+        e.stopPropagation();
+        const lastSlash = node.path.lastIndexOf("/");
+        onSelectFolder(lastSlash > 0 ? node.path.slice(0, lastSlash) : null);
         openTab({
           id: node.file.id,
           path: node.file.path,
           language: node.file.language,
-        })
-      }
+        });
+      }}
       onContextMenu={(e) => onContextMenu(e, node.file, null)}
     >
       <span className="mr-2 shrink-0 opacity-90">
@@ -299,6 +373,7 @@ export function FileTree({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [mounted, setMounted] = useState(false);
   const [showGitHub, setShowGitHub] = useState(false);
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const { openTab, closeTab, activeTabId, expandedFolders, toggleFolder } = useWorkspaceStore();
 
   useEffect(() => {
@@ -330,68 +405,77 @@ export function FileTree({
     [canEdit]
   );
 
-  const ensureFolderExpanded = useCallback(
-    (path: string) => {
-      const parts = path.split("/").filter(Boolean);
-      for (let i = 1; i < parts.length; i++) {
-        const prefix = parts.slice(0, i).join("/");
-        if (!useWorkspaceStore.getState().expandedFolders.includes(prefix)) {
-          useWorkspaceStore.getState().toggleFolder(prefix);
-        }
+  const ensureFolderExpanded = useCallback((path: string) => {
+    const clean = normalizeRelativePath(path);
+    const parts = clean.split("/").filter(Boolean);
+    for (let i = 1; i < parts.length; i++) {
+      const prefix = parts.slice(0, i).join("/");
+      if (!useWorkspaceStore.getState().expandedFolders.includes(prefix)) {
+        useWorkspaceStore.getState().toggleFolder(prefix);
       }
-    },
-    []
-  );
+    }
+  }, []);
 
   const handleCreateFile = useCallback(
-    async (prefix = "") => {
+    async (explicitFolder?: string) => {
+      const targetFolder = explicitFolder !== undefined ? explicitFolder : (selectedFolder ?? "");
+      const cleanFolder = normalizeRelativePath(targetFolder);
       const name = await useModalStore
         .getState()
         .showPrompt(
-          "File path:",
-          prefix,
-          "Enter a file name or nested path (e.g. src/main.cpp)"
+          cleanFolder ? `New File in ${cleanFolder}/` : "New File",
+          "",
+          cleanFolder
+            ? `Type the file name (e.g. main.cpp or sub/helper.ts) inside "${cleanFolder}/".`
+            : "Enter a file name or nested path (e.g. src/main.cpp)."
         );
       if (!name?.trim()) return;
 
-      const cleaned = name.trim().replace(/^\/+|\/+$/g, "");
-      if (!cleaned) return;
-      const language = detectLanguageFromPath(cleaned);
+      const fullPath = joinFolderPath(cleanFolder, name);
+      if (!fullPath) return;
+      const language = detectLanguageFromPath(fullPath);
 
       try {
-        await createFile(roomId, cleaned, language);
-        ensureFolderExpanded(cleaned);
+        const created = await createFile(roomId, fullPath, language);
+        ensureFolderExpanded(fullPath);
+        if (cleanFolder) setSelectedFolder(cleanFolder);
         onFileChange();
+        openTab({ id: created.id, path: created.path, language: created.language });
       } catch (err: any) {
         useModalStore.getState().showAlert("Error", err.message);
       }
     },
-    [roomId, onFileChange, ensureFolderExpanded]
+    [roomId, selectedFolder, onFileChange, ensureFolderExpanded, openTab]
   );
 
   const handleCreateFolder = useCallback(
-    async (prefix = "") => {
+    async (explicitFolder?: string) => {
+      const targetFolder = explicitFolder !== undefined ? explicitFolder : (selectedFolder ?? "");
+      const cleanParent = normalizeRelativePath(targetFolder);
       const folder = await useModalStore
         .getState()
         .showPrompt(
-          "Folder path:",
-          prefix,
-          "Enter a folder name (e.g. src/utils)"
+          cleanParent ? `New Subfolder in ${cleanParent}/` : "New Folder",
+          "",
+          cleanParent
+            ? `Type the subfolder name (e.g. utils or a/b) inside "${cleanParent}/".`
+            : "Enter a folder name or nested path (e.g. src/utils)."
         );
       if (!folder?.trim()) return;
 
-      const cleaned = folder.trim().replace(/^\/+|\/+$/g, "");
-      if (!cleaned) return;
+      const fullFolder = joinFolderPath(cleanParent, folder);
+      if (!fullFolder) return;
 
       try {
-        await createFile(roomId, `${cleaned}/.gitkeep`, "plaintext");
-        ensureFolderExpanded(`${cleaned}/.gitkeep`);
+        await createFile(roomId, `${fullFolder}/.gitkeep`, "plaintext");
+        ensureFolderExpanded(`${fullFolder}/.gitkeep`);
+        setSelectedFolder(fullFolder);
         onFileChange();
       } catch (err: any) {
         useModalStore.getState().showAlert("Error", err.message);
       }
     },
-    [roomId, onFileChange, ensureFolderExpanded]
+    [roomId, selectedFolder, onFileChange, ensureFolderExpanded]
   );
 
   const handleRename = useCallback(
@@ -399,9 +483,10 @@ export function FileTree({
       const newName = await useModalStore
         .getState()
         .showPrompt("New path:", file.path, "Enter the new file path.");
-      if (!newName || newName.trim() === file.path) return;
+      if (!newName || normalizeRelativePath(newName) === file.path) return;
 
-      const cleaned = newName.trim().replace(/^\/+|\/+$/g, "");
+      const cleaned = normalizeRelativePath(newName);
+      if (!cleaned) return;
       try {
         await renameFile(file.id, cleaned, detectLanguageFromPath(cleaned));
         useWorkspaceStore.getState().updateTabPath(file.id, cleaned);
@@ -448,23 +533,34 @@ export function FileTree({
           await deleteFile(f.id);
           closeTab(f.id);
         }
+        if (selectedFolder === folderPath || selectedFolder?.startsWith(`${folderPath}/`)) {
+          setSelectedFolder(null);
+        }
         onFileChange();
       } catch (err: any) {
         useModalStore.getState().showAlert("Error", err.message);
       }
     },
-    [files, closeTab, onFileChange]
+    [files, closeTab, onFileChange, selectedFolder]
   );
 
   const treeNodes = useMemo(() => buildFileTree(files), [files]);
 
+  // Clear stale selectedFolder if that folder was removed by another user
+  useEffect(() => {
+    if (!selectedFolder) return;
+    const stillExists = files.some((f) => f.path.startsWith(`${selectedFolder}/`));
+    if (!stillExists) setSelectedFolder(null);
+  }, [files, selectedFolder]);
+
   return (
     <div
       className="relative h-full"
+      onClick={() => setSelectedFolder(null)}
       onContextMenu={(e) => handleContextMenu(e, null, null)}
     >
-      <div className="flex h-10 items-center justify-between px-3.5">
-        <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+      <div className="flex h-10 items-center justify-between px-3.5" onClick={(e) => e.stopPropagation()}>
+        <span className="truncate text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
           Files
         </span>
         {canEdit && (
@@ -483,7 +579,7 @@ export function FileTree({
               type="button"
               onClick={() => handleCreateFolder()}
               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              title="New Folder"
+              title={selectedFolder ? `New Folder in ${selectedFolder}/` : "New Folder"}
             >
               <FolderPlus size={14} />
             </button>
@@ -491,7 +587,7 @@ export function FileTree({
               type="button"
               onClick={() => handleCreateFile()}
               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              title="New File"
+              title={selectedFolder ? `New File in ${selectedFolder}/` : "New File"}
             >
               <FilePlus size={14} />
             </button>
@@ -507,9 +603,13 @@ export function FileTree({
             depth={0}
             canEdit={canEdit}
             expandedFolders={expandedFolders}
+            selectedFolder={selectedFolder}
+            onSelectFolder={setSelectedFolder}
             toggleFolder={toggleFolder}
             activeTabId={activeTabId}
             openTab={openTab}
+            onCreateFile={handleCreateFile}
+            onCreateFolder={handleCreateFolder}
             onContextMenu={handleContextMenu}
           />
         ))}
@@ -521,7 +621,7 @@ export function FileTree({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleCreateFile()}
+                  onClick={() => handleCreateFile("")}
                   className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:opacity-90"
                 >
                   New File
