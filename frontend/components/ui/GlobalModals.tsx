@@ -9,49 +9,36 @@ export function GlobalModals() {
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Focus the cancel button or input when modal opens
   useEffect(() => {
     if (isOpen && type === "prompt") {
       setInputValue(defaultValue || "");
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 40);
     } else if (isOpen && type === "confirm") {
-      setTimeout(() => cancelRef.current?.focus(), 50);
+      setTimeout(() => cancelRef.current?.focus(), 40);
     }
   }, [isOpen, type, defaultValue]);
 
-  // ESC key closes the dialog
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        handleCancel();
+        close(type === "prompt" ? null : type === "alert" ? undefined : false);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, type, close]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (type === "prompt") {
-      close(inputValue);
-    } else {
-      close(true);
-    }
+    close(type === "prompt" ? inputValue : true);
   };
 
   const handleCancel = () => {
-    if (type === "prompt") {
-      close(null);
-    } else if (type === "alert") {
-      close(undefined); // alert resolves with void
-    } else {
-      close(false);
-    }
+    close(type === "prompt" ? null : type === "alert" ? undefined : false);
   };
 
   const handleOk = () => {
@@ -60,56 +47,62 @@ export function GlobalModals() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => { if (e.target === e.currentTarget && type !== 'alert') handleCancel(); }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && type !== "alert") handleCancel();
+      }}
       role="presentation"
     >
       <div
-        className="w-full max-w-md bg-card border border-border rounded-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+        className="w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-elevated"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
         aria-describedby={message ? "modal-desc" : undefined}
       >
-        <div className="p-6">
-          <h2 id="modal-title" className="text-xl font-semibold text-foreground mb-2">{title}</h2>
+        <div className="p-5">
+          <h2 id="modal-title" className="text-base font-semibold tracking-tight text-card-foreground">
+            {title}
+          </h2>
           {message && (
-            <p id="modal-desc" className="text-sm text-muted-foreground mb-4">{message}</p>
+            <p id="modal-desc" className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {message}
+            </p>
           )}
 
           {type === "prompt" && (
-            <form id="modal-form" onSubmit={handleSubmit}>
+            <form id="modal-form" onSubmit={handleSubmit} className="mt-4">
               <input
                 ref={inputRef}
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/25"
                 autoComplete="off"
               />
             </form>
           )}
         </div>
-        
-        <div className="px-6 py-4 bg-muted/30 flex justify-end gap-3 border-t border-border">
+
+        <div className="flex items-center justify-end gap-2 border-t border-border bg-surface px-5 py-3">
           {type !== "alert" && (
             <button
               ref={cancelRef}
               type="button"
               onClick={handleCancel}
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
             >
               Cancel
             </button>
           )}
           <button
-            type="submit"
-            form="modal-form"
+            type={type === "prompt" ? "submit" : "button"}
+            form={type === "prompt" ? "modal-form" : undefined}
             onClick={type === "confirm" || type === "alert" ? handleOk : undefined}
-            className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+            className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             autoFocus={type === "alert"}
           >
-            {type === "confirm" ? "Confirm" : type === "alert" ? "OK" : "Submit"}
+            {type === "confirm" ? "Confirm" : type === "alert" ? "OK" : "Continue"}
           </button>
         </div>
       </div>

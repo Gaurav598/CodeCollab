@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.collabcode.config.AiProperties;
+import com.collabcode.ai.dto.AiMessage;
 
 @Service
 public class AiFeatureService {
@@ -23,21 +25,28 @@ public class AiFeatureService {
     private final AiContextService contextService;
     private final AiGatewayService gatewayService;
     private final AiRateLimiter rateLimiter;
+    private final AiPromptSanitizer sanitizer;
+    private final AiProperties properties;
 
-    public AiFeatureService(AiContextService contextService, AiGatewayService gatewayService, AiRateLimiter rateLimiter) {
+    public AiFeatureService(AiContextService contextService, AiGatewayService gatewayService,
+                            AiRateLimiter rateLimiter, AiPromptSanitizer sanitizer, AiProperties properties) {
         this.contextService = contextService;
         this.gatewayService = gatewayService;
         this.rateLimiter = rateLimiter;
+        this.sanitizer = sanitizer;
+        this.properties = properties;
     }
 
     public AutocompleteResponse autocomplete(AiRequest request, UUID userId) {
-        AiGatewayResult result = run(AiFeature.AUTOCOMPLETE, request, userId);
+        RunResult runResult = run(AiFeature.AUTOCOMPLETE, request, userId);
+        AiGatewayResult result = runResult.result();
         return new AutocompleteResponse(List.of(result.text()), result.provider(), result.fallback(), result.latencyMs());
     }
 
     public AiResponse runFeature(AiFeature feature, AiRequest request, UUID userId) {
-        AiGatewayResult result = run(feature, request, userId);
-        var context = contextService.load(request, userId, feature);
+        RunResult runResult = run(feature, request, userId);
+        AiGatewayResult result = runResult.result();
+        AiContextService.ContextEnvelope context = runResult.context();
         String text = result.text();
         return switch (feature) {
             case BUG_DETECTION -> base(feature, result, context).findings(parseFindings(text)).content(text).build();
@@ -54,7 +63,7 @@ public class AiFeatureService {
         };
     }
 
-    private AiGatewayResult run(AiFeature feature, AiRequest request, UUID userId) {
+    private RunResult run(AiFeature feature, AiRequest request, UUID userId) {
         rateLimiter.checkLimit(userId, feature);
         var context = contextService.load(request, userId, feature);
         AiGatewayRequest gatewayRequest = new AiGatewayRequest(
@@ -65,9 +74,31 @@ public class AiFeatureService {
                 context.selection(),
                 context.instruction(),
                 context.contextFiles(),
-                request.conversation() == null ? List.of() : request.conversation()
+                sanitizeConversation(request.conversation(), context)
         );
-        return gatewayService.generate(gatewayRequest);
+        return new RunResult(gatewayService.generate(gatewayRequest), context);
+    }
+
+    private record RunResult(AiGatewayResult result, AiContextService.ContextEnvelope context) {}
+
+    private List<AiMessage> sanitizeConversation(List<AiMessage> conversation,
+                                                 AiContextService.ContextEnvelope context) {
+        if (conversation == null || conversation.isEmpty()) return List.of();
+        int used = context.language().length() + context.path().length() + context.code().length()
+                + context.selection().length() + context.instruction().length()
+                + context.contextFiles().stream().mapToInt(file -> file.content().length()).sum();
+        int remaining = Math.max(0, properties.getMaxPromptChars() - used);
+        List<AiMessage> safe = new ArrayList<>();
+        int start = Math.max(0, conversation.size() - 12);
+        for (int index = start; index < conversation.size() && remaining > 0; index++) {
+            AiMessage message = conversation.get(index);
+            if (message == null || !("user".equals(message.role()) || "assistant".equals(message.role()))) continue;
+            String content = sanitizer.sanitize(message.content());
+            if (content.length() > remaining) content = content.substring(0, remaining) + "\n[TRUNCATED]";
+            safe.add(new AiMessage(message.role(), content));
+            remaining -= Math.min(remaining, content.length());
+        }
+        return safe;
     }
 
     private Builder base(AiFeature feature, AiGatewayResult result, AiContextService.ContextEnvelope context) {

@@ -4,14 +4,16 @@ import com.collabcode.auth.domain.User;
 import com.collabcode.auth.repository.UserRepository;
 import com.collabcode.chat.dto.ChatMessageDto;
 import com.collabcode.common.exception.ApiException;
+import com.collabcode.room.domain.MemberRole;
+import com.collabcode.room.repository.RoomMemberRepository;
 import com.collabcode.room.service.RoomAccessService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Ephemeral chat service — messages are stored in-memory only.
@@ -24,19 +26,22 @@ public class ChatService {
     private static final int MAX_HISTORY_SIZE = 200;
     private static final Pattern MENTION_PATTERN = Pattern.compile("@([a-zA-Z0-9_]+)");
 
-    /** In-memory store: roomId -> list of chat messages (newest last) */
-    private final Map<UUID, CopyOnWriteArrayList<ChatMessageDto>> roomMessages = new ConcurrentHashMap<>();
+    /** In-memory store: roomId -> synchronized list of chat messages (newest last) */
+    private final Map<UUID, List<ChatMessageDto>> roomMessages = new ConcurrentHashMap<>();
 
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final RoomAccessService roomAccessService;
+    private final RoomMemberRepository roomMemberRepository;
 
     public ChatService(UserRepository userRepository,
                        NotificationService notificationService,
-                       RoomAccessService roomAccessService) {
+                       RoomAccessService roomAccessService,
+                       RoomMemberRepository roomMemberRepository) {
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.roomAccessService = roomAccessService;
+        this.roomMemberRepository = roomMemberRepository;
     }
 
     public ChatMessageDto saveMessage(UUID messageId, UUID roomId, UUID senderId, String content) {
@@ -53,42 +58,56 @@ public class ChatService {
         dto.setCreatedAt(Instant.now());
         dto.setDeleted(false);
 
-        roomMessages.computeIfAbsent(roomId, k -> new CopyOnWriteArrayList<>()).add(dto);
-
-        // Cap the in-memory list to avoid unbounded growth
-        CopyOnWriteArrayList<ChatMessageDto> list = roomMessages.get(roomId);
-        if (list != null && list.size() > MAX_HISTORY_SIZE) {
-            list.remove(0);
+        List<ChatMessageDto> list = roomMessages.computeIfAbsent(roomId, k -> new ArrayList<>());
+        synchronized (list) {
+            boolean duplicate = list.stream().anyMatch(existing -> existing.getId().equals(dto.getId()));
+            if (duplicate) {
+                dto.setId(UUID.randomUUID());
+            }
+            list.add(dto);
+            while (list.size() > MAX_HISTORY_SIZE) {
+                list.remove(0);
+            }
         }
 
-        // Handle @mentions
+        // Handle @mentions (strictly scoped to active members of this room)
         java.util.regex.Matcher matcher = MENTION_PATTERN.matcher(normalizedContent);
         Set<String> mentionedUsernames = new HashSet<>();
         while (matcher.find()) {
             mentionedUsernames.add(matcher.group(1));
         }
 
-        userRepository.findAllByUsernameIn(mentionedUsernames).stream()
-                .filter(mentionedUser -> !mentionedUser.getId().equals(sender.getId()))
-                .forEach(mentionedUser -> notificationService.createNotification(
-                    mentionedUser.getId(),
-                    "MENTION",
-                    "New Mention",
-                    sender.getUsername() + " mentioned you in a room: " + normalizedContent
-                ));
+        if (!mentionedUsernames.isEmpty()) {
+            Set<UUID> activeMemberIds = roomMemberRepository.findAllByRoomId(roomId).stream()
+                    .filter(member -> member.getRole() != MemberRole.pending)
+                    .map(member -> member.getUserId())
+                    .collect(Collectors.toSet());
+
+            userRepository.findAllByUsernameIn(mentionedUsernames).stream()
+                    .filter(mentionedUser -> !mentionedUser.getId().equals(sender.getId()))
+                    .filter(mentionedUser -> activeMemberIds.contains(mentionedUser.getId()))
+                    .forEach(mentionedUser -> notificationService.createNotification(
+                        mentionedUser.getId(),
+                        "MENTION",
+                        "New Mention",
+                        sender.getUsername() + " mentioned you in a room: " + normalizedContent
+                    ));
+        }
 
         return dto;
     }
 
     public ChatMessageDto deleteMessage(UUID roomId, UUID messageId, UUID userId) {
         roomAccessService.requireOwner(roomId, userId);
-        CopyOnWriteArrayList<ChatMessageDto> list = roomMessages.get(roomId);
+        List<ChatMessageDto> list = roomMessages.get(roomId);
         if (list != null) {
-            for (ChatMessageDto msg : list) {
-                if (msg.getId().equals(messageId)) {
-                    msg.setDeleted(true);
-                    msg.setMessage("This message was deleted by the owner.");
-                    return msg;
+            synchronized (list) {
+                for (ChatMessageDto msg : list) {
+                    if (msg.getId().equals(messageId)) {
+                        msg.setDeleted(true);
+                        msg.setMessage("This message was deleted by the owner.");
+                        return msg;
+                    }
                 }
             }
         }
@@ -99,7 +118,9 @@ public class ChatService {
         roomAccessService.requireMember(roomId, userId);
         List<ChatMessageDto> messages = roomMessages.get(roomId);
         if (messages == null) return Collections.emptyList();
-        return Collections.unmodifiableList(messages);
+        synchronized (messages) {
+            return List.copyOf(messages);
+        }
     }
 
     /**

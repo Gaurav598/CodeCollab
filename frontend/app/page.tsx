@@ -12,9 +12,9 @@ import { CtaSection }       from "@/components/home/CtaSection";
 import { HomeFooter }       from "@/components/home/HomeFooter";
 
 export const metadata = {
-  title: "CodeCollab — Real-time Collaborative IDE",
+  title: "CollabCode — Real-time Collaborative IDE",
   description:
-    "A full-featured collaborative IDE with real-time CRDT sync, an AI assistant across 8 surfaces, sandboxed code execution in 6 languages, and WebRTC video calls — all in a single shared workspace.",
+    "A full-featured collaborative IDE with real-time CRDT sync, AI assistance, bundled local code execution in 7 languages, and WebRTC video calls — all in a single shared workspace.",
 };
 
 export default function HomePage() {

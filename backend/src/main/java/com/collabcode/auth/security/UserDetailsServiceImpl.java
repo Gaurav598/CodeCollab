@@ -29,6 +29,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return new CollabUserDetails(
                 user.getId(),
                 user.getId().toString(),
+                user.getUsername(),
                 user.getPasswordHash() != null ? user.getPasswordHash() : ""
         );
     }

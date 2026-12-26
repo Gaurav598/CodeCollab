@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Sparkles, Terminal, Radio, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { motion, AnimatePresence } from "framer-motion";
 
-// Words that cycle in the headline
 const CYCLE_WORDS = ["code", "debug", "review", "ship"] as const;
+
+const HIGHLIGHTS = [
+  { label: "Yjs CRDT Sync", Icon: Radio },
+  { label: "7 Local Compilers", Icon: Terminal },
+  { label: "RBAC + WebRTC", Icon: ShieldCheck },
+] as const;
 
 export function HeroHeadline() {
   const { isAuthenticated } = useAuthStore();
@@ -15,153 +21,82 @@ export function HeroHeadline() {
   useEffect(() => {
     const interval = setInterval(() => {
       setWordIdx((prev) => (prev + 1) % CYCLE_WORDS.length);
-    }, 2800);
+    }, 2600);
     return () => clearInterval(interval);
   }, []);
 
   return (
     <div className="relative z-10">
-
-      {/* ── Eyebrow badge ─────────────────────────────────────── */}
-      <div className="cc-hero-enter cc-hero-enter-d1 mb-7 inline-flex w-fit items-center gap-2.5 rounded-full border border-primary/20 bg-primary/[0.07] px-4 py-1.5">
-        {/* Live pulse dot */}
-        <span
-          className="cc-live-dot h-2 w-2 shrink-0 rounded-full"
-          style={{ background: "hsl(152 76% 62%)" }}
-          aria-hidden="true"
-        />
-        <span className="text-xs font-medium tracking-wide text-primary/80">
-          Real-time collaborative IDE
+      <div className="cc-hero-enter cc-hero-enter-d1 mb-7 inline-flex w-fit items-center gap-2.5 rounded-full border border-primary/35 bg-card/65 px-4 py-1.5 shadow-[0_0_28px_-8px_hsl(var(--primary)/0.45)] backdrop-blur-xl">
+        <span className="cc-live-dot h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+        <Sparkles size={12} className="text-primary" />
+        <span className="text-xs font-semibold tracking-wide text-foreground/90">
+          Next-gen collaborative IDE · Docker ready
         </span>
       </div>
 
-      {/* ── Main headline ────────────────────────────────────── */}
-      {/* Screen-reader gets the static full sentence; visual shows the animation */}
       <h1
         className="cc-hero-enter cc-hero-enter-d2 font-bold text-foreground"
         style={{
-          fontSize: "clamp(2.6rem, 4.4vw, 5rem)",
-          lineHeight: 1.06,
-          letterSpacing: "-0.032em",
+          fontSize: "clamp(2.85rem, 5.4vw, 5.1rem)",
+          lineHeight: 1.03,
+          letterSpacing: "-0.04em",
         }}
       >
-        {/* Line 1 */}
-        <span className="block">Where developers</span>
-
-        {/* Line 2 — cycling word (framer motion, wait for exit before enter) */}
-        <span
-          className="relative block flex"
-          style={{ minHeight: '1.2em' }}
-        >
+        <span className="block">Where engineers</span>
+        <span className="relative flex items-baseline gap-3" style={{ minHeight: "1.12em" }}>
           <AnimatePresence mode="wait">
             <motion.span
               key={wordIdx}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="text-primary inline-block"
+              initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -18, filter: "blur(6px)" }}
+              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+              className="cc-gradient-text inline-block pb-1"
             >
               {CYCLE_WORDS[wordIdx]}
             </motion.span>
           </AnimatePresence>
-
-          {/* Screen-reader only: announces the current word live */}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {CYCLE_WORDS[wordIdx]}
           </span>
-
-          {/* Gradient underline — sits below text baseline */}
-          <span
-            aria-hidden="true"
-            className="cc-glow-breathe pointer-events-none absolute left-0"
-            style={{
-              bottom: "-4px",
-              width: "55%",
-              height: "3px",
-              borderRadius: "999px",
-              background:
-                "linear-gradient(90deg, hsl(172 72% 45%), hsl(221 83% 58%), transparent)",
-            }}
-          />
         </span>
-
-        {/* Line 3 */}
-        <span className="block">together.</span>
+        <span className="block">together, live.</span>
       </h1>
 
-      {/* ── Subheadline ──────────────────────────────────────── */}
-      <p
-        className="cc-hero-enter cc-hero-enter-d3 mt-6 max-w-lg leading-[1.70] text-muted-foreground"
-        style={{ fontSize: "clamp(0.975rem, 1.45vw, 1.1rem)" }}
-      >
-        A full-featured collaborative IDE. Real-time CRDT sync, an AI
-        assistant across surfaces, Safe execution in 5 languages, and
-        Video calls and Texting — all in a single shared workspace.
+      <p className="cc-hero-enter cc-hero-enter-d3 mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+        Real-time Yjs collaboration, durable MongoDB snapshots, built-in local execution across
+        <span className="font-semibold text-foreground"> 7 languages</span>, AI autocomplete, and crystal-clear WebRTC calls — all inside one ultra-fast room.
       </p>
 
-      {/* ── CTAs ─────────────────────────────────────────────── */}
-      <div className="cc-hero-enter cc-hero-enter-d4 mt-8 flex flex-wrap items-center gap-3">
-
-        {/* Primary CTA */}
-        <a
+      <div className="cc-hero-enter cc-hero-enter-d4 mt-9 flex flex-wrap items-center gap-3.5">
+        <Link
           id="hero-cta-create"
-          href="/register"
-          className="cc-btn-primary group inline-flex items-center gap-2 rounded-xl px-6 py-[11px] text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          style={{
-            background:
-              "linear-gradient(140deg, hsl(172 72% 48%) 0%, hsl(172 72% 37%) 100%)",
-            boxShadow:
-              "0 0 0 1px hsl(172 72% 45% / 0.36), 0 4px 24px hsl(172 72% 45% / 0.24), inset 0 1px 0 rgba(255,255,255,0.10)",
-            transition: "transform 0.14s ease, box-shadow 0.14s ease",
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
-            (e.currentTarget as HTMLElement).style.boxShadow =
-              "0 0 0 1px hsl(172 72% 45% / 0.5), 0 8px 32px hsl(172 72% 45% / 0.35), inset 0 1px 0 rgba(255,255,255,0.12)";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-            (e.currentTarget as HTMLElement).style.boxShadow =
-              "0 0 0 1px hsl(172 72% 45% / 0.36), 0 4px 24px hsl(172 72% 45% / 0.24), inset 0 1px 0 rgba(255,255,255,0.10)";
-          }}
+          href={isAuthenticated ? "/dashboard" : "/register"}
+          className="cc-btn-primary group inline-flex items-center gap-2.5 rounded-xl px-7 py-3.5 text-[15px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Create a Room
-          <ArrowRight
-            size={15}
-            className="transition-transform duration-150 group-hover:translate-x-0.5"
-          />
-        </a>
+          {isAuthenticated ? "Open Workspace" : "Launch a Room"}
+          <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+        </Link>
 
-        {/* Secondary CTA */}
-        <motion.a
+        <Link
           id="hero-cta-dashboard"
-          href="/dashboard"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-muted/20 px-6 py-[11px] text-sm font-semibold backdrop-blur-sm transition-colors duration-150 hover:border-primary/40 hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          href={isAuthenticated ? "/dashboard" : "/login"}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card/65 px-7 py-3.5 text-[15px] font-semibold text-foreground backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-primary/45 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {isAuthenticated ? "Open Dashboard" : "Open Dashboard"}
-        </motion.a>
+          {isAuthenticated ? "View Rooms" : "Sign in"}
+        </Link>
       </div>
 
-      {/* ── Tech attribution ─────────────────────────────────── */}
-      <div className="cc-hero-enter cc-hero-enter-d5 mt-9 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <span className="text-[11px] uppercase tracking-widest text-muted-foreground/35 font-medium">
-          Powered by
-        </span>
-        {[
-          "Monaco Editor",
-          "Yjs CRDT",
-          "WebRTC",
-        ].map((tech) => (
-          <span
-            key={tech}
-            className="flex items-center gap-2 text-xs font-medium text-muted-foreground/55"
+      <div className="cc-hero-enter cc-hero-enter-d5 mt-10 flex flex-wrap items-center gap-3">
+        {HIGHLIGHTS.map(({ label, Icon }) => (
+          <div
+            key={label}
+            className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-card/55 px-3.5 py-2 text-xs font-medium text-foreground/90 backdrop-blur-md transition hover:border-primary/40 hover:bg-card/80"
           >
-            <span className="h-[3px] w-[3px] rounded-full bg-muted-foreground/30" aria-hidden="true" />
-            {tech}
-          </span>
+            <Icon size={14} className="text-primary" />
+            {label}
+          </div>
         ))}
       </div>
     </div>

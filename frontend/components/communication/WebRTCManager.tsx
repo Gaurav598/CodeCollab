@@ -3,7 +3,7 @@ import { useWebRTCStore } from '@/store/webrtcStore';
 import { stompService } from '@/services/stompClient';
 import { useAuthStore } from '@/store/authStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
-import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, ShieldAlert, Pin } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, MonitorUp, Lock, Pin, Volume2 } from 'lucide-react';
 import { canUseMedia } from '@/utils/permissions';
 
 function useAudioActivity(stream: MediaStream | null, isMuted: boolean) {
@@ -103,53 +103,136 @@ function VideoTile({
     onPin?: () => void;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const audioRef = useRef<HTMLAudioElement>(null);
     const [isRemoteVideoOff, setIsRemoteVideoOff] = React.useState(false);
+    const [hasDecodedFrame, setHasDecodedFrame] = React.useState(false);
+    const [audioBlocked, setAudioBlocked] = React.useState(false);
 
+    // Keep <video> muted so browser autoplay policies (especially Brave/Chrome) never block camera frames.
+    // Play remote audio on a dedicated <audio> element with automatic retry on user gesture.
     useEffect(() => {
-        if (videoRef.current && stream) {
-            videoRef.current.srcObject = stream;
+        const videoEl = videoRef.current;
+        if (!videoEl) return;
+
+        if (!stream) {
+            videoEl.srcObject = null;
+            setHasDecodedFrame(false);
+            setIsRemoteVideoOff(true);
+            return;
         }
 
-        if (stream) {
-            const videoTrack = stream.getVideoTracks()[0];
-            if (videoTrack) {
-                setIsRemoteVideoOff(videoTrack.muted || !videoTrack.enabled);
-                const handleMute = () => setIsRemoteVideoOff(true);
-                const handleUnmute = () => setIsRemoteVideoOff(false);
-                videoTrack.addEventListener('mute', handleMute);
-                videoTrack.addEventListener('unmute', handleUnmute);
-                return () => {
-                    videoTrack.removeEventListener('mute', handleMute);
-                    videoTrack.removeEventListener('unmute', handleUnmute);
-                }
-            } else {
-                setIsRemoteVideoOff(true);
-            }
-        } else {
-            setIsRemoteVideoOff(true);
+        if (videoEl.srcObject !== stream) {
+            videoEl.srcObject = stream;
         }
-    }, [stream]);
+
+        const tryPlayVideo = () => {
+            if (videoEl.videoWidth > 1 && videoEl.videoHeight > 1) {
+                setHasDecodedFrame(true);
+            }
+            void videoEl.play().catch(() => {
+                // Muted video normally succeeds; retry on loadedmetadata/canplay.
+            });
+        };
+
+        const handleLoadedData = () => {
+            if (videoEl.videoWidth > 1 && videoEl.videoHeight > 1) {
+                setHasDecodedFrame(true);
+            }
+            tryPlayVideo();
+        };
+
+        const syncTrackState = () => {
+            const videoTrack = stream.getVideoTracks().find(t => t.readyState === 'live');
+            setIsRemoteVideoOff(!videoTrack || !videoTrack.enabled || videoTrack.muted);
+            if (!videoTrack) setHasDecodedFrame(false);
+            tryPlayVideo();
+        };
+
+        videoEl.addEventListener('loadedmetadata', handleLoadedData);
+        videoEl.addEventListener('loadeddata', handleLoadedData);
+        videoEl.addEventListener('canplay', handleLoadedData);
+        videoEl.addEventListener('resize', handleLoadedData);
+        stream.addEventListener('addtrack', syncTrackState);
+        stream.addEventListener('removetrack', syncTrackState);
+
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack) {
+            videoTrack.addEventListener('mute', syncTrackState);
+            videoTrack.addEventListener('unmute', syncTrackState);
+            videoTrack.addEventListener('ended', syncTrackState);
+        }
+
+        syncTrackState();
+
+        return () => {
+            videoEl.removeEventListener('loadedmetadata', handleLoadedData);
+            videoEl.removeEventListener('loadeddata', handleLoadedData);
+            videoEl.removeEventListener('canplay', handleLoadedData);
+            videoEl.removeEventListener('resize', handleLoadedData);
+            stream.removeEventListener('addtrack', syncTrackState);
+            stream.removeEventListener('removetrack', syncTrackState);
+            if (videoTrack) {
+                videoTrack.removeEventListener('mute', syncTrackState);
+                videoTrack.removeEventListener('unmute', syncTrackState);
+                videoTrack.removeEventListener('ended', syncTrackState);
+            }
+        };
+    }, [stream, forceVideoOff]);
+
+    // Dedicated remote audio element so audio blocking never freezes video rendering
+    useEffect(() => {
+        if (isLocal) return;
+        const audioEl = audioRef.current;
+        if (!audioEl) return;
+
+        if (!stream || stream.getAudioTracks().length === 0 || muted) {
+            audioEl.srcObject = null;
+            setAudioBlocked(false);
+            return;
+        }
+
+        if (audioEl.srcObject !== stream) {
+            audioEl.srcObject = stream;
+        }
+        audioEl.muted = false;
+
+        const tryPlayAudio = () => {
+            void audioEl.play()
+                .then(() => setAudioBlocked(false))
+                .catch((err) => {
+                    if (err?.name === 'NotAllowedError') {
+                        setAudioBlocked(true);
+                    }
+                });
+        };
+
+        tryPlayAudio();
+
+        const onUserGesture = () => {
+            if (audioEl.paused && audioEl.srcObject) {
+                tryPlayAudio();
+            }
+        };
+        window.addEventListener('pointerdown', onUserGesture);
+        window.addEventListener('keydown', onUserGesture);
+
+        return () => {
+            window.removeEventListener('pointerdown', onUserGesture);
+            window.removeEventListener('keydown', onUserGesture);
+        };
+    }, [stream, muted, isLocal, forceAudioOff]);
 
     const showDummy = forceVideoOff !== undefined ? forceVideoOff : isRemoteVideoOff;
-    const isMicOn = forceAudioOff === false; // Explictly false means mic is ON
+    const isMicOn = forceAudioOff === false;
     const isSpeaking = useAudioActivity(stream, forceAudioOff || false);
+    const waitingForFrame = !showDummy && !isLocal && !hasDecodedFrame;
 
-    let borderClasses = "border-border shadow-md";
+    let borderClasses = "border-border shadow-soft";
     if (isMicOn) {
         if (isSpeaking) {
-            if (showDummy) {
-                // Heavy animation when camera is off
-                borderClasses = "border-primary ring-4 ring-primary/40 shadow-[0_0_25px_rgba(var(--primary),0.6)] animate-pulse transition-all duration-75";
-            } else {
-                // Subtle border when camera is on
-                borderClasses = "border-primary ring-2 ring-primary/50 transition-all duration-75";
-            }
-        } else {
-            if (showDummy) {
-                borderClasses = "border-primary/80 ring-2 ring-primary/20 shadow-[0_0_15px_rgba(var(--primary),0.3)] transition-all duration-300";
-            } else {
-                borderClasses = "border-transparent transition-all duration-300";
-            }
+            borderClasses = "border-primary ring-2 ring-primary/45 transition-all duration-150";
+        } else if (showDummy) {
+            borderClasses = "border-primary/60 ring-1 ring-primary/20 transition-all duration-300";
         }
     }
 
@@ -159,9 +242,12 @@ function VideoTile({
                 ref={videoRef}
                 autoPlay
                 playsInline
-                muted={muted}
-                className={`w-full h-full object-cover bg-background scale-x-[-1] ${showDummy ? 'opacity-0' : 'opacity-100'}`}
+                muted
+                className={`w-full h-full object-cover bg-background ${isLocal ? 'scale-x-[-1]' : ''} ${showDummy || waitingForFrame ? 'opacity-0' : 'opacity-100'}`}
             />
+            {!isLocal && (
+                <audio ref={audioRef} autoPlay playsInline className="hidden" />
+            )}
             {onPin && (
                 <div className="absolute top-2 right-2 z-20">
                     <button 
@@ -169,31 +255,37 @@ function VideoTile({
                         title={isPinned ? "Unpin video" : "Pin video"}
                         className={`p-1.5 rounded-full transition-all backdrop-blur-md border shadow-sm ${
                             isPinned 
-                            ? 'bg-primary/90 border-primary text-primary-foreground' 
-                            : 'bg-background/40 hover:bg-background/70 border-white/10 text-white/70 hover:text-white'
+                            ? 'bg-primary border-primary text-primary-foreground' 
+                            : 'bg-card/85 hover:bg-card border-border text-muted-foreground hover:text-foreground'
                         }`}
                     >
                         <Pin size={14} className={isPinned ? "fill-current" : ""} />
                     </button>
                 </div>
             )}
-            {showDummy && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background overflow-hidden group z-0">
-                    {/* Animated background blobs for the dummy video */}
-                    <div className="absolute top-[-20%] left-[-20%] w-[70%] h-[70%] bg-primary/10 rounded-full blur-[40px] animate-[pulse_6s_ease-in-out_infinite]"></div>
-                    <div className="absolute bottom-[-20%] right-[-20%] w-[60%] h-[60%] bg-blue-500/10 rounded-full blur-[40px] animate-[pulse_5s_ease-in-out_infinite]" style={{ animationDelay: '2s' }}></div>
-                    
-                    <div className="relative z-10 flex flex-col items-center gap-3 transform transition-transform duration-500 group-hover:scale-105">
-                        <div className="relative w-16 h-16 rounded-full bg-background/60 backdrop-blur-xl flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-white/10 transition-colors">
-                            {/* Inner rotating dashed ring */}
-                            <div className="absolute inset-1.5 rounded-full border border-dashed border-white/20 animate-[spin_10s_linear_infinite]"></div>
-                            <VideoOff className="text-gray-400 w-6 h-6 drop-shadow-md relative z-10" />
+            {(showDummy || waitingForFrame) && (
+                <div className="absolute inset-0 flex items-center justify-center bg-surface z-0">
+                    <div className="relative z-10 flex flex-col items-center gap-2.5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-soft">
+                            {waitingForFrame ? <Video className="h-5 w-5 animate-pulse text-primary" /> : <VideoOff className="h-5 w-5" />}
                         </div>
-                        <div className="bg-background/40 backdrop-blur-md px-3.5 py-1.5 rounded-full text-[11px] text-gray-300 font-medium shadow-inner border border-white/5 tracking-wide">
-                            {forceAudioOff ? "Camera & Mic off" : "Camera off"}
+                        <div className="rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                            {waitingForFrame ? "Connecting camera…" : forceAudioOff ? "Camera & Mic off" : "Camera off"}
                         </div>
                     </div>
                 </div>
+            )}
+            {!isLocal && audioBlocked && !muted && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        void audioRef.current?.play().then(() => setAudioBlocked(false)).catch(() => undefined);
+                    }}
+                    className="absolute top-2 left-2 z-20 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-card/95 px-2.5 py-1 text-[11px] font-medium text-primary shadow-sm backdrop-blur-md transition hover:bg-primary hover:text-primary-foreground"
+                >
+                    <Volume2 size={12} />
+                    Enable audio
+                </button>
             )}
             <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
                 <span className="bg-background/90 border border-border backdrop-blur-sm px-2 py-0.5 rounded-md text-xs text-foreground font-medium shadow-sm">
@@ -218,6 +310,7 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
         stopScreenShare,
     } = useWebRTCStore();
 
+    const peerConnections = useWebRTCStore(state => state.peerConnections);
     const currentUser = useAuthStore(state => state.user);
     const roomMembers = useWorkspaceStore(state => state.roomMembers);
     const [warningMessage, setWarningMessage] = React.useState<string | null>(null);
@@ -225,59 +318,67 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
     const remoteAudioStates = useWebRTCStore(state => state.remoteAudioStates);
     const [pinnedTileId, setPinnedTileId] = React.useState<string | null>(null);
 
-    // Initialize dummy local stream so PeerConnections always negotiate sendrecv
+    // Clean up local real camera/mic tracks when leaving the room (avoid fake 1x1 black canvas tracks
+    // which can overwrite real streams or stall remote video decoders).
     useEffect(() => {
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = 1; canvas.height = 1;
-            const ctx = canvas.getContext('2d');
-            if (ctx) { ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 1, 1); }
-            const videoStream = canvas.captureStream(1);
-            
-            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-            const audioCtx = new AudioCtx();
-            const dest = audioCtx.createMediaStreamDestination();
-            
-            setLocalStream(new MediaStream([
-                dest.stream.getAudioTracks()[0],
-                videoStream.getVideoTracks()[0]
-            ]));
-        } catch (e) {
-            setLocalStream(new MediaStream());
-        }
-    }, [setLocalStream]);
+        return () => {
+            useWebRTCStore.getState().cleanupLocalMedia();
+        };
+    }, []);
 
-    // Broadcast local media state whenever it changes
+    // Broadcast local media state whenever it changes (editors/owners only)
     useEffect(() => {
-        if (!currentUser?.id) return;
-        stompService.publish(`/topic/room.${roomId}.video.presence`, {
+        if (!currentUser?.id || !canUseMedia(userRole || 'editor')) return;
+        stompService.publish('/app/video.presence', {
+            roomId,
             type: 'MEDIA_STATE',
             userId: currentUser.id,
             isVideoMuted,
             isAudioMuted
         });
-    }, [isVideoMuted, isAudioMuted, roomId, currentUser?.id]);
+    }, [isVideoMuted, isAudioMuted, roomId, currentUser?.id, userRole]);
 
     // Handle instant role downgrade to viewer
     useEffect(() => {
         if (!canUseMedia(userRole || 'editor')) {
-            if (!isAudioMuted) toggleAudio();
-            if (!isVideoMuted) toggleVideo();
-            if (isScreenSharing) {
-                stopScreenShare();
-                stompService.publish(`/topic/room.${roomId}.video.presence`, { type: 'SCREEN_SHARE_STOP', userId: currentUser?.id });
+            const state = useWebRTCStore.getState();
+            if (!state.isAudioMuted) void state.toggleAudio();
+            if (!state.isVideoMuted) void state.toggleVideo();
+            if (state.isScreenSharing) {
+                void state.stopScreenShare();
             }
         }
     }, [userRole]);
 
-    // Render video tiles for ALL online users (from Yjs awareness) who have editor/owner permissions
-    // This ensures users who join with camera/mic off still get a tile!
-    const onlineRemoteMediaUsers = (users || []).filter(u => {
-        if (u.id === currentUser?.id) return false;
-        const member = roomMembers.find(m => m.userId === u.id);
-        if (!member) return false;
-        return canUseMedia(member.role);
-    });
+    // Build remote media participants from room-wide WebRTC connections, remote streams,
+    // AND active-file Yjs awareness so tiles never disappear when users view different files.
+    const onlineRemoteMediaUsers = React.useMemo(() => {
+        const byId = new Map<string, { id: string; name: string }>();
+        const memberById = new Map(roomMembers.map(m => [m.userId, m]));
+
+        const considerUser = (userId: string, fallbackName?: string) => {
+            if (!userId || userId === currentUser?.id) return;
+            const member = memberById.get(userId);
+            if (member && !canUseMedia(member.role)) return;
+            if (!byId.has(userId)) {
+                byId.set(userId, {
+                    id: userId,
+                    name: member?.username || fallbackName || `User ${userId.substring(0, 6)}`,
+                });
+            }
+        };
+
+        Object.keys(peerConnections).forEach((id) => considerUser(id));
+        Object.keys(remoteStreams).forEach((id) => considerUser(id));
+        (users || []).forEach((u) => {
+            const member = memberById.get(u.id);
+            if (member && canUseMedia(member.role)) {
+                considerUser(u.id, u.name);
+            }
+        });
+
+        return Array.from(byId.values());
+    }, [peerConnections, remoteStreams, users, roomMembers, currentUser?.id]);
 
     const handleStartScreenShare = async () => {
         if (userRole === 'viewer') {
@@ -291,20 +392,22 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
             return;
         }
         await startScreenShare(() => {
-            stompService.publish(`/topic/room.${roomId}.video.presence`, { type: 'SCREEN_SHARE_STOP', userId: currentUser?.id });
+            stompService.publish('/app/video.presence', { roomId, type: 'SCREEN_SHARE_STOP' });
         });
-        stompService.publish(`/topic/room.${roomId}.video.presence`, { type: 'SCREEN_SHARE_START', userId: currentUser?.id });
+        if (useWebRTCStore.getState().isScreenSharing) {
+            stompService.publish('/app/video.presence', { roomId, type: 'SCREEN_SHARE_START' });
+        }
     };
 
     const handleStopScreenShare = async () => {
         await stopScreenShare();
-        stompService.publish(`/topic/room.${roomId}.video.presence`, { type: 'SCREEN_SHARE_STOP', userId: currentUser?.id });
+        stompService.publish('/app/video.presence', { roomId, type: 'SCREEN_SHARE_STOP' });
     };
 
     return (
         <div className="flex flex-col gap-4 h-full relative">
             {warningMessage && (
-                <div className="w-full px-3 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-md shadow-sm text-xs font-medium text-center mb-1">
+                <div className="w-full px-3 py-2 bg-destructive/10 text-destructive border border-destructive/25 rounded-lg text-xs font-medium text-center mb-1">
                     {warningMessage}
                 </div>
             )}
@@ -328,7 +431,7 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
                             const isAudioOff = !stream || remoteAudioStates[user.id] !== false;
                             return {
                                 id: user.id,
-                                stream: stream || new MediaStream(),
+                                stream: stream ?? null,
                                 muted: remoteAudioStates[user.id] ?? false,
                                 label: displayName,
                                 forceVideoOff: isVideoOff,
@@ -358,80 +461,60 @@ export function WebRTCManager({ roomId, users, userRole }: WebRTCManagerProps) {
                 </div>
             )}
             {!canUseMedia(userRole || 'editor') ? (
-                <div className="flex-1 flex flex-col items-center justify-center p-6 rounded-2xl border border-white/5 relative overflow-hidden group transition-all duration-700 ease-out bg-[#0f111a] shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
-                   {/* 3D animated background blobs - More lively and colorful */}
-                   <div className="absolute top-0 right-0 w-40 h-40 bg-purple-600/30 rounded-full blur-[50px] -translate-y-1/2 translate-x-1/3 animate-[pulse_4s_cubic-bezier(0.4,0,0.6,1)_infinite]"></div>
-                   <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-600/20 rounded-full blur-[60px] translate-y-1/3 -translate-x-1/3 animate-[pulse_5s_cubic-bezier(0.4,0,0.6,1)_infinite]" style={{ animationDelay: '1.5s' }}></div>
-                   <div className="absolute top-1/2 left-1/2 w-32 h-32 bg-primary/10 rounded-full blur-[40px] -translate-y-1/2 -translate-x-1/2 animate-[ping_6s_cubic-bezier(0,0,0.2,1)_infinite]"></div>
-                   
-                   <div className="relative z-10 flex flex-col items-center text-center transform transition-transform duration-500 group-hover:scale-[1.02]">
-                       {/* Floating 3D Icon */}
-                       <div className="w-20 h-20 rounded-[1.2rem] bg-gradient-to-br from-primary/40 via-primary/10 to-transparent flex items-center justify-center mb-6 shadow-[0_10px_40px_rgba(var(--primary),0.4)] border border-primary/30 backdrop-blur-xl animate-[bounce_3.5s_ease-in-out_infinite] transform-gpu preserve-3d group-hover:rotate-y-12 transition-transform">
-                           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-[1.2rem]"></div>
-                           <ShieldAlert className="w-10 h-10 text-primary drop-shadow-[0_2px_10px_rgba(var(--primary),0.8)]" />
-                       </div>
-                       
-                       <h3 className="text-2xl font-black text-white mb-4 tracking-tight drop-shadow-md">
-                           Viewer Restricted
-                       </h3>
-                       
-                       <div className="bg-background/40 backdrop-blur-md p-4 rounded-xl border border-white/10 shadow-inner mb-6 max-w-[260px]">
-                           <p className="text-[13px] text-gray-300 leading-relaxed font-medium">
-                               You currently have <span className="text-white font-bold">Viewer</span> access.
-                           </p>
-                           <div className="h-[1px] w-full bg-white/10 my-3"></div>
-                           <p className="text-[12px] text-gray-400">
-                               <span className="text-red-400 font-semibold">Camera</span>, <span className="text-orange-400 font-semibold">Microphone</span>, and <span className="text-blue-400 font-semibold">Screen Share</span> are disabled.
-                           </p>
-                       </div>
-                       
-                       <div className="flex items-center gap-2.5 bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-full border border-white/10 shadow-lg transition-colors cursor-default">
-                           <div className="w-2.5 h-2.5 rounded-full bg-primary animate-ping"></div>
-                           <p className="text-xs text-gray-200 font-bold uppercase tracking-widest">
-                               Waiting for promotion
-                           </p>
-                       </div>
-                   </div>
+                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border bg-surface p-6 text-center">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground">
+                        <Lock className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground">
+                        View-only access
+                    </h3>
+                    <p className="mt-1.5 max-w-[220px] text-xs leading-relaxed text-muted-foreground">
+                        Camera, microphone, and screen sharing require editor or owner permission.
+                    </p>
+                    <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                        Waiting for promotion
+                    </span>
                 </div>
             ) : (
-                <div className="flex justify-center gap-3 pt-2 bg-background p-3 rounded-lg border border-border shadow-sm mt-auto">
-                    {/* Mic toggle — controls only YOUR microphone */}
+                <div className="mt-auto flex justify-center gap-2.5 rounded-xl border border-border bg-surface p-2.5">
                     <button
+                        type="button"
                         onClick={toggleAudio}
                         title={isAudioMuted ? 'Unmute microphone' : 'Mute microphone'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isAudioMuted
-                                ? 'bg-red-500 hover:bg-red-600 border-red-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/25'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        {isAudioMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                        {isAudioMuted ? <MicOff size={17} /> : <Mic size={17} />}
                     </button>
 
-                    {/* Camera toggle — controls only YOUR camera */}
                     <button
+                        type="button"
                         onClick={toggleVideo}
                         title={isVideoMuted ? 'Turn on camera' : 'Turn off camera'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isVideoMuted
-                                ? 'bg-red-500 hover:bg-red-600 border-red-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/25'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        {isVideoMuted ? <VideoOff size={18} /> : <Video size={18} />}
+                        {isVideoMuted ? <VideoOff size={17} /> : <Video size={17} />}
                     </button>
 
-                    {/* Screen share — controls only YOUR screen */}
                     <button
+                        type="button"
                         onClick={isScreenSharing ? handleStopScreenShare : handleStartScreenShare}
                         title={isScreenSharing ? 'Stop sharing screen' : 'Share your screen'}
-                        className={`p-3 rounded-full transition-all shadow-md border ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition ${
                             isScreenSharing
-                                ? 'bg-blue-500 hover:bg-blue-600 border-blue-600 text-white'
-                                : 'bg-muted hover:bg-muted/80 text-foreground border-border'
+                                ? 'border-primary/50 bg-primary text-primary-foreground hover:opacity-90'
+                                : 'border-border bg-card text-foreground hover:bg-muted'
                         }`}
                     >
-                        <MonitorUp size={18} />
+                        <MonitorUp size={17} />
                     </button>
                 </div>
             )}

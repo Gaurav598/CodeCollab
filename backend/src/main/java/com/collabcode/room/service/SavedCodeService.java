@@ -25,10 +25,8 @@ public class SavedCodeService {
         // We could check if a file with this exact name exists for this user and roomCode to update, 
         // but it's often fine to just create a new one, or we can search for an existing one.
         // Let's create a new one or update if same name and room
-        SavedCode existing = savedCodeRepository.findAllByUserIdOrderByUpdatedAtDesc(userId)
-                .stream()
-                .filter(sc -> sc.getRoomCode().equals(roomCode) && sc.getFileName().equals(fileName))
-                .findFirst()
+        SavedCode existing = savedCodeRepository
+                .findFirstByUserIdAndRoomCodeAndFileNameOrderByUpdatedAtDesc(userId, roomCode, fileName)
                 .orElse(null);
 
         if (existing != null) {

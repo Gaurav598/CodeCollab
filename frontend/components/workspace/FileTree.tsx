@@ -47,7 +47,7 @@ function ContextMenuPortal({
         onContextMenu={(e) => { e.preventDefault(); onClose(); }}
       />
       <div
-        className="fixed z-[9999] bg-background/95 backdrop-blur-md border border-border/60 shadow-xl rounded-xl p-1 min-w-[180px] text-sm animate-in fade-in zoom-in-95 duration-200"
+        className="fixed z-[9999] bg-popover border border-border shadow-[0_16px_40px_-10px_rgba(0,0,0,0.65)] rounded-xl p-1 min-w-[168px] text-xs"
         style={{ top: adjusted.y, left: adjusted.x }}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
@@ -114,18 +114,18 @@ function Node({
 
   return (
     <div
-      className={`flex items-center px-4 py-1.5 cursor-pointer text-[13px] transition-colors group ${
+      className={`group mx-2 flex cursor-pointer items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
         isActive
-          ? "bg-primary/10 text-primary font-medium"
-          : "hover:bg-muted text-muted-foreground hover:text-foreground"
+          ? "bg-muted font-medium text-foreground"
+          : "text-muted-foreground hover:bg-muted/45 hover:text-foreground"
       }`}
       onClick={handleClick}
       onContextMenu={(e) => onContextMenu(e, file)}
     >
-      <span className="mr-2 opacity-90 drop-shadow-sm">
+      <span className="mr-2.5 shrink-0 opacity-90">
         <FileIcon name={file.path} size={15} />
       </span>
-      <span className="truncate flex-1">{file.path}</span>
+      <span className="flex-1 truncate font-mono text-[13px]">{file.path}</span>
 
       {(userRole === "owner" || userRole === "editor") && (
         <button
@@ -171,7 +171,7 @@ export function FileTree({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const canEdit = userRole === "owner" || userRole === "editor" || !userRole;
+  const canEdit = userRole === "owner" || userRole === "editor";
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, file: FileEntry | null) => {
@@ -253,20 +253,19 @@ export function FileTree({
       className="relative h-full"
       onContextMenu={(e) => handleContextMenu(e, null)}
     >
-      <div className="flex items-center justify-between px-4 py-2 group">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-          File Manager
+      <div className="flex h-10 items-center justify-between px-3.5">
+        <span className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          Files
         </span>
         {canEdit && (
-          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              onClick={handleCreateFile}
-              className="text-muted-foreground hover:text-foreground p-1"
-              title="New File"
-            >
-              <Plus size={15} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleCreateFile}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            title="New File"
+          >
+            <Plus size={15} />
+          </button>
         )}
       </div>
 

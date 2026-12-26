@@ -158,7 +158,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
 
         {/* Error Message */}
         <AnimatePresence>
-          {error && !showStrength && (
+          {error && (
             <motion.div
               initial={{ opacity: 0, y: -10, x: -5 }}
               animate={{ 

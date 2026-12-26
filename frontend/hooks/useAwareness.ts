@@ -5,8 +5,9 @@ export interface UserAwareness {
   id: string;
   name: string;
   color: string;
-  cursor?: { line: number, ch: number };
-  selection?: { startLineNumber: number, startColumn: number, endLineNumber: number, endColumn: number };
+  isLocal?: boolean;
+  cursor?: { line: number; ch: number };
+  selection?: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number };
 }
 
 export function useAwareness(provider: WebsocketProvider | null) {
@@ -19,36 +20,32 @@ export function useAwareness(provider: WebsocketProvider | null) {
     }
 
     const updateAwareness = () => {
+      const localClientId = provider.awareness.clientID;
       const states = Array.from(provider.awareness.getStates().entries());
-      console.log(`\n================================`);
-      console.log(`[PRESENCE] awareness.getStates() returned ${states.length} total entries.`);
-      
       const uniqueUsers = new Map<string, UserAwareness>();
       states.forEach(([clientId, state]: any) => {
-        console.log(`[PRESENCE] Client ID ${clientId} state:`, state);
-        if (state.user) {
-          uniqueUsers.set(state.user.id, state.user as UserAwareness);
+        if (state?.user?.id) {
+          const isLocal = clientId === localClientId;
+          const existing = uniqueUsers.get(state.user.id);
+          // Prefer remote state with cursor when a user has multiple tabs, or keep latest.
+          if (!existing || (!isLocal && state.cursor)) {
+            uniqueUsers.set(state.user.id, {
+              ...(state.user as UserAwareness),
+              isLocal: existing ? (existing.isLocal && isLocal) : isLocal,
+              cursor: state.cursor,
+              selection: state.selection,
+            });
+          }
         }
       });
-      
-      const uniqueCount = uniqueUsers.size;
-      console.log(`[PRESENCE] Unique User Count: ${uniqueCount}`);
-      console.log(`================================\n`);
-      
       setUsers(Array.from(uniqueUsers.values()));
     };
 
-    const handleChange = (changes: any, origin: any) => {
-      console.log(`[PRESENCE] Awareness 'change' event fired. Origin: ${origin}`, changes);
-      updateAwareness();
-    };
-
-    provider.awareness.on('change', handleChange);
-    
+    provider.awareness.on('change', updateAwareness);
     updateAwareness();
 
     return () => {
-      provider.awareness.off('change', handleChange);
+      provider.awareness.off('change', updateAwareness);
     };
   }, [provider]);
 

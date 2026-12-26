@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { serviceConfig } from "@/services/config";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { AuthVisual } from "@/components/auth/AuthVisual";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { PasswordInput } from "@/components/auth/PasswordInput";
@@ -65,8 +66,8 @@ export default function RegisterPage() {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative z-50">
         {/* Mobile Background Glow */}
         <div className="absolute inset-0 lg:hidden pointer-events-none fixed">
-          <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-primary/10 blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[100px]" />
+          <div className="cc-aurora-a absolute -top-16 left-[10%] h-[420px] w-[420px] rounded-full bg-primary/25 blur-[110px]" />
+          <div className="cc-aurora-b absolute bottom-0 right-[10%] h-[420px] w-[420px] rounded-full bg-accent/25 blur-[110px]" />
         </div>
 
         <motion.div 
@@ -75,15 +76,13 @@ export default function RegisterPage() {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-md relative z-10 py-10 lg:py-0"
         >
-          {/* Glassmorphic Card */}
-          <div className="rounded-3xl border border-border/40 bg-card/30 p-6 sm:px-8 sm:py-6 shadow-2xl backdrop-blur-2xl">
-            <div className="mb-4 text-center">
-              <Link href="/" className="inline-block transition-transform hover:scale-105">
-                <span className="text-2xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-400 to-emerald-400">
-                  CodeCollab
-                </span>
+          {/* Refined Glass Card */}
+          <div className="cc-glass-card rounded-3xl p-7 sm:p-9">
+            <div className="mb-5 flex flex-col items-center text-center">
+              <Link href="/" className="mb-3 inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <BrandLogo size="md" />
               </Link>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Create your account
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -110,6 +109,14 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                >
+                  {error}
+                </div>
+              )}
               <AuthInput
                 id="username"
                 label="Username"

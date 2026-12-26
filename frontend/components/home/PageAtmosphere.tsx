@@ -1,83 +1,58 @@
-/**
- * PageAtmosphere — Fixed, full-page background lighting system.
- * This sits behind every section via position: fixed, z-index: 0.
- * The aurora orbs drift slowly, creating a continuous atmosphere
- * that flows through the entire homepage scroll journey.
- *
- * Server component — no client JS required.
- */
+const PARTICLES = [
+  { left: "10%", top: "20%", size: 2.5, delay: "0s", dur: "6.4s", color: "hsl(var(--primary) / 0.55)" },
+  { left: "26%", top: "70%", size: 2, delay: "1.4s", dur: "7.2s", color: "hsl(var(--plasma) / 0.5)" },
+  { left: "44%", top: "24%", size: 2, delay: "0.7s", dur: "6.8s", color: "hsl(var(--accent) / 0.45)" },
+  { left: "62%", top: "76%", size: 2.5, delay: "2.1s", dur: "7.4s", color: "hsl(var(--primary) / 0.45)" },
+  { left: "78%", top: "28%", size: 2, delay: "1.1s", dur: "6.2s", color: "hsl(var(--plasma) / 0.45)" },
+  { left: "89%", top: "62%", size: 2.5, delay: "0.4s", dur: "7.8s", color: "hsl(var(--accent) / 0.4)" },
+] as const;
+
 export function PageAtmosphere() {
   return (
-    <div
-      className="cc-page-atmosphere"
-      aria-hidden="true"
-      role="presentation"
-    >
-      {/* ── Dot grid — very subtle, full-page ─────────────────── */}
-      <svg
-        className="cc-dot-grid absolute inset-0 h-full w-full opacity-0"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <defs>
-          <pattern id="page-dots" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r="1" fill="currentColor" opacity="0.055" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#page-dots)" className="text-foreground" />
-      </svg>
+    <div className="cc-page-atmosphere" aria-hidden="true" role="presentation">
+      <div className="cc-grid-pan absolute inset-0 cc-grid-surface opacity-70 [mask-image:radial-gradient(ellipse_88%_68%_at_50%_10%,#000_40%,transparent_100%)]" />
 
-      {/* ── Top-left teal — primary brand color ───────────────── */}
+      {/* Subtle warm copper-amber light pool */}
       <div
-        className="cc-aurora-a absolute rounded-full"
+        className="cc-aurora-a absolute -top-48 left-[14%] h-[560px] w-[720px] rounded-full blur-[140px]"
         style={{
-          top: "-10%",
-          left: "-6%",
-          width: "clamp(500px, 58vw, 800px)",
-          height: "clamp(500px, 58vw, 800px)",
-          background: "radial-gradient(ellipse at center, hsl(172 72% 45% / 0.28) 0%, transparent 68%)",
-          filter: "blur(70px)",
+          background:
+            "radial-gradient(circle at center, hsl(var(--primary) / 0.16) 0%, hsl(var(--plasma) / 0.07) 48%, transparent 74%)",
         }}
       />
 
-      {/* ── Top-right blue ────────────────────────────────────── */}
+      {/* Quiet cool slate balance pool */}
       <div
-        className="cc-aurora-b absolute rounded-full"
+        className="cc-aurora-b absolute top-[12%] -right-32 h-[540px] w-[620px] rounded-full blur-[145px]"
         style={{
-          top: "8%",
-          right: "-8%",
-          width: "clamp(400px, 50vw, 680px)",
-          height: "clamp(400px, 50vw, 680px)",
-          background: "radial-gradient(ellipse at center, hsl(221 83% 58% / 0.18) 0%, transparent 70%)",
-          filter: "blur(80px)",
+          background:
+            "radial-gradient(circle at center, hsl(var(--accent) / 0.12) 0%, transparent 68%)",
         }}
       />
 
-      {/* ── Mid-page violet — appears during scroll ───────────── */}
       <div
-        className="cc-aurora-c absolute rounded-full"
+        className="cc-aurora-c absolute bottom-[-18%] left-[30%] h-[480px] w-[780px] rounded-full blur-[150px]"
         style={{
-          top: "42%",
-          left: "12%",
-          width: "clamp(360px, 42vw, 560px)",
-          height: "clamp(360px, 42vw, 560px)",
-          background: "radial-gradient(ellipse at center, hsl(265 72% 55% / 0.10) 0%, transparent 72%)",
-          filter: "blur(90px)",
+          background:
+            "radial-gradient(ellipse at center, hsl(var(--plasma) / 0.08) 0%, hsl(var(--primary) / 0.05) 52%, transparent 75%)",
         }}
       />
 
-      {/* ── Bottom teal — anchors the CTA section ─────────────── */}
-      <div
-        className="cc-aurora-d absolute rounded-full"
-        style={{
-          bottom: "-8%",
-          right: "5%",
-          width: "clamp(380px, 46vw, 620px)",
-          height: "clamp(380px, 46vw, 620px)",
-          background: "radial-gradient(ellipse at center, hsl(172 72% 45% / 0.22) 0%, transparent 70%)",
-          filter: "blur(72px)",
-        }}
-      />
+      {PARTICLES.map((p, i) => (
+        <span
+          key={i}
+          className="cc-particle absolute rounded-full"
+          style={{
+            left: p.left,
+            top: p.top,
+            width: p.size,
+            height: p.size,
+            background: p.color,
+            animationDelay: p.delay,
+            animationDuration: p.dur,
+          }}
+        />
+      ))}
     </div>
   );
 }

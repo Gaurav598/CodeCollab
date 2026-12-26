@@ -3,38 +3,76 @@
 @tailwind utilities;
 
 :root {
-  --background: 222 47% 5%;
-  --foreground: 210 40% 98%;
-  --border: 217 19% 20%;
-  --muted: 217 24% 12%;
-  --muted-foreground: 215 16% 72%;
-  --primary: 172 72% 45%;
-  --primary-foreground: 222 47% 5%;
-  --accent: 221 83% 58%;
-  --warning: 38 92% 55%;
-  --danger: 0 74% 58%;
+  /* Clean, timeless neutral dark (GitHub / Vercel / VS Code vibe) */
+  --background: 220 10% 5.5%;      /* #0D0E10 */
+  --surface: 220 9% 8.5%;          /* #141518 */
+  --card: 225 8% 11.5%;            /* #1B1C20 */
+  --card-foreground: 240 10% 95%;  /* #F0F0F2 */
+  --popover: 225 8% 13%;
+  --popover-foreground: 240 10% 95%;
+  --foreground: 240 10% 94%;       /* #EFEFF2 */
+  --secondary: 220 8% 16.5%;
+  --secondary-foreground: 240 8% 92%;
+  --muted: 220 8% 14.5%;
+  --muted-foreground: 220 7% 59%;  /* #8E929B */
+  --border: 222 9% 17.5%;          /* #27292F */
+
+  /* Simple single accent: classic crisp blue */
+  --primary: 217 91% 60%;          /* #3B82F6 */
+  --primary-foreground: 0 0% 100%;
+  --accent: 215 18% 65%;           /* #94A3B8 — quiet neutral slate */
+  --accent-foreground: 0 0% 100%;
+  --plasma: 213 94% 68%;           /* #60A5FA — soft blue tint */
+
+  --success: 142 52% 45%;          /* #37AE62 */
+  --warning: 38 88% 54%;           /* #F0A324 */
+  --destructive: 0 72% 56%;        /* #DC3E3E */
+  --destructive-foreground: 0 0% 100%;
+  --danger: 0 72% 56%;
+  --ring: 217 91% 60%;
 }
 
 .light {
-  --background: 210 33% 98%;
-  --foreground: 222 45% 9%;
-  --border: 214 22% 70%;
-  --muted: 210 24% 93%;
-  --muted-foreground: 216 12% 38%;
-  --primary: 173 74% 31%;
+  /* Simple crisp light (Vercel / GitHub Light vibe) */
+  --background: 0 0% 100%;         /* #FFFFFF */
+  --surface: 220 18% 97%;          /* #F6F7F9 */
+  --card: 0 0% 100%;               /* #FFFFFF */
+  --card-foreground: 222 22% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 22% 10%;
+  --foreground: 222 22% 10%;       /* #14181F */
+  --secondary: 220 14% 94%;
+  --secondary-foreground: 222 16% 18%;
+  --muted: 220 14% 95%;
+  --muted-foreground: 220 9% 43%;
+  --border: 220 14% 89%;           /* #DFE3E8 */
+
+  --primary: 221 83% 53%;          /* #2563EB */
   --primary-foreground: 0 0% 100%;
-  --accent: 221 83% 48%;
-  --warning: 35 92% 48%;
-  --danger: 0 72% 46%;
+  --accent: 215 16% 45%;
+  --accent-foreground: 0 0% 100%;
+  --plasma: 217 91% 60%;
+
+  --success: 142 60% 34%;
+  --warning: 34 90% 42%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --danger: 0 72% 48%;
+  --ring: 221 83% 53%;
 }
 
 * {
   box-sizing: border-box;
+  border-color: hsl(var(--border));
 }
 
 html {
   min-height: 100%;
   background: hsl(var(--background));
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -42,7 +80,15 @@ body {
   margin: 0;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 a {
@@ -59,195 +105,147 @@ a {
 }
 
 ::selection {
-  background: hsl(var(--primary) / .28);
+  background: hsl(var(--primary) / 0.25);
+  color: hsl(var(--foreground));
 }
 
-.hero-image-mask {
-  mask-image: linear-gradient(90deg, transparent 0%, black 28%, black 100%);
-}
-
-/* ── Auth pages ─────────────────────────────────────── */
-
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: hsl(var(--background));
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 400px;
-  background: hsl(var(--muted));
-  border: 1px solid hsl(var(--border));
-  border-radius: 12px;
-  padding: 2.5rem 2rem;
-}
-
-.auth-logo { margin-bottom: 2rem; text-align: center; }
-.auth-logo-text {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -.02em;
+/* ── Simple crisp accent text ───────────────────────────────── */
+.cc-gradient-text,
+.cc-gradient-text-static {
   color: hsl(var(--primary));
 }
 
-.auth-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 .4rem;
-  text-align: center;
-  color: hsl(var(--foreground));
-}
-
-.auth-subtitle {
-  font-size: .9rem;
-  color: hsl(var(--muted-foreground));
-  text-align: center;
-  margin: 0 0 1.5rem;
-}
-
-.oauth-group {
-  display: flex;
-  flex-direction: column;
-  gap: .625rem;
-  margin-bottom: 1.25rem;
-}
-
-.oauth-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .625rem;
-  padding: .6rem 1rem;
+/* ── Clean subtle glass card ────────────────────────────────── */
+.cc-glass-card {
+  background: hsl(var(--card) / 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
-  font-size: .875rem;
-  font-weight: 500;
-  color: hsl(var(--foreground));
-  background: transparent;
-  transition: background .15s, border-color .15s;
-  cursor: pointer;
-}
-.oauth-btn:hover {
-  background: hsl(var(--border) / .4);
-  border-color: hsl(var(--primary) / .5);
+  box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.5);
 }
 
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin: 1.25rem 0;
-  color: hsl(var(--muted-foreground));
-  font-size: .8rem;
-}
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: hsl(var(--border));
+.light .cc-glass-card {
+  background: hsl(var(--card) / 0.92);
+  box-shadow: 0 10px 28px -18px hsl(220 20% 20% / 0.1);
 }
 
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: .375rem;
-  margin-bottom: 1rem;
-}
-.form-field label {
-  font-size: .8125rem;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-}
-.form-field input {
-  padding: .6rem .75rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 7px;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-size: .9rem;
-  outline: none;
-  transition: border-color .15s;
-}
-.form-field input:focus {
-  border-color: hsl(var(--primary));
-}
-
-.btn-primary {
-  width: 100%;
-  padding: .7rem 1rem;
-  border: none;
-  border-radius: 8px;
+/* ── Simple clean primary button ────────────────────────────── */
+.cc-btn-primary {
+  position: relative;
+  overflow: hidden;
   background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  font-size: .9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity .15s;
-  margin-top: .5rem;
-}
-.btn-primary:hover { opacity: .88; }
-.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
-
-.auth-error {
-  background: hsl(0 72% 50% / .12);
-  border: 1px solid hsl(0 72% 50% / .3);
-  border-radius: 7px;
-  padding: .6rem .75rem;
-  font-size: .85rem;
-  color: hsl(0 72% 65%);
-  margin-bottom: 1rem;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.24);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease, background-color 0.18s ease;
 }
 
-.auth-footer-link {
-  text-align: center;
-  font-size: .85rem;
-  color: hsl(var(--muted-foreground));
-  margin-top: 1.25rem;
-}
-.auth-footer-link a {
-  color: hsl(var(--primary));
-  font-weight: 500;
-}
-.auth-footer-link a:hover { text-decoration: underline; }
-
-.auth-spinner {
-  width: 28px;
-  height: 28px;
-  margin: 1.5rem auto 0;
-  border: 3px solid hsl(var(--border));
-  border-top-color: hsl(var(--primary));
-  border-radius: 50%;
-  animation: spin .7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.animate-gradient {
-  animation: gradient 3s ease infinite;
-}
-@keyframes gradient {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+.cc-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
-/* ── Custom Scrollbar ───────────────────────────────── */
+.cc-btn-primary:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ── Subtle grid/dot texture (100% offline CSS) ─────────────── */
+.cc-grid-surface {
+  background-image:
+    linear-gradient(to right, hsl(var(--foreground) / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.cc-dot-surface {
+  background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ── Utility Scrollbars ─────────────────────────────────────── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: hsl(var(--background));
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--border));
-  border-radius: 6px;
-  border: 3px solid hsl(var(--background));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground));
+  background: hsl(var(--muted-foreground) / 0.65);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
+
+/* ── Auth Spinner ───────────────────────────────────────────── */
+.auth-spinner {
+  width: 24px;
+  height: 24px;
+  margin: 1.25rem auto 0;
+  border: 2px solid hsl(var(--border));
+  border-top-color: hsl(var(--primary));
+  border-radius: 999px;
+  animation: cc-spin 0.65s linear infinite;
+}
+
+@keyframes cc-spin {
+  to { transform: rotate(360deg); }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Rounded, theme-matched Monaco overlays & popups ────────── */
+.monaco-editor .monaco-editor-overlaymessage .message {
+  background: hsl(var(--popover)) !important;
+  color: hsl(var(--popover-foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 10px !important;
+  padding: 6px 12px !important;
+  font-family: var(--font-sans), Inter, system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.55) !important;
+}
+
+.monaco-editor .monaco-editor-overlaymessage .anchor {
+  border-top-color: hsl(var(--border)) !important;
+}
+
+.monaco-editor .monaco-editor-overlaymessage .anchor::after {
+  border-top-color: hsl(var(--popover)) !important;
+}
+
+.monaco-editor .monaco-hover,
+.monaco-editor .suggest-widget,
+.monaco-editor .parameter-hints-widget,
+.monaco-editor .context-view .monaco-menu-container .monaco-scrollable-element {
+  border-radius: 10px !important;
+  border-color: hsl(var(--border)) !important;
+  overflow: hidden !important;
+  box-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.55) !important;
+}
+
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row {
+  border-radius: 6px !important;
+}
+

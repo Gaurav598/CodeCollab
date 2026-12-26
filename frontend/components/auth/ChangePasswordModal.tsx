@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Lock, KeyRound, ShieldCheck } from "lucide-react";
+import { X, KeyRound, ShieldCheck } from "lucide-react";
 import { PasswordInput } from "./PasswordInput";
 import { AuthButton } from "./AuthButton";
-import { serviceConfig } from "@/services/config";
+import { changePassword } from "@/services/authService";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -51,24 +51,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
 
     setLoading(true);
     try {
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("accessToken="))
-        ?.split("=")[1];
-
-      const response = await fetch(`${serviceConfig.apiBaseUrl}/auth/change-password`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(errorData || "Failed to change password");
-      }
+      await changePassword(currentPassword, newPassword);
 
       setSuccess(true);
       setTimeout(() => {
@@ -79,7 +62,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
         setSuccess(false);
       }, 2000);
     } catch (err: any) {
-      setError(err.message || "An error occurred");
+      setError(err.message || "Failed to change password");
     } finally {
       setLoading(false);
     }
@@ -104,10 +87,10 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="relative z-10 w-full max-w-md"
           >
-            <div className="relative overflow-hidden rounded-3xl border border-border/40 bg-card/80 p-8 shadow-2xl backdrop-blur-2xl">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-elevated">
               <button
                 onClick={onClose}
-                className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground transition-all duration-300 hover:bg-red-500/10 hover:text-red-500 hover:rotate-90 active:scale-95"
+                className="absolute right-4 top-4 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
               >
                 <X size={18} />
               </button>
@@ -151,13 +134,13 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                 />
 
                 {error && (
-                  <div className="mt-2 rounded-md bg-red-500/10 p-3 text-sm font-medium text-red-500 border border-red-500/20 text-center">
+                  <div className="mt-2 rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive border border-destructive/25 text-center">
                     {error}
                   </div>
                 )}
                 
                 {success && (
-                  <div className="mt-2 rounded-md bg-emerald-500/10 p-3 text-sm font-medium text-emerald-500 border border-emerald-500/20 text-center flex items-center justify-center gap-2">
+                  <div className="mt-2 rounded-lg bg-success/10 p-3 text-sm font-medium text-success border border-success/25 text-center flex items-center justify-center gap-2">
                     <ShieldCheck size={18} />
                     Password updated successfully!
                   </div>

@@ -1,8 +1,8 @@
 {
-  "name": "codecollab",
+  "name": "collabcode",
   "version": "0.1.0",
   "private": true,
-  "description": "CodeCollab monorepo foundation",
+  "description": "CollabCode monorepo foundation",
   "scripts": {
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:sync": "npm --prefix sync-service run dev",

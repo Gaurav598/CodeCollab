@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "@/store/workspaceStore";
 import { Settings } from "lucide-react";
 import { stompService } from "@/services/stompClient";
 import { RoomSettings } from "./RoomSettings";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function Sidebar({
   roomCode,
@@ -60,6 +61,17 @@ export function Sidebar({
     try {
       const data = await getRoomFiles(roomCode);
       setFiles(data);
+      const filesById = new Map(data.map(file => [file.id, file]));
+      const workspace = useWorkspaceStore.getState();
+      workspace.openTabs.forEach(tab => {
+        const latest = filesById.get(tab.id);
+        if (!latest) {
+          workspace.closeTab(tab.id);
+        } else {
+          if (latest.path !== tab.path) workspace.updateTabPath(tab.id, latest.path);
+          if (latest.language !== tab.language) workspace.updateTabLanguage(tab.id, latest.language);
+        }
+      });
       onFilesLoaded?.(data);
     } catch (err) {
       console.error("[Sidebar] fetchFiles error:", err);
@@ -71,29 +83,9 @@ export function Sidebar({
 
   return (
     <>
-      <div className="w-[200px] min-w-[200px] border-r border-border bg-background flex flex-col h-full">
-        <div className="py-4 px-4 border-b border-border flex items-center justify-start bg-background w-full">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary shadow-sm border border-primary/20">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M16 18l6-6-6-6" />
-                <path d="M8 6l-6 6 6 6" />
-                <path d="M14 4l-4 16" />
-              </svg>
-            </div>
-            <h2 className="font-bold text-[17px] truncate tracking-wide bg-[linear-gradient(to_right,var(--tw-gradient-stops))] from-primary via-blue-400 to-purple-500 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient">
-              CodeCollab
-            </h2>
-          </div>
+      <div className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface">
+        <div className="flex h-11 w-full shrink-0 items-center border-b border-border px-3">
+          <BrandLogo size="xs" />
         </div>
 
         <RoomSettings roomCode={roomCode} roomId={roomId} userRole={userRole} />

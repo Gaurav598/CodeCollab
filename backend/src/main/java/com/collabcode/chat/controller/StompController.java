@@ -17,6 +17,7 @@ import com.collabcode.chat.service.PresenceService;
 import java.security.Principal;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
 
 @Controller
 public class StompController {
@@ -48,7 +49,6 @@ public class StompController {
     @MessageMapping("/chat.send")
     public void sendChat(@Payload Map<String, String> payload, Principal principal) {
         try {
-            logger.info("Received chat.send with payload: {}", payload);
             CollabUserDetails user = getUser(principal);
             UUID roomId = parseUuid(payload.get("roomId"), "roomId");
             String message = payload.get("message");
@@ -56,9 +56,8 @@ public class StompController {
 
             ChatMessageDto savedMessage = chatService.saveMessage(messageId, roomId, user.getId(), message);
 
-            logger.info("Broadcasting message to /topic/room.{}.chat", roomId);
+            logger.debug("Broadcasting chat message {} to /topic/room.{}.chat", savedMessage.getId(), roomId);
             messagingTemplate.convertAndSend("/topic/room." + roomId + ".chat", savedMessage);
-            logger.info("Broadcast successful");
         } catch (Exception e) {
             logger.error("Error processing chat.send", e);
             throw e;
@@ -68,16 +67,14 @@ public class StompController {
     @MessageMapping("/chat.delete")
     public void deleteChat(@Payload Map<String, String> payload, Principal principal) {
         try {
-            logger.info("Received chat.delete with payload: {}", payload);
             CollabUserDetails user = getUser(principal);
             UUID roomId = parseUuid(payload.get("roomId"), "roomId");
             UUID messageId = parseUuid(payload.get("messageId"), "messageId");
 
             ChatMessageDto deletedMessage = chatService.deleteMessage(roomId, messageId, user.getId());
 
-            logger.info("Broadcasting message delete to /topic/room.{}.chat.delete", roomId);
+            logger.debug("Broadcasting chat delete {} to /topic/room.{}.chat.delete", messageId, roomId);
             messagingTemplate.convertAndSend("/topic/room." + roomId + ".chat.delete", deletedMessage);
-            logger.info("Delete Broadcast successful");
         } catch (Exception e) {
             logger.error("Error processing chat.delete", e);
             throw e;
@@ -87,7 +84,6 @@ public class StompController {
     @MessageMapping("/room.join")
     public void joinRoom(@Payload Map<String, String> payload, Principal principal, org.springframework.messaging.simp.SimpMessageHeaderAccessor headerAccessor) {
         try {
-            logger.info("Received room.join with payload: {}", payload);
             CollabUserDetails user = getUser(principal);
             UUID roomId = parseUuid(payload.get("roomId"), "roomId");
             roomAccessService.requireMember(roomId, user.getId());
@@ -105,8 +101,11 @@ public class StompController {
     @MessageMapping("/room.leave")
     public void leaveRoom(@Payload Map<String, String> payload, Principal principal, org.springframework.messaging.simp.SimpMessageHeaderAccessor headerAccessor) {
         try {
+            getUser(principal);
             String sessionId = headerAccessor.getSessionId();
-            presenceService.userLeft(sessionId);
+            if (sessionId != null) {
+                presenceService.userLeft(sessionId);
+            }
         } catch (Exception e) {
             logger.error("Error processing room.leave", e);
             throw e;
@@ -117,17 +116,31 @@ public class StompController {
     public void routeSignal(@Payload Map<String, Object> payload, Principal principal) {
         try {
             CollabUserDetails user = getUser(principal);
-            String targetUserId = (String) payload.get("targetUserId");
+            String targetUserId = payload.get("targetUserId") instanceof String value ? value : null;
+            String roomIdStr = payload.get("roomId") instanceof String value ? value : null;
             UUID targetId = parseUuid(targetUserId, "targetUserId");
-            UUID roomId = parseUuid((String) payload.get("roomId"), "roomId");
+            UUID roomId = parseUuid(roomIdStr, "roomId");
 
-            roomAccessService.requireMember(roomId, user.getId());
-            roomAccessService.requireMember(roomId, targetId);
+            // Viewers may observe documents but cannot join the media mesh or
+            // use signaling as an arbitrary relay.
+            roomAccessService.requireEditor(roomId, user.getId());
+            roomAccessService.requireEditor(roomId, targetId);
+            if (user.getId().equals(targetId)) {
+                throw ApiException.badRequest("INVALID_PAYLOAD", "Cannot signal yourself");
+            }
+            String type = payload.get("type") instanceof String value ? value : "";
+            if (!Set.of("OFFER", "ANSWER", "ICE").contains(type)) {
+                throw ApiException.badRequest("INVALID_PAYLOAD", "Unsupported WebRTC signal type");
+            }
+            Object signalPayload = payload.get("payload");
+            if (signalPayload == null || signalPayload.toString().length() > 131_072) {
+                throw ApiException.badRequest("INVALID_PAYLOAD", "WebRTC signal payload is missing or too large");
+            }
 
             Map<String, Object> forwardedPayload = Map.of(
                 "senderId", user.getId().toString(),
-                "type", payload.get("type"),
-                "payload", payload.get("payload"),
+                "type", type,
+                "payload", signalPayload,
                 "roomId", roomId.toString()
             );
 
@@ -136,6 +149,30 @@ public class StompController {
             logger.error("Error processing webrtc.signal", e);
             throw e;
         }
+    }
+
+    @MessageMapping("/video.presence")
+    public void videoPresence(@Payload Map<String, Object> payload, Principal principal) {
+        CollabUserDetails user = getUser(principal);
+        String roomIdStr = payload.get("roomId") instanceof String value ? value : null;
+        UUID roomId = parseUuid(roomIdStr, "roomId");
+        roomAccessService.requireEditor(roomId, user.getId());
+
+        String type = payload.get("type") instanceof String value ? value : "";
+        Set<String> allowedTypes = Set.of(
+                "JOINED", "PRESENT", "LEFT", "MEDIA_STATE", "VIDEO_STATE",
+                "SCREEN_SHARE_START", "SCREEN_SHARE_STOP");
+        if (!allowedTypes.contains(type)) {
+            throw ApiException.badRequest("INVALID_PAYLOAD", "Unsupported video presence event");
+        }
+
+        Map<String, Object> forwarded = new java.util.HashMap<>();
+        forwarded.put("roomId", roomId.toString());
+        forwarded.put("userId", user.getId().toString());
+        forwarded.put("type", type);
+        if (payload.get("isVideoMuted") instanceof Boolean value) forwarded.put("isVideoMuted", value);
+        if (payload.get("isAudioMuted") instanceof Boolean value) forwarded.put("isAudioMuted", value);
+        messagingTemplate.convertAndSend("/topic/room." + roomId + ".video.presence", forwarded);
     }
 
     private UUID parseUuid(String value, String fieldName) {

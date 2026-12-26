@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { serviceConfig } from "@/services/config";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { AuthVisual } from "@/components/auth/AuthVisual";
 import { AuthInput } from "@/components/auth/AuthInput";
 import { PasswordInput } from "@/components/auth/PasswordInput";
@@ -65,8 +66,8 @@ export default function LoginPage() {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative overflow-hidden">
         {/* Mobile Background Glow */}
         <div className="absolute inset-0 lg:hidden pointer-events-none">
-          <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-primary/10 blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[100px]" />
+          <div className="cc-aurora-a absolute -top-16 left-[10%] h-[420px] w-[420px] rounded-full bg-primary/25 blur-[110px]" />
+          <div className="cc-aurora-b absolute bottom-0 right-[10%] h-[420px] w-[420px] rounded-full bg-accent/25 blur-[110px]" />
         </div>
 
         <motion.div 
@@ -75,18 +76,16 @@ export default function LoginPage() {
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-md relative z-10"
         >
-          {/* Glassmorphic Card */}
-          <div className="rounded-3xl border border-border/40 bg-card/30 p-6 sm:px-8 sm:py-6 shadow-2xl backdrop-blur-2xl">
-            <div className="mb-5 text-center">
-              <Link href="/" className="inline-block transition-transform hover:scale-105">
-                <span className="text-2xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-400 to-emerald-400">
-                  CodeCollab
-                </span>
+          {/* Refined Glass Card */}
+          <div className="cc-glass-card rounded-3xl p-7 sm:p-9">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <Link href="/" className="mb-3 inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <BrandLogo size="md" />
               </Link>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Welcome back
               </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Sign in to continue coding together
               </p>
             </div>
@@ -110,6 +109,14 @@ export default function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive"
+                >
+                  {error}
+                </div>
+              )}
               <AuthInput
                 id="identifier"
                 label="Email or username"
@@ -119,7 +126,6 @@ export default function LoginPage() {
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
                 placeholder="you@example.com"
-                error={error?.includes("Email") || error?.includes("user") ? error : null}
               />
 
               <PasswordInput
@@ -130,21 +136,15 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Enter your password"
-                error={error?.includes("Password") || error?.includes("failed") ? error : null}
                 showStrength={false} // Only show strength on Register
               />
 
-              <div className="flex justify-end -mt-3 mb-1">
+              <div className="flex justify-end -mt-2 mb-1">
                 <Link
                   href="/forgot-password"
-                  className="relative group inline-flex items-center px-4 py-1.5 text-xs font-semibold text-primary transition-all duration-300"
+                  className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
                 >
-                  <div className="absolute inset-0 bg-primary/10 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/5 to-transparent rounded-full opacity-0 group-hover:opacity-100 transform translate-y-[2px] transition-all duration-300"></div>
-                  <div className="absolute inset-0 rounded-full border border-primary/20 group-hover:border-primary/50 transition-colors duration-300 bg-background/50 backdrop-blur-sm group-hover:-translate-y-[2px] group-active:translate-y-[1px] shadow-sm group-hover:shadow-[0_4px_12px_rgba(var(--primary),0.2)]"></div>
-                  <span className="relative z-10 transform group-hover:-translate-y-[2px] group-active:translate-y-[1px] transition-transform duration-300 drop-shadow-sm">
-                    Forgot password?
-                  </span>
+                  Forgot password?
                 </Link>
               </div>
 

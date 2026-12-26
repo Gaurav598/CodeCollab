@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getUserRooms, createRoom, joinRoom, Room } from "@/services/workspaceService";
 import { useAuthStore } from "@/store/authStore";
 import { useAuth } from "@/hooks/useAuth";
-import { motion, AnimatePresence } from "framer-motion";
-import { Code2, Sparkles, Loader2, AlertCircle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Loader2, AlertCircle, Search, FolderOpen, Cpu, Crown, Layers } from "lucide-react";
 
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { DashboardBackground } from "@/components/dashboard/DashboardBackground";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
 import { RoomCard } from "@/components/dashboard/RoomCard";
@@ -18,18 +19,17 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isLoading } = useAuthStore();
   const { signOut } = useAuth();
-  
+
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (user) {
-      fetchRooms();
-    }
+    if (user) fetchRooms();
   }, [user]);
 
   async function fetchRooms() {
@@ -59,18 +59,32 @@ export default function DashboardPage() {
 
   async function handleJoinRoom(e: React.FormEvent) {
     e.preventDefault();
-    if (!joinCode.trim()) return;
+    const code = joinCode.trim();
+    if (!code) return;
     try {
       setJoining(true);
       setError("");
-      await joinRoom(joinCode.trim());
-      router.push(`/room/${joinCode.trim()}`);
-    } catch (err: any) {
-      setError("We couldn't find a room with this code. Please check and try again.");
+      await joinRoom(code);
+      router.push(`/room/${code}`);
+    } catch {
+      setError("We couldn't find a room with that invite code. Please check and try again.");
     } finally {
       setJoining(false);
     }
   }
+
+  const ownedCount = useMemo(() => rooms.filter((r) => r.role === "owner").length, [rooms]);
+
+  const filteredRooms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rooms;
+    return rooms.filter(
+      (r) =>
+        (r.name || "").toLowerCase().includes(q) ||
+        r.roomCode.toLowerCase().includes(q) ||
+        (r.role || "").toLowerCase().includes(q)
+    );
+  }, [rooms, search]);
 
   const handleLogout = async () => {
     await signOut();
@@ -79,122 +93,152 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="animate-spin text-primary" size={32} />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="animate-spin text-primary" size={28} />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="relative min-h-screen w-full bg-background flex flex-col items-center justify-center p-8 text-center overflow-hidden">
+      <div className="relative flex min-h-screen w-full items-center justify-center bg-background p-6 text-center">
         <DashboardBackground />
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 max-w-md w-full p-10 rounded-3xl border border-border/40 bg-card/30 backdrop-blur-2xl shadow-2xl"
-        >
-          <div className="mb-8 flex justify-center">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary/20 to-blue-500/20 shadow-inner flex items-center justify-center">
-              <Code2 size={32} className="text-primary" />
-            </div>
+        <div className="cc-glass-card relative z-10 w-full max-w-sm rounded-3xl p-8">
+          <div className="mb-5 flex justify-center">
+            <BrandLogo size="lg" showWordmark={false} />
           </div>
-          <h2 className="text-3xl font-bold mb-4 tracking-tight text-foreground">Workspace Access</h2>
-          <p className="text-muted-foreground mb-10 text-sm">
-            Sign in to access your secure, real-time collaborative environments and start building together.
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Workspace Access</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in to view your collaborative rooms and start coding together.
           </p>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => router.push('/login')}
-            className="w-full relative overflow-hidden rounded-xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_0_40px_-10px_hsl(var(--primary))] transition-all duration-300 hover:shadow-[0_0_60px_-15px_hsl(var(--primary))]"
+          <button
+            type="button"
+            onClick={() => router.push("/login")}
+            className="cc-btn-primary mt-6 w-full rounded-xl px-4 py-3 text-sm font-bold"
           >
-            Authenticate to continue
-          </motion.button>
-        </motion.div>
+            Sign in to continue
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary/20 selection:text-primary">
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
       <DashboardBackground />
       <DashboardNav username={user.username} onLogout={handleLogout} />
 
-      <main className="relative z-10 mx-auto max-w-7xl px-6 lg:px-8 py-12">
-        {/* Error State */}
+      <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {/* Welcome banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <div>
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              CollabCode Dashboard
+            </p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+              Welcome back, <span className="text-primary">{user.username}</span>
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Layers size={14} className="text-primary" />
+              {rooms.length} {rooms.length === 1 ? "Room" : "Rooms"}
+            </span>
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Crown size={14} className="text-accent" />
+              {ownedCount} Owned
+            </span>
+            <span className="cc-glass-card inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground">
+              <Cpu size={14} className="text-plasma" />
+              7 Runtimes
+            </span>
+          </div>
+        </motion.div>
+
         <AnimatePresence>
           {error && (
-            <motion.div 
-              initial={{ opacity: 0, height: 0, y: -20 }}
-              animate={{ opacity: 1, height: "auto", y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -20 }}
-              className="mb-8 overflow-hidden"
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="mb-6 flex items-center gap-2.5 rounded-xl border border-destructive/35 bg-destructive/15 px-4 py-3 text-sm font-medium text-destructive backdrop-blur-md"
+              role="alert"
             >
-              <div className="flex items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 px-6 py-4 text-sm text-red-500 backdrop-blur-md">
-                <AlertCircle size={18} />
-                <p className="font-medium">{error}</p>
-              </div>
+              <AlertCircle size={16} className="shrink-0" />
+              <span>{error}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
-          
-          {/* Left Column: Your Rooms */}
-          <div className="w-full lg:flex-[2]">
-            <div className="mb-8 flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                  Your Rooms
-                </h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Select a workspace to resume collaboration
-                </p>
-              </div>
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_340px] lg:gap-10">
+          <section>
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Your Workspaces
+              </h2>
+              {rooms.length > 0 && (
+                <div className="relative w-full sm:w-64">
+                  <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Filter rooms or codes…"
+                    className="h-10 w-full rounded-xl border border-border bg-card/70 pl-9 pr-3 text-xs text-foreground backdrop-blur-md outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/25"
+                  />
+                </div>
+              )}
             </div>
 
             {loadingRooms ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-48 rounded-2xl border border-border/20 bg-card/10 animate-pulse backdrop-blur-sm" />
+                  <div key={i} className="h-40 animate-pulse rounded-2xl border border-border bg-card/60" />
                 ))}
               </div>
-            ) : rooms.length === 0 ? (
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/40 bg-card/10 py-20 text-center backdrop-blur-sm"
-              >
-                <div className="mb-4 rounded-full bg-primary/10 p-4 text-primary">
-                  <Sparkles size={24} />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">No active rooms</h3>
-                <p className="max-w-xs text-sm text-muted-foreground">
-                  Create a new workspace or join an existing one using an invite code from your team.
+            ) : filteredRooms.length === 0 ? (
+              <div className="cc-glass-card flex flex-col items-center justify-center rounded-2xl border-dashed py-20 text-center">
+                <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary">
+                  <FolderOpen size={24} />
+                </span>
+                <h3 className="text-base font-bold text-foreground">
+                  {search ? "No matching rooms" : "No workspaces yet"}
+                </h3>
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
+                  {search
+                    ? "Try a different room name or invite code."
+                    : "Create a new room on the right to start collaborating with your team."}
                 </p>
-              </motion.div>
+              </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {rooms.map((room, idx) => (
-                  <RoomCard key={room.id} room={room} onEnter={(code) => router.push(`/room/${code}`)} index={idx} />
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {filteredRooms.map((room, idx) => (
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    onEnter={(code) => router.push(`/room/${code}`)}
+                    index={idx}
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Right Column: Actions (Sticky Sidebar) */}
-          <div className="w-full lg:flex-[1] lg:sticky lg:top-28 space-y-8">
+          <aside className="space-y-5 lg:sticky lg:top-24">
             <CreateRoomCard onCreate={handleCreateRoom} isCreating={creating} />
-            <JoinRoomCard 
-              joinCode={joinCode} 
-              setJoinCode={setJoinCode} 
+            <JoinRoomCard
+              joinCode={joinCode}
+              setJoinCode={setJoinCode}
               onJoin={handleJoinRoom}
               isJoining={joining}
             />
-          </div>
-
+          </aside>
         </div>
       </main>
     </div>

@@ -1,101 +1,88 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Code2, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuthStore } from "@/store/authStore";
-import { motion } from "framer-motion";
 
 export function HomeNavbar() {
   const { isAuthenticated } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    // Check immediately on mount (user may have reloaded mid-scroll)
+    const onScroll = () => setScrolled(window.scrollY > 28);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header
-      className={[
-        "cc-navbar fixed inset-x-0 top-0 z-50",
-        "transition-[background,border-color,backdrop-filter] duration-300 ease-in-out",
-        scrolled
-          ? "border-b border-border/40 bg-background/80 backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent",
-      ].join(" ")}
-    >
+    <header className="cc-navbar fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
       <nav
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
         aria-label="Main navigation"
+        className={`mx-auto flex max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-300 sm:px-6 ${
+          scrolled
+            ? "h-14 border border-border/80 bg-background/75 shadow-[0_12px_40px_-14px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
+            : "h-16 border border-transparent bg-transparent"
+        }`}
       >
-        {/* ── Logo ─────────────────────────────────────────────── */}
-        <a
+        <Link
           href="/"
-          className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          aria-label="CodeCollab — home"
+          aria-label="CollabCode — home"
+          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* Icon container */}
-          <div
-            className={[
-              "relative flex h-8 w-8 items-center justify-center rounded-lg",
-              "border border-primary/25 bg-primary/10",
-              "transition-all duration-200",
-              "group-hover:border-primary/55 group-hover:bg-primary/18",
-            ].join(" ")}
-          >
-            <Code2 size={16} className="text-primary" strokeWidth={2.5} />
-            {/* Hover glow */}
-            <span
-              className="pointer-events-none absolute inset-0 rounded-lg bg-primary/20 opacity-0 blur-sm transition-opacity duration-200 group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </div>
+          <BrandLogo size="sm" />
+        </Link>
 
-          {/* Wordmark */}
-          {/* Wordmark */}
-          <span 
-            className="text-[18px] font-bold tracking-tight text-transparent bg-clip-text"
-            style={{
-              backgroundImage: "linear-gradient(90deg, hsl(var(--foreground)) 0%, hsl(172 72% 55%) 100%)",
-            }}
+        <div className="hidden items-center gap-1 rounded-full border border-border/60 bg-card/45 px-1.5 py-1 backdrop-blur-xl md:flex">
+          <a
+            href="#workflow"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
           >
-            CodeCollab
-          </span>
-        </a>
+            Workflow
+          </a>
+          <a
+            href="#execution"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            7 Runtimes
+          </a>
+          <a
+            href="#cta"
+            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
+          >
+            Start Free
+          </a>
+        </div>
 
-        {/* ── Right controls ───────────────────────────────────── */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <ThemeToggle />
 
           {isAuthenticated ? (
-            <a
+            <Link
               href="/dashboard"
-              className="cc-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="cc-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold sm:text-[13px]"
             >
               Dashboard
               <ArrowRight size={14} />
-            </a>
+            </Link>
           ) : (
             <>
-              <motion.a
+              <Link
                 href="/login"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-border/80 bg-muted/20 px-5 py-[9px] text-sm font-semibold text-foreground backdrop-blur-sm transition-colors duration-150 hover:border-primary/40 hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card/70 px-4 text-xs font-semibold text-foreground backdrop-blur-md transition hover:border-primary/40 hover:bg-muted sm:text-[13px]"
               >
                 Log in
-              </motion.a>
-              <a
+              </Link>
+              <Link
                 href="/register"
-                className="cc-btn-primary inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="cc-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold sm:text-[13px]"
               >
-                Start Building
+                Get Started
                 <ArrowRight size={14} />
-              </a>
+              </Link>
             </>
           )}
         </div>

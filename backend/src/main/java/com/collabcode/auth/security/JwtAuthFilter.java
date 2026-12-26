@@ -1,5 +1,6 @@
 package com.collabcode.auth.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,11 +8,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 /**
  * Reads the Bearer token from the Authorization header,
@@ -31,22 +34,34 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        String path = request.getRequestURI();
-        if (path.contains("/internal/")) {
+        String path = stripContextPath(request);
+        if (path.equals("/internal") || path.startsWith("/internal/")) {
             chain.doFilter(request, response);
             return;
         }
 
         String token = extractToken(request);
-        if (token != null && jwtTokenProvider.isValid(token)) {
-            String userId = jwtTokenProvider.extractUserId(token).toString();
-            UserDetails userDetails = userDetailsService.loadUserByUsername(userId);
-            UsernamePasswordAuthenticationToken auth =
-                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-            auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(auth);
+        if (token != null) {
+            try {
+                UUID userId = jwtTokenProvider.extractUserId(token);
+                UserDetails userDetails = userDetailsService.loadUserByUsername(userId.toString());
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ignored) {
+                SecurityContextHolder.clearContext();
+            }
         }
         chain.doFilter(request, response);
+    }
+
+    private String stripContextPath(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String context = request.getContextPath();
+        return context != null && !context.isBlank() && uri.startsWith(context)
+                ? uri.substring(context.length())
+                : uri;
     }
 
     private String extractToken(HttpServletRequest request) {

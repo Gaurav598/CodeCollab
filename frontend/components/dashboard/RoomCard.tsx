@@ -2,7 +2,8 @@
 
 import { motion } from "framer-motion";
 import { Room } from "@/services/workspaceService";
-import { ArrowRight, Code2 } from "lucide-react";
+import { ArrowUpRight, Copy, Check, FolderCode } from "lucide-react";
+import { useState } from "react";
 
 interface RoomCardProps {
   room: Room;
@@ -11,63 +12,85 @@ interface RoomCardProps {
 }
 
 export function RoomCard({ room, onEnter, index }: RoomCardProps) {
-  // Use a slight staggered animation based on index
+  const [copied, setCopied] = useState(false);
+
+  const role = room.role || "editor";
+  const roleBadge =
+    role === "owner"
+      ? "border-primary/30 bg-primary/10 text-primary"
+      : role === "editor"
+      ? "border-border bg-muted text-foreground"
+      : role === "pending"
+      ? "border-warning/30 bg-warning/10 text-warning"
+      : "border-border bg-muted text-muted-foreground";
+
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(room.roomCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore clipboard denial
+    }
+  };
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.1, ease: "easeOut" }}
-      className="group relative"
+      transition={{ duration: 0.28, delay: Math.min(index * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
     >
-      {/* Animated glow behind the card */}
-      <div className="absolute -inset-0.5 rounded-2xl bg-gradient-to-br from-primary/30 to-blue-500/30 opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100" />
-      
       <div
+        role="button"
+        tabIndex={0}
         onClick={() => onEnter(room.roomCode)}
-        className="relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-border/40 bg-card/30 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-card/50 hover:shadow-2xl hover:shadow-primary/10"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onEnter(room.roomCode);
+          }
+        }}
+        className="group flex h-full cursor-pointer flex-col justify-between rounded-xl border border-border bg-card p-5 transition-colors duration-200 hover:border-primary/50 hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {/* Top Section */}
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Code2 size={20} />
-            </div>
-            <div>
-              <h3 className="font-mono text-lg font-semibold tracking-tight text-foreground">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors group-hover:border-primary/30">
+              <FolderCode size={18} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-[15px] font-semibold tracking-tight text-card-foreground">
                 {room.name || room.roomCode}
               </h3>
-              <p className="text-sm font-medium text-muted-foreground capitalize">
-                Role: {room.role || "Member"}
-              </p>
+              <button
+                type="button"
+                onClick={handleCopy}
+                title="Copy invite code"
+                className="mt-1 inline-flex items-center gap-1.5 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground transition hover:text-foreground"
+              >
+                <span>{room.roomCode}</span>
+                {copied ? <Check size={11} className="text-success" /> : <Copy size={11} />}
+              </button>
             </div>
           </div>
 
-          {/* Live Indicator */}
-          <div className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-1">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-              Live
-            </span>
-          </div>
+          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${roleBadge}`}>
+            {role}
+          </span>
         </div>
 
-        {/* Decorative background element for the card */}
-        <div className="absolute -bottom-8 -right-8 opacity-[0.03] transition-transform duration-500 group-hover:scale-110 group-hover:opacity-[0.06]">
-          <Code2 size={120} />
-        </div>
-
-        {/* Bottom Section */}
-        <div className="mt-12 flex items-center justify-between border-t border-border/30 pt-4">
-          <div className="text-xs text-muted-foreground">
-            Created {new Date(room.createdAt).toLocaleDateString()}
-          </div>
-          <div className="flex items-center gap-1 text-sm font-semibold text-primary transition-colors group-hover:text-primary/80">
-            Enter Workspace 
-            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-          </div>
+        <div className="mt-6 flex items-center justify-between border-t border-border/70 pt-3.5 text-xs">
+          <span className="tabular-nums text-muted-foreground">
+            {new Date(room.createdAt).toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium text-muted-foreground transition group-hover:text-primary">
+            Open workspace
+            <ArrowUpRight size={14} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </span>
         </div>
       </div>
     </motion.div>

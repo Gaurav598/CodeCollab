@@ -62,9 +62,9 @@ public class RoomService {
     @Transactional
     public Map<String, Object> getRoom(String roomCode, UUID requestingUserId) {
         Room room = findByCode(roomCode);
+        roomAccessService.requireMember(room.getId(), requestingUserId);
         room.updateLastActive();
         roomRepository.save(room);
-        roomAccessService.requireMember(room.getId(), requestingUserId);
         
         RoomMember member = roomMemberRepository.findByRoomIdAndUserId(room.getId(), requestingUserId)
                 .orElseThrow(() -> ApiException.forbidden("NOT_A_MEMBER", "User is not a member of this room"));
@@ -142,9 +142,11 @@ public class RoomService {
         roomMemberRepository.save(RoomMember.create(room.getId(), userId, MemberRole.pending));
         
         // Notify owner (legacy for toasts)
-        messagingTemplate.convertAndSend(
-            "/topic/room." + room.getId() + ".approval",
-            Map.of("event", "user.join_request", "userId", userId.toString(), "username", user.getUsername())
+        messagingTemplate.convertAndSendToUser(
+            room.getOwnerId().toString(),
+            "/queue/room.approval",
+            Map.of("event", "user.join_request", "roomId", room.getId().toString(),
+                    "userId", userId.toString(), "username", user.getUsername())
         );
 
         broadcastMembershipUpdated(room.getId(), userId, MemberRole.pending, "PENDING");
@@ -156,10 +158,21 @@ public class RoomService {
     public Map<String, Object> approveMember(String roomCode, UUID targetUserId, String roleStr, UUID ownerId) {
         Room room = findByCode(roomCode);
         roomAccessService.requireOwner(room.getId(), ownerId);
+        if (room.getOwnerId().equals(targetUserId)) {
+            throw ApiException.badRequest("OWNER_ROLE_LOCKED", "Room owner role cannot be changed");
+        }
         RoomMember member = roomMemberRepository.findByRoomIdAndUserId(room.getId(), targetUserId)
                 .orElseThrow(() -> ApiException.notFound("MEMBER_NOT_FOUND", "User is not a member of this room"));
+        if (member.getRole() != MemberRole.pending) {
+            throw ApiException.badRequest("NOT_PENDING", "User is not awaiting approval");
+        }
         
-        MemberRole newRole = MemberRole.valueOf(roleStr);
+        MemberRole newRole;
+        try {
+            newRole = MemberRole.valueOf(roleStr.toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw ApiException.badRequest("INVALID_ROLE", "Invalid role for approval: " + roleStr);
+        }
         if (newRole.isOwner() || newRole == MemberRole.pending) {
             throw ApiException.badRequest("INVALID_ROLE", "Invalid role for approval");
         }
@@ -167,9 +180,11 @@ public class RoomService {
         member.setRole(newRole);
         roomMemberRepository.save(member);
         
-        messagingTemplate.convertAndSend(
-            "/topic/room." + room.getId() + ".approval",
-            Map.of("event", "user.approved", "userId", targetUserId.toString(), "role", newRole.name())
+        messagingTemplate.convertAndSendToUser(
+            targetUserId.toString(),
+            "/queue/room.approval",
+            Map.of("event", "user.approved", "roomId", room.getId().toString(),
+                    "userId", targetUserId.toString(), "role", newRole.name())
         );
         
         broadcastMembershipUpdated(room.getId(), targetUserId, newRole, "ACTIVE");
@@ -181,11 +196,14 @@ public class RoomService {
     @Transactional
     public void leaveRoom(String roomCode, UUID userId) {
         Room room = findByCode(roomCode);
-        roomAccessService.requireMember(room.getId(), userId);
         if (room.getOwnerId().equals(userId)) {
             throw ApiException.badRequest("OWNER_CANNOT_LEAVE", "Owner cannot leave a room; delete or transfer ownership first.");
         }
+        if (!roomMemberRepository.existsByRoomIdAndUserId(room.getId(), userId)) {
+            throw ApiException.forbidden("NOT_A_MEMBER", "User is not a member of this room");
+        }
         roomMemberRepository.deleteByRoomIdAndUserId(room.getId(), userId);
+        broadcastMembershipUpdated(room.getId(), userId, null, "REMOVED");
     }
 
     
@@ -271,9 +289,7 @@ public class RoomService {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private void broadcastMembershipUpdated(UUID roomId, UUID targetUserId, MemberRole role, String status) {
-        messagingTemplate.convertAndSend(
-            "/topic/room." + roomId + ".workspace",
-            Map.of(
+        Map<String, Object> event = Map.of(
                 "event", "MEMBERSHIP_UPDATED",
                 "roomId", roomId.toString(),
                 "memberId", targetUserId.toString(),
@@ -282,8 +298,9 @@ public class RoomService {
                 "membershipStatus", status,
                 "version", System.currentTimeMillis(),
                 "timestamp", Instant.now().toString()
-            )
-        );
+            );
+        messagingTemplate.convertAndSend("/topic/room." + roomId + ".workspace", event);
+        messagingTemplate.convertAndSendToUser(targetUserId.toString(), "/queue/membership", event);
     }
 
     private Room findByCode(String roomCode) {

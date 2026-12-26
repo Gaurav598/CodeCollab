@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 @RestController
-@RequestMapping("/api/chat")
+@RequestMapping("/chat")
 public class PresenceRestController {
 
     private final PresenceService presenceService;

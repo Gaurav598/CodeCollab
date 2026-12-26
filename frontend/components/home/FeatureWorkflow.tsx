@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Rocket, Users, Zap, Play, CheckCircle2 } from "lucide-react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { WorkspaceVisual } from "./FeatureWorkspace";
 
@@ -8,42 +10,42 @@ const STEPS = [
   {
     number: "01",
     title: "Create a Room",
-    description: "Spin up a collaborative workspace in seconds. Name it, set the language, and you're ready.",
-    icon: "🚀",
-    color: "hsl(172 72% 45%)",
-    detail: "team-sprint-v3 · Python · Private",
+    description: "Spin up a multi-file workspace with an invite code and owner/editor/viewer access controls.",
+    Icon: Rocket,
+    detail: "room/Xk7mQ2pP · Private · RBAC",
+    tint: "from-primary/15 to-transparent text-primary border-primary/35",
   },
   {
     number: "02",
     title: "Invite Your Team",
-    description: "Share a room link. Teammates join instantly — no accounts required for guests.",
-    icon: "👥",
-    color: "hsl(221 83% 62%)",
-    detail: "4 members joined · 2 active editors",
+    description: "Share the link — approve collaborators from the waiting room as editors or read-only viewers.",
+    Icon: Users,
+    detail: "Approval queue · Live presence",
+    tint: "from-accent/15 to-transparent text-accent border-accent/35",
   },
   {
     number: "03",
     title: "Collaborate Live",
-    description: "Code together with real-time CRDT sync, live cursors, presence, chat and video calls.",
-    icon: "⚡",
-    color: "hsl(38 92% 55%)",
-    detail: "CRDT synced · Yjs · 12ms latency",
+    description: "Edit simultaneously with Yjs CRDT sync, live cursors, room chat, screen share, and video calls.",
+    Icon: Zap,
+    detail: "Yjs CRDT · Durable MongoDB snapshots",
+    tint: "from-plasma/15 to-transparent text-plasma border-plasma/35",
   },
   {
     number: "04",
     title: "Run Your Code",
-    description: "Execute in isolated sandbox containers. Choose from 5 supported languages and test instantly.",
-    icon: "▶",
-    color: "hsl(152 76% 55%)",
-    detail: "Isolated sandbox · 5 languages",
+    description: "Compile and execute C, C++, Java, Python, JavaScript, TypeScript, and Go right inside Docker.",
+    Icon: Play,
+    detail: "7 languages · Timeout & resource caps",
+    tint: "from-success/15 to-transparent text-success border-success/35",
   },
   {
     number: "05",
-    title: "Ship Together",
-    description: "The whole team sees the same output. Debug, iterate, and ship confident code together.",
-    icon: "🎯",
-    color: "hsl(221 83% 62%)",
-    detail: "Shared output · Instant iteration",
+    title: "Save & Iterate",
+    description: "Bookmark personal code checkpoints, download files, or run AI reviews without leaving the editor.",
+    Icon: CheckCircle2,
+    detail: "Saved snapshots · AI gateway",
+    tint: "from-warning/15 to-transparent text-warning border-warning/35",
   },
 ] as const;
 
@@ -51,228 +53,167 @@ export function FeatureWorkflow() {
   const ref = useScrollReveal(0.06);
   const [activeStep, setActiveStep] = useState(0);
 
-  // Auto-advance the active step every 2.5s
   useEffect(() => {
     const id = setInterval(() => {
       setActiveStep((s) => (s + 1) % STEPS.length);
-    }, 2500);
+    }, 3400);
     return () => clearInterval(id);
   }, []);
 
+  const current = STEPS[activeStep];
+  const ActiveIcon = current.Icon;
+
   return (
     <section
+      id="workflow"
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative z-10 pt-4 pb-20 sm:pt-6 sm:pb-28"
+      className="relative z-10 py-16 sm:py-20"
       aria-labelledby="workflow-heading"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="cc-divider mx-auto mb-14 max-w-6xl" />
 
-        {/* ── Header + Visual — 2-column layout ──────────────────────── */}
-        <div className="mb-20 grid items-center gap-12 lg:grid-cols-2 lg:gap-8 cc-section-hidden" data-reveal-delay="1">
-          {/* Left: Text */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="cc-section-hidden mb-14 grid items-center gap-12 lg:grid-cols-[0.95fr_1.15fr] lg:gap-12" data-reveal-delay="1">
           <div className="max-w-xl">
-            <div className="cc-eyebrow mb-5 w-fit">
-              <span>🗺️</span> How It Works
-            </div>
+            <div className="cc-eyebrow mb-5 w-fit">How it works</div>
             <h2
               id="workflow-heading"
-              className="font-bold text-foreground"
-              style={{
-                fontSize: "clamp(2rem, 3.6vw, 3.2rem)",
-                lineHeight: 1.08,
-                letterSpacing: "-0.028em",
-              }}
+              className="font-bold tracking-tight text-foreground"
+              style={{ fontSize: "clamp(2.2rem, 4vw, 3.4rem)", lineHeight: 1.07, letterSpacing: "-0.035em" }}
             >
-              From idea to{" "}
-              <span className="text-primary">One workspace</span>
-              <br />
-              Everything together in one session.
+              One room for the{" "}
+              <span className="cc-gradient-text-static">entire session.</span>
             </h2>
-            <p
-              className="mt-4 leading-relaxed text-muted-foreground"
-              style={{ fontSize: "clamp(0.95rem, 1.4vw, 1.05rem)" }}
-            >
-              CodeCollab turns a team's entire development workflow into a Shared code editor, live cursors, video calls, Screen Share and real-time chat — all synchronized in a single room. No switching tools. No context loss.
+            <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Shared Monaco editor, live cursors, room chat, WebRTC video, screen sharing, and 7-language execution
+              — synchronized seamlessly with zero tab switching.
             </p>
           </div>
-
-          {/* Right: Workspace visual */}
-          <div className="relative">
-            {/* Scale it down slightly if needed so it fits nicely on the right */}
-            <div className="transform scale-[0.85] origin-center lg:origin-right w-[115%] -ml-[7.5%] lg:ml-0 lg:w-full">
-              <WorkspaceVisual />
-            </div>
-          </div>
+          <motion.div
+            whileHover={{ y: -4 }}
+            transition={{ type: "spring", stiffness: 240, damping: 24 }}
+            className="relative"
+          >
+            <WorkspaceVisual />
+          </motion.div>
         </div>
 
-        {/* ── Steps + Active visual ─────────────────────────────── */}
-        <div className="grid items-start gap-10 lg:grid-cols-[1fr_420px] xl:gap-20">
-
-          {/* Left — clickable step list */}
-          <div className="space-y-1 cc-section-hidden" data-reveal-delay="2">
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_410px] xl:gap-14">
+          <div className="cc-section-hidden flex flex-col gap-2.5 h-[560px] sm:h-[520px] lg:h-[504px] overflow-hidden" data-reveal-delay="2">
             {STEPS.map((step, i) => {
               const isActive = activeStep === i;
+              const StepIcon = step.Icon;
               return (
                 <button
                   key={step.number}
+                  type="button"
                   onClick={() => setActiveStep(i)}
-                  className="group flex w-full items-start gap-5 rounded-2xl p-4 text-left transition-all duration-300"
-                  style={{
-                    background: isActive ? "hsl(var(--card) / 0.6)" : "transparent",
-                    border: isActive
-                      ? `1px solid ${step.color}30`
-                      : "1px solid transparent",
-                    boxShadow: isActive ? `0 0 32px ${step.color}0d` : "none",
-                  }}
                   aria-current={isActive ? "step" : undefined}
+                  className={`group relative flex w-full shrink-0 items-start gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-[height,background-color,border-color,box-shadow] duration-300 ease-out ${
+                    isActive
+                      ? "cc-glass-card h-[142px] sm:h-[126px] lg:h-[124px] border-primary/45 shadow-[0_14px_40px_-14px_hsl(var(--primary)/0.3)]"
+                      : "h-[84px] border-border/60 bg-card/35 hover:border-border hover:bg-card/65"
+                  }`}
                 >
-                  {/* Step number */}
-                  <div
-                    className="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold transition-all duration-300"
-                    style={{
-                      background: isActive ? step.color : "hsl(var(--muted) / 0.4)",
-                      color: isActive ? "#0d1117" : "hsl(var(--muted-foreground))",
-                      boxShadow: isActive ? `0 0 20px ${step.color}40` : "none",
-                    }}
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeStepGlow"
+                      transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                      className="pointer-events-none absolute inset-y-3 left-0 w-1 rounded-full"
+                      style={{ background: "linear-gradient(180deg, hsl(var(--primary)), hsl(var(--accent)))" }}
+                    />
+                  )}
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br transition-transform duration-300 ${
+                      isActive ? `${step.tint} scale-105` : "border-border bg-surface text-muted-foreground group-hover:scale-105"
+                    }`}
                   >
-                    {step.icon}
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span
-                        className="text-[10px] font-bold tracking-widest"
-                        style={{ color: isActive ? step.color : "hsl(var(--muted-foreground))" }}
-                      >
+                    <StepIcon size={19} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`font-mono text-xs font-bold ${isActive ? "text-primary" : "text-muted-foreground/70"}`}>
                         {step.number}
+                      </span>
+                      <span className={`truncate text-base font-semibold ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>
+                        {step.title}
                       </span>
                     </div>
                     <p
-                      className="font-semibold transition-colors duration-200"
-                      style={{
-                        color: isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
-                        fontSize: "0.975rem",
-                      }}
-                    >
-                      {step.title}
-                    </p>
-                    <p
-                      className="mt-1 text-sm leading-relaxed text-muted-foreground transition-all duration-300"
-                      style={{
-                        maxHeight: isActive ? "4rem" : "0",
-                        overflow: "hidden",
-                        opacity: isActive ? 1 : 0,
-                      }}
+                      className={`mt-1.5 line-clamp-3 sm:line-clamp-2 text-sm leading-relaxed text-muted-foreground transition-opacity duration-200 ${
+                        isActive ? "opacity-100 delay-75" : "pointer-events-none opacity-0"
+                      }`}
                     >
                       {step.description}
                     </p>
                   </div>
-
-                  {/* Active indicator line */}
-                  {isActive && (
-                    <div
-                      className="ml-auto shrink-0 self-center h-6 w-0.5 rounded-full"
-                      style={{ background: step.color }}
-                    />
-                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Right — active step visual card */}
-          <div className="sticky top-24 cc-section-hidden" data-reveal-delay="3">
-            <div
-              className="overflow-hidden rounded-2xl"
-              style={{
-                background: "#0d1117",
-                border: `1px solid ${STEPS[activeStep].color}25`,
-                boxShadow: `0 0 60px ${STEPS[activeStep].color}10, 0 20px 60px rgba(0,0,0,0.5)`,
-                transition: "border-color 0.4s ease, box-shadow 0.4s ease",
-              }}
-            >
-              {/* Card header */}
-              <div
-                className="flex items-center gap-3 border-b px-5 py-3.5"
-                style={{ borderColor: "rgba(255,255,255,0.05)", background: "#161b22" }}
-              >
-                <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-lg transition-all duration-400"
-                  style={{
-                    background: `${STEPS[activeStep].color}18`,
-                    boxShadow: `0 0 16px ${STEPS[activeStep].color}30`,
-                  }}
-                >
-                  {STEPS[activeStep].icon}
-                </div>
-                <div>
-                  <p
-                    className="text-[11px] font-bold"
-                    style={{ color: STEPS[activeStep].color }}
-                  >
-                    Step {STEPS[activeStep].number}
-                  </p>
-                  <p className="text-sm font-semibold text-white/80">{STEPS[activeStep].title}</p>
-                </div>
-                <div
-                  className="cc-step-active ml-auto h-2 w-2 rounded-full"
-                  style={{ background: STEPS[activeStep].color }}
-                />
-              </div>
-
-              {/* Card body */}
-              <div className="p-5">
-                <p className="mb-4 text-sm leading-relaxed text-white/60">
-                  {STEPS[activeStep].description}
-                </p>
-
-                {/* Detail badge */}
-                <div
-                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-medium"
-                  style={{
-                    background: `${STEPS[activeStep].color}10`,
-                    border: `1px solid ${STEPS[activeStep].color}20`,
-                    color: STEPS[activeStep].color,
-                  }}
-                >
-                  <div className="h-1.5 w-1.5 rounded-full" style={{ background: STEPS[activeStep].color }} />
-                  {STEPS[activeStep].detail}
+          <div className="cc-section-hidden sticky top-24" data-reveal-delay="3">
+            <div className="cc-beam-frame shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
+              <div className="cc-beam-inner overflow-hidden bg-card/95 backdrop-blur-xl">
+                <div className="flex items-center gap-3.5 border-b border-border/80 bg-surface/80 px-6 py-4">
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-gradient-to-br ${current.tint}`}>
+                    <ActiveIcon size={19} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10.5px] font-bold uppercase tracking-widest text-primary">
+                      Step {current.number} / 05
+                    </p>
+                    <p className="truncate text-base font-bold text-foreground">{current.title}</p>
+                  </div>
+                  <span className="cc-live-dot ml-auto h-2.5 w-2.5 rounded-full bg-success" />
                 </div>
 
-                {/* Progress bar — auto-advances */}
-                <div
-                  className="mt-6 h-px overflow-hidden rounded-full"
-                  style={{ background: "rgba(255,255,255,0.06)" }}
-                >
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      background: `linear-gradient(90deg, ${STEPS[activeStep].color}, ${STEPS[(activeStep + 1) % STEPS.length].color})`,
-                      animation: "progress-fill 2.5s linear",
-                      animationFillMode: "both",
-                    }}
-                    key={activeStep} // re-mounts on step change to restart animation
-                  />
-                </div>
-              </div>
+                <div className="p-6">
+                  <div className="h-[148px] sm:h-[132px] overflow-hidden">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={current.number}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <p className="text-[15px] leading-relaxed text-muted-foreground">{current.description}</p>
+                        <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 font-mono text-xs font-medium text-foreground">
+                          <span className="h-2 w-2 rounded-full bg-primary" />
+                          {current.detail}
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
 
-              {/* Step dots */}
-              <div className="flex items-center justify-center gap-1.5 pb-5">
-                {STEPS.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveStep(i)}
-                    className="transition-all duration-200"
-                    style={{
-                      height: "6px",
-                      width: activeStep === i ? "20px" : "6px",
-                      borderRadius: "999px",
-                      background: activeStep === i ? STEPS[activeStep].color : "rgba(255,255,255,0.15)",
-                    }}
-                    aria-label={`Go to step ${i + 1}`}
-                  />
-                ))}
+                  <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      key={activeStep}
+                      className="h-full rounded-full"
+                      style={{
+                        background: "linear-gradient(90deg, hsl(var(--primary)), hsl(var(--plasma)))",
+                        animation: "progress-fill 3.4s linear both",
+                      }}
+                    />
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-center gap-2">
+                    {STEPS.map((s, i) => (
+                      <button
+                        key={s.number}
+                        type="button"
+                        onClick={() => setActiveStep(i)}
+                        aria-label={`Go to step ${i + 1}`}
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          activeStep === i
+                            ? "w-8 bg-primary"
+                            : "w-2 bg-border hover:bg-muted-foreground/60"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

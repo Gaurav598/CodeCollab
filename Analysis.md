@@ -1,7 +1,9 @@
-# CodeCollab Engineering Audit Report
+# CollabCode Engineering Audit Report
+
+> Historical baseline: this audit predates the upgrades on `upgrade/production-improvements`. In particular, the orphaned-persistence, decoded-only JWT, transceiver-index, missing Redis fan-out, missing TURN-configuration, outdated dependencies, local compiler/PTY, WebRTC autoplay, and JWT/cookie hardening findings were addressed on that branch. Use `ARCHITECTURE.md`, `COLLABORATION_PERSISTENCE.md`, `SECURITY_REVIEW.md`, and `CHANGELOG.md` for current behavior.
 
 # 1. Executive Summary
-- **What is CodeCollab**: A real-time collaborative development environment.
+- **What is CollabCode**: A real-time collaborative development environment.
 - **Business domain**: Developer Tools / B2B SaaS.
 - **Problem it solves**: Eliminates friction in pair programming, technical interviews, and remote team collaboration by providing a synchronized editor with built-in communication.
 - **Target users**: Remote development teams, technical interviewers, coding bootcamps, and individual developers.
@@ -13,7 +15,7 @@
 ---
 
 # 2. Project Purpose
-CodeCollab exists to provide a unified, browser-based environment where multiple developers can write code, communicate, and manage projects without leaving the IDE context.
+CollabCode exists to provide a unified, browser-based environment where multiple developers can write code, communicate, and manage projects without leaving the IDE context.
 
 **Complete Collaboration Workflow & User Journey:**
 - **Home Page**: Next.js frontend rendering a landing/dashboard page (`frontend/app/page.tsx`).

@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Workspace | CodeCollab",
+  title: "Workspace | CollabCode",
 };
 
 export default function RoomLayout({
